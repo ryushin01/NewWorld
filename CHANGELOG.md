@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.21.1 - 미출시
+
+- 의존성: Dependabot #56과 같은 12개를 ryushin01 커밋으로 올림. @hookform/resolvers 7.0.9, @supabase/supabase-js 2.119.2, @tanstack/react-query·query-async-storage-persister·react-query-persist-client 5.108.4, lucide-react-native 1.79.0, @electric-sql/pglite 0.6.0, @storybook/addon-a11y·react-native-web-vite 10.6.8, @storybook/react-native 10.7.3, storybook 10.6.8, lint-staged 17.6.2. `pnpm audit` 알려진 취약점 0건
+- 번들 예산: 위 업데이트로 웹 데모 JS가 약 0.9 kB 늘어 예산을 넘어, 사용자 결정으로 첫 화면 1790 → 1800 kB, 전체 1940 → 1950 kB로 올림(`scripts/size-limit-web/.size-limit.json`)
+
 ## 2.21.0 - 미출시
 
 - 기념 뱃지 36종: 15종 추가(스탬프 40개 '끝없는 여정', 대륙별 아시아·유럽·아프리카·아메리카, 문화권별 그리스·로마·동양·북유럽·켈트·중동·이집트·신대륙, 모든 코스 완주 '모든 길의 끝', 실존 유적 전부 '역사의 증인', 환상 세계 전부 '전설의 주인', 모든 여행지 '신세계'). ryushin0(마스터) 계정은 36종을 모두 받은 상태(획득일은 조건을 채운 인증 날짜). 어드민 목데이터와 Supabase 시드(`supabase/seed/admin-demo.sql`)도 36종

@@ -120,7 +120,7 @@ npx supabase functions deploy recover-account
 | `storybook` | 웹 Storybook 빌드, 모든 스토리 axe(위반이면 실패)·시각 회귀(`e2e/storybook`)                                       |
 
 - **커버리지:** 로직 계층(`src/shared/lib`, `*/model`, `*/api`, Edge Function 순수 로직, 어드민도 같음)은 줄·문장·함수·분기 모두 80% 이상이어야 합니다. 서버 어댑터(`supabase-backend.ts`)는 실제 서버가 있어야 뜻이 있어 단위 커버리지에서 빼고 로컬 Supabase E2E와 RLS 테스트로 봅니다. 전체 커버리지는 2.20.1에서 잰 값을 기준선으로 두어 내려가면 실패합니다(`COVERAGE_BASELINE`, 테스트를 늘리면 올림).
-- **번들 예산:** 어드민 JS 175·CSS 70 kB, 웹 데모 첫 화면 JS 1790·전체 JS 1940 kB(gzip, 2.20.1 측정값). 예산 숫자는 마음대로 바꾸지 않습니다.
+- **번들 예산:** 어드민 JS 175·CSS 70 kB, 웹 데모 첫 화면 JS 1800·전체 JS 1950 kB(gzip, 2.20.1 측정값에서 2.21.1에 사용자 결정으로 10 kB씩 올림). 예산 숫자는 마음대로 바꾸지 않습니다.
 - **시각 회귀:** 웹 데모(휴대폰·데스크톱), 어드민(데스크톱·모바일) 주요 화면과 모든 Storybook 스토리를 `toHaveScreenshot`으로 비교합니다(시각 고정, 애니메이션 끔, 차이 1%까지 허용). 글꼴 렌더링이 달라 Linux에서만 비교하고 macOS에서는 건너뜁니다. 화면을 일부러 바꿨다면 CI 실패 기록(`*-report`, 7일 보관)의 `__screenshots__`·`-actual.png`를 받아 바꾸거나, Docker로 만듭니다.
 
 ```bash
