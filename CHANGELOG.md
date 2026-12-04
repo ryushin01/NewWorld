@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.20.2 - 미출시
+
+- 보안: 개발 도구(Jest·Metro·Expo CLI)가 끌어오던 하위 의존성을 `pnpm-workspace.yaml`의 `overrides`로 고쳐진 버전으로 올림(2026-12-05). cross-spawn 7.0.6 → 7.1.2(GHSA-ghv9-86vm-4v8m·GHSA-m6qr-m48x-3xhh), ws 7.5.13 → 7.5.14·8.22.1 → 8.23.0(GHSA-37g9-w4hg-h9qr), glob 10.5.0·13.0.6 → 14.0.6(GHSA-3g3m-2fjr-6pw4·GHSA-qxr8-q827-836c), minimatch 9.0.9·10.2.6 → 11.0.9(GHSA-g3hv-75wg-m249·GHSA-c859-jr93-m5j4), terser 5.51.2 → 5.51.4(GHSA-6jpm-p5cq-9q44), node-forge 1.4.3 → 1.4.4(GHSA-w73w-hhm4-q25p). `pnpm audit` 알려진 취약점 0건. 앱 동작은 그대로
+
 ## 2.20.1 - 미출시
 
 - 검사 한 번에: `pnpm run check [verify|web|admin|storybook]`(`scripts/check.mjs`)이 CI와 같은 검사를 돌리고 단계별 시간을 표로 보여 줌. CI의 네 작업(verify·web-offline·admin-web·새 storybook)이 이 명령을 부름
