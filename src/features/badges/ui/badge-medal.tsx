@@ -1,4 +1,5 @@
 import { View, YStack } from 'tamagui';
+import { BADGE_RARITIES, type BadgeRarity } from '@/entities/destination';
 import { formatDay } from '@/shared/lib';
 import {
   AppIcon,
@@ -14,6 +15,11 @@ import {
   Route,
   Sparkles,
   TreePalm,
+  Trophy,
+  Landmark,
+  Map as MapIcon,
+  Star,
+  type ColorName,
   type LucideIcon,
 } from '@/shared/ui';
 import type { BadgeIcon, BadgeStatus } from '../model/badges';
@@ -29,12 +35,30 @@ const ICONS: Record<BadgeIcon, LucideIcon> = {
   afterlife: Ghost,
   divine: Crown,
   compass: Compass,
+  landmark: Landmark,
+  map: MapIcon,
+  star: Star,
+  trophy: Trophy,
 };
 
-/** 획득한 뱃지는 색과 날짜로, 아직이면 자물쇠와 진행도(3/5)로 보여 줍니다. 색에만 의존하지 않습니다. */
+/** 희귀도별 테두리·아이콘 색과 바탕색(테마 토큰, 어두운 화면에서도 대비 4.5:1 이상) */
+const TONES: Record<BadgeRarity, { ring: ColorName; soft: ColorName }> = {
+  common: { ring: 'badgeCommon', soft: 'badgeCommonSoft' },
+  uncommon: { ring: 'badgeUncommon', soft: 'badgeUncommonSoft' },
+  rare: { ring: 'badgeRare', soft: 'badgeRareSoft' },
+  epic: { ring: 'badgeEpic', soft: 'badgeEpicSoft' },
+  legendary: { ring: 'badgeLegendary', soft: 'badgeLegendarySoft' },
+  mythic: { ring: 'badgeMythic', soft: 'badgeMythicSoft' },
+};
+
+/**
+ * 획득한 뱃지는 희귀도 색과 날짜로, 아직이면 자물쇠와 진행도(3/5)로 보여 줍니다.
+ * 희귀도는 색과 함께 글자(일반·고급…)로도 적어 색에만 의존하지 않습니다.
+ */
 export const BadgeMedal = ({ status, size = 72 }: { status: BadgeStatus; size?: number }) => {
   const { badge, earned, current, target, earnedAt } = status;
-  const fantasy = badge.tone === 'fantasy';
+  const rarity = BADGE_RARITIES[badge.rarity];
+  const tone = TONES[badge.rarity];
   return (
     <YStack
       testID={`badge-${badge.id}`}
@@ -42,7 +66,7 @@ export const BadgeMedal = ({ status, size = 72 }: { status: BadgeStatus; size?: 
       alignItems="center"
       gap={6}
       accessible
-      accessibilityLabel={`${badge.name}, ${
+      accessibilityLabel={`${badge.name}, ${rarity.label} 등급, ${
         earned ? `획득, ${earnedAt ? formatDay(earnedAt) : ''}` : `미획득, ${current}/${target}`
       }, ${badge.description}`}
     >
@@ -54,13 +78,13 @@ export const BadgeMedal = ({ status, size = 72 }: { status: BadgeStatus; size?: 
         justifyContent="center"
         borderWidth={earned ? 3 : 2}
         borderStyle={earned ? 'solid' : 'dashed'}
-        borderColor={earned ? (fantasy ? 'fantasyText' : 'brandText') : 'muted'}
-        backgroundColor={earned ? (fantasy ? 'fantasySoft' : 'brandSoft') : 'surfaceMuted'}
+        borderColor={earned ? tone.ring : 'muted'}
+        backgroundColor={earned ? tone.soft : 'surfaceMuted'}
       >
         <AppIcon
           icon={earned ? ICONS[badge.icon] : Lock}
           size={size * 0.42}
-          color={earned ? (fantasy ? 'fantasyText' : 'brandText') : 'muted'}
+          color={earned ? tone.ring : 'muted'}
           strokeWidth={1.75}
         />
       </View>
@@ -69,6 +93,9 @@ export const BadgeMedal = ({ status, size = 72 }: { status: BadgeStatus; size?: 
       </AppText>
       <AppText size="caption" tone="muted" textAlign="center">
         {earned && earnedAt ? formatDay(earnedAt) : `${current}/${target}`}
+      </AppText>
+      <AppText size="caption" tone="muted" textAlign="center">
+        {rarity.label}
       </AppText>
     </YStack>
   );

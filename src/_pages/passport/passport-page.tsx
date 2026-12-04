@@ -161,9 +161,12 @@ export const PassportPage = () => {
           <AppText size="caption" tone="muted">
             여행지 상세에서 현장 인증을 하면 스탬프와 함께 뱃지를 모을 수 있어요.
           </AppText>
-          <XStack flexWrap="wrap" gap={8} testID="passport-badges">
+          {/* 3단 그리드. 웹은 #root 너비가 창보다 좁아 창 너비 대신 비율로 칸을 나눠 가운데에 맞춥니다. */}
+          <XStack flexWrap="wrap" justifyContent="center" rowGap={12} testID="passport-badges">
             {[...earned, ...badges.filter((item) => !item.earned)].map((status) => (
-              <BadgeMedal key={status.badge.id} status={status} size={64} />
+              <View key={status.badge.id} width={`${100 / COLUMNS}%`} alignItems="center">
+                <BadgeMedal status={status} size={64} />
+              </View>
             ))}
           </XStack>
         </YStack>

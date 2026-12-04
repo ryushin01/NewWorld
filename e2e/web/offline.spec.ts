@@ -169,7 +169,7 @@ test('ryushin0(마스터)로 둘러보면 여행지·스탬프·뱃지·코스�
 
   await page.goto('/passport');
   await expect(page.getByText('현장 인증 55').first()).toBeVisible();
-  await expect(page.getByText('기념 뱃지 21/21').first()).toBeVisible();
+  await expect(page.getByText('기념 뱃지 36/36').first()).toBeVisible();
   await expectNoA11yViolations(page);
 
   await page.goto('/my');

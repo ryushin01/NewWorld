@@ -67,7 +67,7 @@ test('둘러보기: 탭과 상세 화면', async ({ page }) => {
 test('ryushin0(마스터)의 여행 여권', async ({ page }) => {
   await enter(page, 'ryushin0(마스터)로 둘러보기');
   await page.goto('/passport');
-  await expect(page.getByText('기념 뱃지 21/21').first()).toBeVisible();
+  await expect(page.getByText('기념 뱃지 36/36').first()).toBeVisible();
   await settle(page);
   await expect(page).toHaveScreenshot('master-passport.png');
 });

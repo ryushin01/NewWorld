@@ -44,6 +44,7 @@ export { default as Star } from 'lucide-react-native/icons/star';
 export { default as Trash2 } from 'lucide-react-native/icons/trash-2';
 export { default as TreePalm } from 'lucide-react-native/icons/tree-palm';
 export { default as TriangleAlert } from 'lucide-react-native/icons/triangle-alert';
+export { default as Trophy } from 'lucide-react-native/icons/trophy';
 export { default as UserRound } from 'lucide-react-native/icons/user-round';
 export { default as X } from 'lucide-react-native/icons/x';
 export { default as XCircle } from 'lucide-react-native/icons/x-circle';

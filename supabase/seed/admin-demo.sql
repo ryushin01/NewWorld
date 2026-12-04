@@ -151,6 +151,7 @@ insert into public.catalog_badges (id, name, description, tone, rule, hidden, up
   ('collector-5', '스탬프 수집가', '현장 인증 스탬프 5개', 'real', '스탬프 5개', false, now(), null),
   ('collector-10', '노련한 탐험가', '현장 인증 스탬프 10개', 'real', '스탬프 10개', false, now(), null),
   ('collector-25', '세계를 걷는 사람', '현장 인증 스탬프 25개', 'real', '스탬프 25개', false, now(), null),
+  ('collector-40', '끝없는 여정', '현장 인증 스탬프 40개', 'real', '스탬프 40개', false, now(), null),
   ('legend-walker', '전설을 걷다', '환상 세계의 현실 연고지에서 처음 인증했습니다', 'fantasy', '환상 세계 1곳', false, now(), null),
   ('legend-keeper', '전설의 기록자', '환상 세계 연고지 5곳에서 인증했습니다', 'fantasy', '환상 세계 5곳', false, now(), null),
   ('five-continents', '다섯 대륙', '아프리카, 아메리카, 아시아, 유럽, 오세아니아의 유적을 모두 인증했습니다', 'real', '다섯 대륙의 실존 유적', false, now(), null),
@@ -167,7 +168,21 @@ insert into public.catalog_badges (id, name, description, tone, rule, hidden, up
   ('course-edge', '세상의 끝 완주', '세상의 끝 코스의 3곳을 모두 인증했습니다', 'real', '코스 3곳', false, now(), null),
   ('course-afterlife', '저승 순례 완주', '저승 순례 코스의 6곳을 모두 인증했습니다', 'real', '코스 6곳', false, now(), null),
   ('course-paradise', '잃어버린 낙원 완주', '잃어버린 낙원 코스의 5곳을 모두 인증했습니다', 'real', '코스 5곳', false, now(), null),
-  ('course-mesoamerica', '아메리카 신들의 길 완주', '아메리카 신들의 길 코스의 5곳을 모두 인증했습니다', 'real', '코스 5곳', false, now(), null)
+  ('course-mesoamerica', '아메리카 신들의 길 완주', '아메리카 신들의 길 코스의 5곳을 모두 인증했습니다', 'real', '코스 5곳', false, now(), null),
+  ('region-asia', '아시아 순례', '아시아 유적 5곳에서 인증했습니다', 'real', '아시아 5곳', false, now(), null),
+  ('region-europe', '유럽 일주', '유럽 유적 5곳에서 인증했습니다', 'real', '유럽 5곳', false, now(), null),
+  ('region-africa', '아프리카 탐사', '아프리카 유적 5곳에서 인증했습니다', 'real', '아프리카 5곳', false, now(), null),
+  ('region-america', '아메리카 탐사', '아메리카 유적 5곳에서 인증했습니다', 'real', '아메리카 5곳', false, now(), null),
+  ('realm-greek', '올림포스의 후예', '그리스·로마 전승지 5곳에서 인증했습니다', 'fantasy', '그리스·로마 5곳', false, now(), null),
+  ('realm-east', '동방의 선계', '동양 전승지 5곳에서 인증했습니다', 'fantasy', '동양 5곳', false, now(), null),
+  ('realm-norse', '북유럽 사가', '북유럽 전승지 3곳에서 인증했습니다', 'fantasy', '북유럽 3곳', false, now(), null),
+  ('realm-celt', '켈트의 안개', '켈트·아더왕 전승지 4곳에서 인증했습니다', 'fantasy', '켈트·아더왕 4곳', false, now(), null),
+  ('realm-orient', '사막의 신전', '중동·이집트 전승지 3곳에서 인증했습니다', 'fantasy', '중동·이집트 3곳', false, now(), null),
+  ('realm-newworld', '신대륙의 황금', '신대륙 전설 전승지 4곳에서 인증했습니다', 'fantasy', '신대륙 전설 4곳', false, now(), null),
+  ('courses-all', '모든 길의 끝', '추천 코스를 모두 완주했습니다', 'real', '코스 9개 완주', false, now(), null),
+  ('real-all', '역사의 증인', '실존 유적을 모두 인증했습니다', 'real', '실존 유적 전부', false, now(), null),
+  ('fantasy-all', '전설의 주인', '환상 세계의 현실 연고지를 모두 인증했습니다', 'fantasy', '환상 세계 전부', false, now(), null),
+  ('new-world', '신세계', '실존 유적과 환상 세계, 모든 여행지를 인증했습니다', 'fantasy', '모든 여행지', false, now(), null)
 on conflict (id) do update set name = excluded.name, description = excluded.description, tone = excluded.tone, rule = excluded.rule, hidden = excluded.hidden, updated_at = excluded.updated_at, updated_by = excluded.updated_by;
 
 -- 현장 인증 스탬프

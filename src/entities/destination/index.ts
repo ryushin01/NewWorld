@@ -1,4 +1,12 @@
-export { BADGE_CATALOG, type BadgeDefinition, type BadgeIcon } from './model/badge-catalog';
+export {
+  BADGE_CATALOG,
+  BADGE_RARITIES,
+  BADGE_RARITY_ORDER,
+  REGION_BADGES,
+  type BadgeDefinition,
+  type BadgeIcon,
+  type BadgeRarity,
+} from './model/badge-catalog';
 export { COURSES, findCourse } from './model/courses';
 export { pickDaily } from './model/daily';
 export { linksOf } from './model/links';
