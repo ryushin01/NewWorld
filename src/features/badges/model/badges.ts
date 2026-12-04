@@ -3,12 +3,13 @@ import {
   COURSES,
   DESTINATIONS,
   MYTH_SPACES,
+  REGION_BADGES,
   type BadgeDefinition,
   type Destination,
 } from '@/entities/destination';
 import type { CheckIn } from '@/shared/api';
 
-export type { BadgeIcon } from '@/entities/destination';
+export type { BadgeIcon, BadgeRarity } from '@/entities/destination';
 
 /** 뱃지의 이름·설명·색은 entities/destination의 BADGE_CATALOG(어드민·DB 시드와 같은 원천)에서 옵니다. */
 export type Badge = BadgeDefinition & {
@@ -51,6 +52,10 @@ const isFantasy = (item: StampedDestination) => item.destination.realm === 'fant
 const inSpace = (space: keyof typeof MYTH_SPACES) => (item: StampedDestination) =>
   MYTH_SPACES[space].includes(item.destination.id);
 const any = () => true;
+const inRealm = (realm: 'real' | 'fantasy') => (item: StampedDestination) =>
+  item.destination.realm === realm;
+const realmTotal = (realm: 'real' | 'fantasy') =>
+  DESTINATIONS.filter((item) => item.realm === realm).length;
 
 type Progress = Badge['progress'];
 
@@ -67,6 +72,20 @@ const fiveContinents: Progress = (stamped) => {
   return { current: seen.length, target: CONTINENTS.length, earnedAt };
 };
 
+/** 코스마다 마지막 여행지를 인증한 날. 아직 다 돌지 못한 코스가 있으면 null입니다. */
+const courseCompletedAt = (stamped: StampedDestination[], stops: string[]) =>
+  countUntil(stamped, stops.length, (item) => stops.includes(item.destination.id)).earnedAt;
+
+const allCourses: Progress = (stamped) => {
+  const done = COURSES.map((course) => courseCompletedAt(stamped, course.stops));
+  const finished = done.filter((date): date is string => date !== null).sort();
+  return {
+    current: finished.length,
+    target: COURSES.length,
+    earnedAt: finished.length === COURSES.length ? (finished.at(-1) ?? null) : null,
+  };
+};
+
 /** 뱃지별 획득 계산. 코스 완주 뱃지(course-…)는 코스의 여행지를 모두 인증했는지 셉니다. */
 const PROGRESS: Record<string, Progress> = {
   'first-step': (stamped) => countUntil(stamped, 1, any),
@@ -81,6 +100,22 @@ const PROGRESS: Record<string, Progress> = {
   'myth-afterlife': (stamped) => countUntil(stamped, 3, inSpace('afterlife')),
   'myth-divine': (stamped) => countUntil(stamped, 3, inSpace('divine')),
   'myth-odyssey': (stamped) => countUntil(stamped, 10, isMyth),
+  'collector-40': (stamped) => countUntil(stamped, 40, any),
+  'courses-all': allCourses,
+  'real-all': (stamped) => countUntil(stamped, realmTotal('real'), inRealm('real')),
+  'fantasy-all': (stamped) => countUntil(stamped, realmTotal('fantasy'), inRealm('fantasy')),
+  'new-world': (stamped) => countUntil(stamped, DESTINATIONS.length, any),
+  ...Object.fromEntries(
+    REGION_BADGES.map((badge): [string, Progress] => [
+      badge.id,
+      (stamped) =>
+        countUntil(
+          stamped,
+          badge.count,
+          (item) => item.destination.realm === badge.tone && item.destination.group === badge.group,
+        ),
+    ]),
+  ),
   ...Object.fromEntries(
     COURSES.map((course): [string, Progress] => [
       `course-${course.id}`,

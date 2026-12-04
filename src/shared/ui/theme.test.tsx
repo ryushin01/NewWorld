@@ -33,6 +33,12 @@ const TEXT_PAIRS: [Name, Name][] = [
   ['muted', 'surfaceMuted'],
   ['ink', 'brandSoft'],
   ['brandText', 'brandSoft'],
+  ['badgeCommon', 'badgeCommonSoft'],
+  ['badgeUncommon', 'badgeUncommonSoft'],
+  ['badgeRare', 'badgeRareSoft'],
+  ['badgeEpic', 'badgeEpicSoft'],
+  ['badgeLegendary', 'badgeLegendarySoft'],
+  ['badgeMythic', 'badgeMythicSoft'],
   ['muted', 'brandSoft'],
   ['fantasyText', 'fantasySoft'],
 ];

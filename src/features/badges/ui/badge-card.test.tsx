@@ -5,7 +5,7 @@ import type { Badge, BadgeStatus } from '../model/badges';
 import { BadgeCard } from './badge-card';
 
 const status = (id: string, earnedAt: string | null): BadgeStatus => ({
-  badge: { id, name: id, description: id, icon: 'medal', tone: 'real' } as Badge,
+  badge: { id, name: id, description: id, icon: 'medal', tone: 'real', rarity: 'common' } as Badge,
   current: earnedAt ? 1 : 0,
   target: 1,
   earned: earnedAt !== null,

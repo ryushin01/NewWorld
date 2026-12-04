@@ -10,6 +10,6 @@ export { LoadingView, MessageView } from './state-view';
 export { AppText } from './typography';
 export { webHidden, webOnly } from './web-a11y';
 export { useAppFonts } from './fonts';
-export { useColors } from './colors';
+export { useColors, type ColorName } from './colors';
 export { AppIcon } from './icon';
 export * from './icons';

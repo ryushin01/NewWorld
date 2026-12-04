@@ -22,6 +22,20 @@ export const lightPalette = {
   fantasy: '#7a5af8',
   fantasyText: '#5b3fd1',
   fantasySoft: '#f0ecfe',
+  // 기념 뱃지 희귀도(일반·고급·희귀·영웅·전설·신화). 참고색 흰·초록·파랑·보라·주황·진홍을
+  // 사암·보라 톤에 맞게 누른 색입니다. 테두리·아이콘(badgeX)과 바탕(badgeXSoft)을 짝지어 씁니다.
+  badgeCommon: '#7a7168',
+  badgeCommonSoft: '#ffffff',
+  badgeUncommon: '#3f7a1f',
+  badgeUncommonSoft: '#ecf6e2',
+  badgeRare: '#2a62a8',
+  badgeRareSoft: '#e6eef9',
+  badgeEpic: '#7b3fc4',
+  badgeEpicSoft: '#f3eafb',
+  badgeLegendary: '#9a5312',
+  badgeLegendarySoft: '#f8efe3',
+  badgeMythic: '#a8283f',
+  badgeMythicSoft: '#fae8ea',
 };
 
 /**
@@ -44,6 +58,18 @@ export const darkPalette: typeof lightPalette = {
   fantasy: '#9d85ff',
   fantasyText: '#c2b2ff',
   fantasySoft: '#272042',
+  badgeCommon: '#bdb4aa',
+  badgeCommonSoft: '#26222b',
+  badgeUncommon: '#9acb6e',
+  badgeUncommonSoft: '#1d2a15',
+  badgeRare: '#8fb5ec',
+  badgeRareSoft: '#172339',
+  badgeEpic: '#c9a2f5',
+  badgeEpicSoft: '#2a1d3d',
+  badgeLegendary: '#eab070',
+  badgeLegendarySoft: '#33261a',
+  badgeMythic: '#f28b9d',
+  badgeMythicSoft: '#3a1a21',
 };
 
 /**

@@ -36,6 +36,9 @@ jest.mock('@/entities/destination', () => {
     ],
     COURSES: [{ id: 'arthur', title: '아더왕의 길', stops: ['stonehenge', 'camelot', 'avalon'] }],
     MYTH_SPACES: spaces,
+    REGION_BADGES: jest.requireActual<typeof import('@/entities/destination/model/badge-catalog')>(
+      '@/entities/destination/model/badge-catalog',
+    ).REGION_BADGES,
     // 뱃지 이름·설명은 실제 카탈로그를 쓰고, 코스 뱃지는 위의 아더왕 코스 하나만 남깁니다.
     BADGE_CATALOG: jest
       .requireActual<typeof import('@/entities/destination/model/badge-catalog')>(
@@ -93,7 +96,7 @@ it('이번 인증으로 새로 받은 뱃지만 골라냅니다', () => {
     newlyEarned(before, after)
       .map((item) => item.badge.id)
       .sort(),
-  ).toEqual(['course-arthur']);
+  ).toEqual(['course-arthur', 'courses-all']);
 });
 
 it('신화 속 공간 인증으로 신화의 문과 갈래별 뱃지를 줍니다', () => {
@@ -110,4 +113,39 @@ it('신화 속 공간 인증으로 신화의 문과 갈래별 뱃지를 줍니�
   });
   expect(status(list, 'myth-paradise')).toMatchObject({ earned: false, current: 0, target: 3 });
   expect(status(list, 'myth-odyssey')).toMatchObject({ earned: false, current: 3, target: 10 });
+});
+
+it('대륙·문화권 묶음 뱃지는 그 묶음의 여행지만 셉니다', () => {
+  const list = [checkin('colosseum', 1), checkin('stonehenge', 2), checkin('avalon', 3)];
+  expect(status(list, 'region-europe')).toMatchObject({ earned: false, current: 2, target: 5 });
+  expect(status(list, 'realm-celt')).toMatchObject({ earned: false, current: 1, target: 4 });
+  expect(status(list, 'realm-greek')).toMatchObject({ current: 0 });
+});
+
+it('모든 여행지·세계·코스를 채우면 신세계와 전설 등급 뱃지를 마지막 인증 날에 줍니다', () => {
+  const ids = [
+    'giza',
+    'machu',
+    'angkor',
+    'colosseum',
+    'rapa',
+    'stonehenge',
+    'avalon',
+    'camelot',
+    'eden',
+    'elysion',
+    'hades',
+    'yomi',
+    'xibalba',
+  ];
+  const list = ids.map((id, i) => checkin(id, i + 1));
+  expect(status(list.slice(0, -1), 'new-world')).toMatchObject({ earned: false, current: 12 });
+  expect(status(list, 'new-world')).toMatchObject({ earned: true, earnedAt: list[12].checkedAt });
+  expect(status(list, 'real-all')).toMatchObject({ earned: true, earnedAt: list[5].checkedAt });
+  expect(status(list, 'fantasy-all')).toMatchObject({ earned: true, target: 7 });
+  expect(status(list, 'courses-all')).toMatchObject({
+    earned: true,
+    current: 1,
+    earnedAt: list[7].checkedAt,
+  });
 });
