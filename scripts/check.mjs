@@ -12,6 +12,7 @@ const GROUPS = {
     ['타입 검사(Edge Function)', 'pnpm run typecheck:functions'],
     ['타입 검사(어드민)', 'pnpm run typecheck:admin'],
     ['린트', 'pnpm run lint'],
+    ['스타일 린트(Stylelint)', 'pnpm run lint:css'],
     ['단위·컴포넌트 테스트와 커버리지(Jest)', 'pnpm run test:coverage'],
     ['어드민 테스트와 커버리지(Vitest)', 'pnpm run test:admin:coverage'],
     ['커버리지 기준', 'pnpm run coverage:check'],
