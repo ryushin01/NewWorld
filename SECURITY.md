@@ -1,0 +1,36 @@
+# 보안 정책
+
+## 취약점 제보
+
+공개 이슈나 PR에 취약점 내용을 적지 말고, 저장소의 **Security 탭 → Report a vulnerability**(GitHub 비공개 취약점 신고)로 알려 주세요.
+
+- 포함할 내용: 앱·어드민·Edge Function 중 어디인지, 재현 단계, 예상 영향
+- 확인 회신은 영업일 기준 3일 안을 목표로 하고, 고쳐진 버전을 낼 때까지 비공개로 다룹니다
+- 지원 버전은 최신 버전입니다(스토어에는 출시하지 않았습니다)
+
+## 비밀값
+
+- 비밀값(`SUPABASE_SERVICE_ROLE_KEY`, `GOOGLE_MAPS_ANDROID_API_KEY`, EAS 환경 변수)은 커밋하지 않고 `.env`·Supabase·EAS 환경 변수에만 둡니다. 이름은 `.env.example`과 `docs/development.md`에 있습니다
+- `EXPO_PUBLIC_*`은 앱 번들에 들어가므로 비밀값을 넣지 않습니다(`EXPO_PUBLIC_SUPABASE_ANON_KEY`는 공개용 키이며 보호는 RLS가 합니다)
+- 웹 데모에는 Supabase 값이나 유료 키를 넣지 않습니다(`scripts/build-web.mjs`가 `.env`를 읽지 않고 지움)
+
+## 데이터 접근
+
+- 모든 테이블과 저장소에 RLS를 적용해 본인 데이터만 접근합니다. 마이그레이션과 시드는 `supabase/tests`(`pnpm run test:db`, PGlite)가 RLS·제약을 검사합니다
+- 사진은 비공개 버킷 `record-photos`에 `{user_id}/{record_id}/{파일}` 경로로 둡니다
+- Edge Function: `place-search`는 로그인한 사용자만(`Authorization` 토큰 확인), `delete-account`는 로그인한 본인의 계정과 사진만 지우며, `recover-account`는 로그인 전에 부르므로 아이디·복구 코드를 확인하고 서비스 키로만 변경합니다
+- 입력 길이 상한은 앱(`LIMITS`)과 DB 제약(`20261116000000_input_limits.sql`)이 같은 값이고, 외부 입력은 Zod로 검증합니다
+
+## 기기 저장값
+
+기기 저장값은 `parseStoredJson`·`isRecord`로 읽어 깨진 값을 걸러 냅니다. 데모 모드의 비밀번호는 솔트를 붙인 SHA-256 해시로만 기기에 저장합니다. 웹 데모는 키체인이 없어 저장소(MMKV)를 암호화하지 않고 브라우저 저장소에 둡니다(데모 데이터뿐).
+
+## 오류 수집
+
+Sentry(`EXPO_PUBLIC_SENTRY_DSN`이 있을 때만)에는 아이디·IP(`sendDefaultPii`), 화면 캡처, 뷰 구조, 실패한 요청을 보내지 않고 요청 주소의 쿼리(서명 토큰)를 지웁니다(`docs/development.md`).
+
+## 의존성
+
+- 공개된 지 하루가 안 된 패키지는 설치되지 않습니다(pnpm 기본 `minimumReleaseAge`)
+- 하위 의존성 취약점은 `pnpm-workspace.yaml` 설정으로 고치고, Dependabot PR은 ryushin01 커밋으로 다시 만들어 병합합니다
+- 개인정보 처리는 `docs/privacy-policy.md`에 있습니다

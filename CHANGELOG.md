@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.21.2 - 미출시
+
+- 도구: Stylelint(`stylelint-config-standard`, `stylelint.config.mjs`)와 `pnpm run lint:css`(어드민 CSS 5개 파일, `pnpm run check verify`에 포함). 커밋 전 lint-staged가 CSS에 `stylelint --fix`와 Prettier를 돌림. 기존 위반은 자동 수정했고(빈 줄·알파 표기 `0.4` → `40%`·`currentColor` → `currentcolor`·`max-width` → `width <=` 범위 표기), 클래스 이름 규칙은 기존 BEM 관례에 맞추고, `:not(a):not(b)` 자동 변환(특이도 변화)·`@import` 표기 변경은 쓰지 않으며, 순서를 옮겨야 하는 `no-descending-specificity`는 어드민 CSS에서 끔
+- 변경: 어드민 CSS의 `.visually-hidden`에서 폐기 예정 속성 `clip: rect(0 0 0 0)`을 `clip-path: inset(50%)`로, 둘로 나뉜 `.tile` 규칙을 하나로 합침(화면은 그대로)
+- 문서: `SECURITY.md`, `ROADMAP.md`, `DEPLOYMENT.md`, `docs/ARCHITECTURE.md`, `docs/API.md`, `docs/INTEGRATION.md`, `docs/DESIGN_SYSTEM.md`, `docs/RUNBOOK.md`, `docs/adr/001-expo-fsd-supabase-demo-mode.md`, `.github/PULL_REQUEST_TEMPLATE.md`. README CI 배지에 `?branch=main`. husky·lint-staged와 어드민 jsx-a11y는 이미 있어 그대로
+
 ## 2.21.1 - 미출시
 
 - 의존성: Dependabot #56과 같은 12개를 ryushin01 커밋으로 올림. @hookform/resolvers 7.0.9, @supabase/supabase-js 2.119.2, @tanstack/react-query·query-async-storage-persister·react-query-persist-client 5.108.4, lucide-react-native 1.79.0, @electric-sql/pglite 0.6.0, @storybook/addon-a11y·react-native-web-vite 10.6.8, @storybook/react-native 10.7.3, storybook 10.6.8, lint-staged 17.6.2. `pnpm audit` 알려진 취약점 0건
