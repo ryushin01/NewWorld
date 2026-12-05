@@ -110,6 +110,7 @@
   from {
     clip-path: inset(100% 0 0 0);
   }
+
   to {
     clip-path: inset(0 0 0 0);
   }
@@ -151,7 +152,7 @@
   font-weight: 700;
   font-size: 9.6px;
   letter-spacing: 0.12em;
-  fill: currentColor;
+  fill: currentcolor;
 }
 
 @keyframes spin {
@@ -160,7 +161,7 @@
   }
 }
 
-@media (max-width: 767px) {
+@media (width <= 767px) {
   .hero {
     min-height: 560px;
   }
@@ -418,7 +419,7 @@
   background: var(--red);
 }
 
-@media (max-width: 899px) {
+@media (width <= 899px) {
   .login {
     grid-template-columns: 1fr;
     align-items: start;
@@ -446,7 +447,7 @@
   flex: 1 1 280px;
 }
 
-@media (max-width: 767px) {
+@media (width <= 767px) {
   .filters__field {
     flex: 1 1 calc(50% - 10px);
     min-width: 0;
@@ -534,7 +535,7 @@
   line-height: 1.95;
 }
 
-@media (max-width: 767px) {
+@media (width <= 767px) {
   .detail {
     grid-template-columns: 1fr;
   }
