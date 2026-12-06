@@ -24,10 +24,15 @@ function Router() {
     if (signedIn === undefined || !before || before.signedIn === undefined) return;
     if (before.path === path && before.signedIn === signedIn) return;
     window.scrollTo(0, 0);
-    const frame = requestAnimationFrame(() => {
+    // 화면 코드를 받는 동안은 제목이 아직 없으므로, 나타날 때까지 몇 프레임 다시 찾습니다(최대 약 3초).
+    let frame = 0;
+    let tries = 0;
+    const focusTitle = () => {
       const title = document.querySelector<HTMLElement>('[data-page-title]');
-      title?.focus({ preventScroll: true });
-    });
+      if (title) title.focus({ preventScroll: true });
+      else if (++tries < 180) frame = requestAnimationFrame(focusTitle);
+    };
+    frame = requestAnimationFrame(focusTitle);
     return () => cancelAnimationFrame(frame);
   }, [path, signedIn]);
 
