@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.21.3 - 2026-12-06
+
+- 보안: 오버라이드로 minimatch 11.0.10(공유 패턴 캐시의 프로토타입 키 우회, 2026-12-05 경고)으로 올림(개발 도구 경로)
+
 ## 2.21.2 - 미출시
 
 - 도구: Stylelint(`stylelint-config-standard`, `stylelint.config.mjs`)와 `pnpm run lint:css`(어드민 CSS 5개 파일, `pnpm run check verify`에 포함). 커밋 전 lint-staged가 CSS에 `stylelint --fix`와 Prettier를 돌림. 기존 위반은 자동 수정했고(빈 줄·알파 표기 `0.4` → `40%`·`currentColor` → `currentcolor`·`max-width` → `width <=` 범위 표기), 클래스 이름 규칙은 기존 BEM 관례에 맞추고, `:not(a):not(b)` 자동 변환(특이도 변화)·`@import` 표기 변경은 쓰지 않으며, 순서를 옮겨야 하는 `no-descending-specificity`는 어드민 CSS에서 끔
