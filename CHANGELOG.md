@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.21.4 - 2026-12-06
+
+- 변경: 모바일 앱의 영문 원어명 글꼴을 Sorts Mill Goudy에서 Della Respira(`@expo-google-fonts/della-respira`, 400)로 바꿈. 한글 글꼴은 그대로
+- 변경: 운영 어드민의 영문·숫자 글꼴을 Open Sans에서 Assistant(`@fontsource/assistant`, 600·700·800)로 바꿈. 한글(Noto Sans KR)과 로고·큰 영문 글자(Jost)는 그대로
+- 제거: 쓰지 않는 `@expo-google-fonts/sorts-mill-goudy`·`@fontsource/open-sans` 의존성
+- 보류: 어드민 한글 글꼴 한림고딕체는 눈누 라이선스 요약에 '복제·배포 금지'가 있어 적용하지 않음
+
 ## 2.21.3 - 2026-12-06
 
 - 보안: 오버라이드로 minimatch 11.0.10(공유 패턴 캐시의 프로토타입 키 우회, 2026-12-05 경고)으로 올림(개발 도구 경로)

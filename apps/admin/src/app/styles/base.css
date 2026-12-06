@@ -9,9 +9,10 @@
   --label: #6f6b6a; /* 회색 머리글(4.64:1). 원래 #c2c2c2는 1.57:1 */
   --control-line: #8a8584; /* 입력칸 테두리(3.21:1, 비텍스트 3:1 기준) */
   --white: #fff;
-  --font-en: 'Open Sans', 'Noto Sans KR', system-ui, sans-serif;
-  --font-ko: 'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', system-ui, sans-serif;
-  --font-display: 'Jost', 'Open Sans', 'Noto Sans KR', sans-serif;
+  --font-en: 'Assistant', 'Noto Sans KR', system-ui, sans-serif;
+  --font-ko:
+    'Assistant', 'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', system-ui, sans-serif;
+  --font-display: 'Jost', 'Assistant', 'Noto Sans KR', sans-serif;
   --ease: cubic-bezier(0.23, 1, 0.32, 1);
   --ease-soft: cubic-bezier(0.16, 1, 0.3, 1);
   --rail: 78px;

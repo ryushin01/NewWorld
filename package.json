@@ -1,6 +1,6 @@
 {
   "name": "newworld",
-  "version": "2.21.3",
+  "version": "2.21.4",
   "main": "expo-router/entry",
   "expo": {
     "autolinking": {
@@ -12,7 +12,7 @@
     }
   },
   "dependencies": {
-    "@expo-google-fonts/sorts-mill-goudy": "^0.4.1",
+    "@expo-google-fonts/della-respira": "0.4.1",
     "@gorhom/bottom-sheet": "^5.2.14",
     "@hookform/resolvers": "^7.0.9",
     "@react-native-async-storage/async-storage": "2.2.0",
@@ -86,9 +86,9 @@
   "devDependencies": {
     "@axe-core/playwright": "^4.14.0",
     "@electric-sql/pglite": "^0.6.0",
+    "@fontsource/assistant": "^5.3.0",
     "@fontsource/jost": "^5.3.0",
     "@fontsource/noto-sans-kr": "^5.3.1",
-    "@fontsource/open-sans": "^5.3.0",
     "@lhci/cli": "^0.16.1",
     "@playwright/test": "^1.65.1",
     "@size-limit/file": "^14.3.0",
