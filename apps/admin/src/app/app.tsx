@@ -1,8 +1,8 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { useEffect, useRef, useState } from 'react';
+import { Suspense, useEffect, useRef, useState } from 'react';
 import { BackendProvider, type AdminBackend } from '@admin/shared/api';
 import { matchPath, navigate, ParamsProvider, usePath } from '@admin/shared/lib';
-import { AnnouncerProvider, ErrorState, Loading } from '@admin/shared/ui';
+import { AnnouncerProvider, ErrorState, Loading, PageLoading } from '@admin/shared/ui';
 import { useSession } from '@admin/entities/session';
 import { LoginPage } from '@admin/pages/login';
 import { NotFoundPage } from '@admin/pages/not-found';
@@ -24,10 +24,18 @@ function Router() {
     if (signedIn === undefined || !before || before.signedIn === undefined) return;
     if (before.path === path && before.signedIn === signedIn) return;
     window.scrollTo(0, 0);
-    const frame = requestAnimationFrame(() => {
-      const title = document.querySelector<HTMLElement>('[data-page-title]');
-      title?.focus({ preventScroll: true });
-    });
+    // 화면 코드를 받는 동안은 제목이 아직 없으므로, 나타날 때까지 몇 프레임 다시 찾습니다(최대 약 3초).
+    let frame = 0;
+    let tries = 0;
+    const focusTitle = () => {
+      // 코드를 받는 동안 Suspense가 이전 화면을 숨긴 채 남겨 두므로, 화면에 보이는 제목만 고릅니다.
+      const title = [...document.querySelectorAll<HTMLElement>('[data-page-title]')].find(
+        (element) => element.getClientRects().length > 0,
+      );
+      if (title) title.focus({ preventScroll: true });
+      else if (++tries < 180) frame = requestAnimationFrame(focusTitle);
+    };
+    frame = requestAnimationFrame(focusTitle);
     return () => cancelAnimationFrame(frame);
   }, [path, signedIn]);
 
@@ -53,7 +61,9 @@ function Router() {
       return (
         <Shell session={session.data}>
           <ParamsProvider params={params}>
-            <route.Page />
+            <Suspense fallback={<PageLoading />}>
+              <route.Page />
+            </Suspense>
           </ParamsProvider>
         </Shell>
       );
