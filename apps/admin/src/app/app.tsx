@@ -1,8 +1,8 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { useEffect, useRef, useState } from 'react';
+import { Suspense, useEffect, useRef, useState } from 'react';
 import { BackendProvider, type AdminBackend } from '@admin/shared/api';
 import { matchPath, navigate, ParamsProvider, usePath } from '@admin/shared/lib';
-import { AnnouncerProvider, ErrorState, Loading } from '@admin/shared/ui';
+import { AnnouncerProvider, ErrorState, Loading, PageLoading } from '@admin/shared/ui';
 import { useSession } from '@admin/entities/session';
 import { LoginPage } from '@admin/pages/login';
 import { NotFoundPage } from '@admin/pages/not-found';
@@ -53,7 +53,9 @@ function Router() {
       return (
         <Shell session={session.data}>
           <ParamsProvider params={params}>
-            <route.Page />
+            <Suspense fallback={<PageLoading />}>
+              <route.Page />
+            </Suspense>
           </ParamsProvider>
         </Shell>
       );

@@ -2,7 +2,7 @@ import dayjs from 'dayjs';
 import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
 import { useCallback, useMemo, useRef, useState } from 'react';
-import { ScrollView, useWindowDimensions, type View as NativeView } from 'react-native';
+import { ScrollView, type View as NativeView } from 'react-native';
 import { toast } from 'sonner-native';
 import { View, XStack, YStack } from 'tamagui';
 import { useCheckins } from '@/entities/checkin';
@@ -16,7 +16,8 @@ import { AppText, Button, Header } from '@/shared/ui';
 
 const COLUMNS = 3;
 const GUTTER = 20;
-const GAP = 16;
+/** 도장 지름. 칸은 기념 뱃지처럼 3등분하고 가운데에 맞춥니다. */
+const STAMP_SIZE = 96;
 const RECENT_LIMIT = 5;
 
 export const PassportPage = () => {
@@ -34,12 +35,10 @@ export const PassportPage = () => {
   const [loadedUrl, setLoadedUrl] = useState<string | null>(null);
   const markAvatarLoaded = useCallback(() => setLoadedUrl(avatarUrl), [avatarUrl]);
   const avatarReady = !profileLoading && (!avatarUrl || loadedUrl === avatarUrl);
-  const { width } = useWindowDimensions();
   const card = useRef<NativeView>(null);
   // 상태로만 막으면 다음 렌더 전의 두 번째 누름이 공유 창을 또 엽니다. 공통 훅이 ref로 잠급니다.
   const { share: captureShare, sharing } = useCaptureShare();
   const [badgeShareOpen, setBadgeShareOpen] = useState(false);
-  const size = (width - GUTTER * 2 - GAP * (COLUMNS - 1)) / COLUMNS - 8;
 
   const saved = useMemo(() => savedByCatalogId(places.data ?? []), [places.data]);
   const yearOf = (id: string) => {
@@ -71,16 +70,18 @@ export const PassportPage = () => {
       <AppText size="title" accessibilityRole="header">
         {title} {count(realm)}
       </AppText>
-      <XStack flexWrap="wrap" gap={GAP}>
+      {/* 기념 뱃지와 같은 3단 그리드. 웹은 #root 너비가 창보다 좁아 창 너비 대신 비율로 칸을 나눕니다. */}
+      <XStack flexWrap="wrap" justifyContent="center" rowGap={16}>
         {DESTINATIONS.filter((item) => item.realm === realm).map((item) => (
-          <Stamp
-            key={item.id}
-            destination={item}
-            year={yearOf(item.id)}
-            verifiedAt={verified.get(item.id) ?? null}
-            size={size}
-            onPress={() => router.push(`/destination/${item.id}`)}
-          />
+          <View key={item.id} width={`${100 / COLUMNS}%`} alignItems="center">
+            <Stamp
+              destination={item}
+              year={yearOf(item.id)}
+              verifiedAt={verified.get(item.id) ?? null}
+              size={STAMP_SIZE}
+              onPress={() => router.push(`/destination/${item.id}`)}
+            />
+          </View>
         ))}
       </XStack>
     </YStack>

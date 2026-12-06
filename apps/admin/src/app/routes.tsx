@@ -1,16 +1,25 @@
-import type { ComponentType } from 'react';
-import { BadgesPage } from '@admin/pages/badges';
-import { CourseEditPage, CourseNewPage, CoursesPage } from '@admin/pages/courses';
-import { DashboardPage } from '@admin/pages/dashboard';
-import {
-  DestinationDetailPage,
-  DestinationEditPage,
-  DestinationNewPage,
-  DestinationsPage,
-} from '@admin/pages/destinations';
-import { ReportsPage } from '@admin/pages/reports';
-import { StampsPage } from '@admin/pages/stamps';
-import { UserDetailPage, UsersPage } from '@admin/pages/users';
+import { lazy, type ComponentType } from 'react';
+
+/** 화면마다 코드를 나눠, 화면을 옮길 때 받아 엽니다(받는 동안은 PageLoading). */
+const page = <K extends string>(load: () => Promise<Record<K, ComponentType>>, name: K) =>
+  lazy(() => load().then((module) => ({ default: module[name] })));
+
+const BadgesPage = page(() => import('@admin/pages/badges'), 'BadgesPage');
+const CourseEditPage = page(() => import('@admin/pages/courses'), 'CourseEditPage');
+const CourseNewPage = page(() => import('@admin/pages/courses'), 'CourseNewPage');
+const CoursesPage = page(() => import('@admin/pages/courses'), 'CoursesPage');
+const DashboardPage = page(() => import('@admin/pages/dashboard'), 'DashboardPage');
+const DestinationDetailPage = page(
+  () => import('@admin/pages/destinations'),
+  'DestinationDetailPage',
+);
+const DestinationEditPage = page(() => import('@admin/pages/destinations'), 'DestinationEditPage');
+const DestinationNewPage = page(() => import('@admin/pages/destinations'), 'DestinationNewPage');
+const DestinationsPage = page(() => import('@admin/pages/destinations'), 'DestinationsPage');
+const ReportsPage = page(() => import('@admin/pages/reports'), 'ReportsPage');
+const StampsPage = page(() => import('@admin/pages/stamps'), 'StampsPage');
+const UserDetailPage = page(() => import('@admin/pages/users'), 'UserDetailPage');
+const UsersPage = page(() => import('@admin/pages/users'), 'UsersPage');
 
 /** 위에서부터 맞춰 봅니다. 'new'가 ':id'보다 먼저 와야 합니다. */
 export const ROUTES: { pattern: string; Page: ComponentType }[] = [
