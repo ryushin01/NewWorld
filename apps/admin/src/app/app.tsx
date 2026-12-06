@@ -28,7 +28,10 @@ function Router() {
     let frame = 0;
     let tries = 0;
     const focusTitle = () => {
-      const title = document.querySelector<HTMLElement>('[data-page-title]');
+      // 코드를 받는 동안 Suspense가 이전 화면을 숨긴 채 남겨 두므로, 화면에 보이는 제목만 고릅니다.
+      const title = [...document.querySelectorAll<HTMLElement>('[data-page-title]')].find(
+        (element) => element.getClientRects().length > 0,
+      );
       if (title) title.focus({ preventScroll: true });
       else if (++tries < 180) frame = requestAnimationFrame(focusTitle);
     };
