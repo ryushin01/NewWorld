@@ -1,6 +1,6 @@
 {
   "name": "newworld",
-  "version": "2.21.2",
+  "version": "2.21.3",
   "main": "expo-router/entry",
   "expo": {
     "autolinking": {
