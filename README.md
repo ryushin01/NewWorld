@@ -1,7 +1,7 @@
 # NewWorld - 신세계
 
 [![CI](https://github.com/ryushin01/NewWorld/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/ryushin01/NewWorld/actions/workflows/ci.yml)
-![version](https://img.shields.io/badge/version-2.21.3-c2792b)
+![version](https://img.shields.io/badge/version-2.21.4-c2792b)
 
 피라미드와 잉카 유적부터 아발론과 에덴 동산까지, 역사와 신화·전설 속 여행지를 탐험하고 기록하는 모바일 앱입니다.
 
@@ -153,16 +153,16 @@
 
 ![React, TypeScript, Supabase, PostgreSQL, Jest, pnpm, GitHub Actions](https://skillicons.dev/icons?i=react,ts,supabase,postgres,jest,pnpm,githubactions)
 
-| 구분        | 사용 기술                                                                                                                                                                                              |
-| ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| 프레임워크  | Expo SDK 58, React Native 0.88, React 19, TypeScript, Expo Router                                                                                                                                      |
-| UI          | Tamagui 3, Reanimated 4, Gesture Handler, Bottom Sheet, FlashList, Keyboard Controller, sonner-native, Lucide, view-shot, 글꼴 한글재민체·유앤피플 고딕(앱에 넣음)·Sorts Mill Goudy(Expo Google Fonts) |
-| 지도·위치   | react-native-maps, supercluster, expo-location, expo-task-manager(지역 감시), expo-notifications                                                                                                       |
-| 상태·데이터 | TanStack Query, zustand, MMKV, React Hook Form, Zod, dayjs                                                                                                                                             |
-| 서버        | Supabase(Postgres, RLS, Auth, Storage, Edge Functions), OpenStreetMap Photon, Open-Meteo                                                                                                               |
-| 품질        | ESLint, Prettier, husky, lint-staged, Jest, React Native Testing Library, PGlite, Maestro, Storybook                                                                                                   |
-| 배포·운영   | EAS Build, GitHub Actions, GitHub Pages(웹 데모, react-native-web), Sentry(오류 모니터링, DSN을 넣으면 켜짐)                                                                                           |
-| 운영 어드민 | Vite 8, React 19, TanStack Query, React Hook Form, Zod, Supabase JS, Vitest, Testing Library, Playwright, axe, size-limit, Lighthouse CI, 글꼴 Open Sans·Noto Sans KR·Jost(Fontsource)                 |
+| 구분        | 사용 기술                                                                                                                                                                                           |
+| ----------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 프레임워크  | Expo SDK 58, React Native 0.88, React 19, TypeScript, Expo Router                                                                                                                                   |
+| UI          | Tamagui 3, Reanimated 4, Gesture Handler, Bottom Sheet, FlashList, Keyboard Controller, sonner-native, Lucide, view-shot, 글꼴 한글재민체·유앤피플 고딕(앱에 넣음)·Della Respira(Expo Google Fonts) |
+| 지도·위치   | react-native-maps, supercluster, expo-location, expo-task-manager(지역 감시), expo-notifications                                                                                                    |
+| 상태·데이터 | TanStack Query, zustand, MMKV, React Hook Form, Zod, dayjs                                                                                                                                          |
+| 서버        | Supabase(Postgres, RLS, Auth, Storage, Edge Functions), OpenStreetMap Photon, Open-Meteo                                                                                                            |
+| 품질        | ESLint, Prettier, husky, lint-staged, Jest, React Native Testing Library, PGlite, Maestro, Storybook                                                                                                |
+| 배포·운영   | EAS Build, GitHub Actions, GitHub Pages(웹 데모, react-native-web), Sentry(오류 모니터링, DSN을 넣으면 켜짐)                                                                                        |
+| 운영 어드민 | Vite 8, React 19, TanStack Query, React Hook Form, Zod, Supabase JS, Vitest, Testing Library, Playwright, axe, size-limit, Lighthouse CI, 글꼴 Assistant·Noto Sans KR·Jost(Fontsource)              |
 
 ## 시작하기
 
@@ -229,8 +229,8 @@ src/
 | ----------------- | ------------------------------------------ | ----------- |
 | 한글재민체 3.0    | 한글 제목·굵은 글자                        | 400         |
 | 유앤피플 고딕 UNI | 한글 본문, 제목에서 한글재민체에 없는 한글 | 400         |
-| Sorts Mill Goudy  | 여행지 영문 원어명                         | 400         |
-| Open Sans         | 운영 어드민 영문 제목·메뉴·숫자            | 600·700·800 |
+| Della Respira     | 여행지 영문 원어명                         | 400         |
+| Assistant         | 운영 어드민 영문·숫자 제목·메뉴            | 600·700·800 |
 | Noto Sans KR      | 운영 어드민 한글                           | 400·700     |
 | Jost              | 운영 어드민 로고·큰 영문 글자              | 300·500     |
 
@@ -247,8 +247,8 @@ src/
 | 보물 지도 아이콘 (앱 아이콘·스플래시·파비콘, #b8862b로 칠함) | Lorc (game-icons.net)            | CC BY 3.0                               | [game-icons.net](https://game-icons.net/1x1/lorc/treasure-map.html) · [라이선스](https://creativecommons.org/licenses/by/3.0/) |
 | 한글재민체 3.0 글꼴 (한글 제목)                              | 박재갑·김민 (기여 박윤정·이규선) | SIL OFL 1.1                             | [공유마당](https://gongu.copyright.or.kr/gongu/wrt/wrt/view.do?wrtSn=13304319&menuNo=200023)                                   |
 | 유앤피플 고딕 UNI 글꼴 (한글 본문)                           | ㈜유앤피플                       | SIL OFL 1.1                             | [공유마당](https://gongu.copyright.or.kr/gongu/wrt/wrt/view.do?wrtSn=13210384&menuNo=200023)                                   |
-| Sorts Mill Goudy 글꼴 (영문 원어명)                          | Barry Schwartz                   | SIL OFL 1.1                             | [Google Fonts](https://fonts.google.com/specimen/Sorts+Mill+Goudy)                                                             |
-| Open Sans 글꼴 (어드민 영문)                                 | Steve Matteson                   | SIL OFL 1.1                             | [Google Fonts](https://fonts.google.com/specimen/Open+Sans) · Fontsource                                                       |
+| Della Respira 글꼴 (영문 원어명)                             | Pablo Impallari                  | SIL OFL 1.1                             | [Google Fonts](https://fonts.google.com/specimen/Della+Respira)                                                                |
+| Assistant 글꼴 (어드민 영문·숫자)                            | Ben Nathan                       | SIL OFL 1.1                             | [Google Fonts](https://fonts.google.com/specimen/Assistant) · Fontsource                                                       |
 | Noto Sans KR 글꼴 (어드민 한글)                              | Google                           | SIL OFL 1.1                             | [Google Fonts](https://fonts.google.com/noto/specimen/Noto+Sans+KR) · Fontsource                                               |
 | Jost 글꼴 (어드민 로고·큰 영문)                              | Owen Earl (indestructible type*) | SIL OFL 1.1                             | [Google Fonts](https://fonts.google.com/specimen/Jost) · Fontsource                                                            |
 | 어드민 디자인 레퍼런스                                       | 株式会社リップス (LIPPS)         | 레이아웃·모션 참고 허락(자료 복사 없음) | [lipps.co.jp](https://lipps.co.jp/)                                                                                            |

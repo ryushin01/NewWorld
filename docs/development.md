@@ -251,7 +251,7 @@ Expo SDK 58은 iOS에서 Expo 모듈을 미리 컴파일한 XCFramework로 링�
 | 제목        | NewWorld Title: 한글재민체 3.0, 빠진 한글은 유앤피플 고딕 UNI(`assets/fonts/newworld-title`) | `AppText`의 `title`·`headline` 크기 |
 | 본문        | 유앤피플 고딕 UNI(`assets/fonts/unpeople-gothic`)                                            | `AppText`의 나머지 크기             |
 | 굵은 본문   | NewWorld Title                                                                               | `AppText`의 `bold`                  |
-| 영문 원어명 | Sorts Mill Goudy(`@expo-google-fonts/sorts-mill-goudy/400Regular`)                           | `AppText`의 `latin`                 |
+| 영문 원어명 | Della Respira(`@expo-google-fonts/della-respira/400Regular`)                                 | `AppText`의 `latin`                 |
 
 - 한글재민체 3.0(공유마당, OFL)은 한글 11,172자에 번호를 매겼지만 실제로 그린 한글은 2,350자이고 나머지는 빈칸입니다. React Native에는 글꼴 대체 목록이 없어 빈칸이 그대로 보이므로, 그린 글자만 남기고 빠진 한글은 유앤피플 고딕 UNI로 채워 한 파일로 합쳤습니다. 한자는 앱에 쓰지 않아 뺐습니다. 다시 만들 때는 공유마당 원본 두 개로 `python3 scripts/fonts/build-title-font.py`를 실행합니다(fontTools 필요).
 - 유앤피플 고딕 UNI(공유마당, OFL)는 한글 11,172자를 모두 그린 공식 배포 TTF에서 화면 표시에 쓰지 않는 TrueType 힌팅과 닿을 수 없는 글리프만 뺐습니다(2.5MB → 1.2MB). 글자 범위·모양·간격(`kern` 표 포함)은 원본과 같고, 다시 만들 때는 공유마당 원본으로 `python3 scripts/fonts/build-body-font.py`를 실행합니다(fontTools 필요). 사용자가 쓰는 닉네임·여행기 글자도 빈칸 없이 그립니다.
