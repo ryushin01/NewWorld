@@ -27,12 +27,12 @@ test('로그인과 주요 화면', async ({ page }) => {
   await page.goto('/');
   await expect(page.getByRole('button', { name: '관리자로 둘러보기' })).toBeVisible();
   await settle(page);
-  await expect.soft(page).toHaveScreenshot('login.png');
+  await expect(page).toHaveScreenshot('login.png');
 
   await page.getByRole('button', { name: '관리자로 둘러보기' }).click();
   await expect(page.getByText('처리 대기 신고')).toBeVisible();
   await settle(page);
-  await expect.soft(page).toHaveScreenshot('dashboard.png');
+  await expect(page).toHaveScreenshot('dashboard.png');
 
   for (const [path, heading, name] of [
     ['/#/destinations', '여행지', 'destinations'],
@@ -44,6 +44,6 @@ test('로그인과 주요 화면', async ({ page }) => {
     await page.goto(path);
     await expect(page.getByRole('heading', { level: 1, name: heading })).toBeVisible();
     await settle(page);
-    await expect.soft(page).toHaveScreenshot(`${name}.png`);
+    await expect(page).toHaveScreenshot(`${name}.png`);
   }
 });
