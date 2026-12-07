@@ -56,7 +56,7 @@ export const HomeContent = ({
   const router = useRouter();
   const records = useRecords();
   const checklist = useChecklist();
-  // '3/10 준비'처럼 체크리스트 진행 상황을 한 줄로 만듭니다. 항목이 없으면 빈 글자입니다.
+  // '10개 중 3개 챙김'처럼 체크리스트 진행 상황(목록이 여럿이면 '목록 2개')을 한 줄로 만듭니다. 항목이 없으면 undefined입니다.
   const checklistSummary = summarizeChecklist(checklist.data ?? []);
   // 최근 기록 5개. 실존·환상 분류를 고르면 그 기록만 남깁니다(현장 인증 분류는 기록을 거르지 않음).
   const visible = (records.data ?? [])
@@ -89,6 +89,7 @@ export const HomeContent = ({
             <AppIcon icon={ArrowRight} size={22} color="ink" strokeWidth={1.5} />
           </XStack>
         </Touchable>
+        {/* 하나만 고르는 칩 묶음임을 화면 낭독기에 알립니다. */}
         <XStack gap={8} accessibilityRole="radiogroup" accessibilityLabel="지도 핀 분류">
           {FILTERS.map((item) => (
             <Chip
@@ -100,6 +101,7 @@ export const HomeContent = ({
             />
           ))}
         </XStack>
+        {/* 태그가 하나도 없으면 태그 줄을 그리지 않고, 많으면 옆으로 스크롤합니다. */}
         {tags.length > 0 ? (
           <ScrollView horizontal showsHorizontalScrollIndicator={false}>
             <XStack gap={8} accessibilityRole="radiogroup" accessibilityLabel="지도 핀 태그">
@@ -159,6 +161,7 @@ export const HomeContent = ({
           </AppText>
         </Touchable>
       </XStack>
+      {/* 기록이 없으면 안내 문구, 있으면 줄마다 구분선과 함께 보여 줍니다. */}
       {visible.length === 0 ? (
         <AppText tone="muted" paddingHorizontal={20} paddingVertical={24} textAlign="center">
           아직 기록이 없습니다. 핀을 눌러 첫 여행을 남겨 보세요.
@@ -212,6 +215,7 @@ export const PlaceSummary = ({ place, onClose }: { place: Place; onClose: () => 
           기록 {place.recordCount}건
           {place.lastVisitedAt ? ` · 최근 방문 ${formatDate(place.lastVisitedAt)}` : ''}
         </AppText>
+        {/* 카탈로그 여행지일 때만 사진·소개 줄을 그립니다. */}
         {destination ? (
           <XStack gap={12} alignItems="center">
             {/* accessibilityLabel=""은 장식 이미지라 읽지 않게 합니다. 이름은 위 제목이 알려 줍니다. */}
@@ -227,7 +231,9 @@ export const PlaceSummary = ({ place, onClose }: { place: Place; onClose: () => 
             </AppText>
           </XStack>
         ) : null}
+        {/* 메모는 있을 때만, 두 줄까지 보여 줍니다. */}
         {place.memo ? <AppText numberOfLines={2}>{place.memo}</AppText> : null}
+        {/* 태그는 시트가 길어지지 않게 네 개까지만 보여 줍니다. */}
         {place.tags.length > 0 ? (
           <XStack gap={6} flexWrap="wrap">
             {place.tags.slice(0, 4).map((tag) => (

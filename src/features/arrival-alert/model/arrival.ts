@@ -5,7 +5,9 @@ import { Platform } from 'react-native';
 import { findDestination } from '@/entities/destination';
 import { isRecord, parseStoredJson, storageAdapter } from '@/shared/lib';
 
+// 여행지별로 마지막에 알린 시각을 기기에 남기는 저장소 열쇠입니다.
 const NOTIFIED_KEY = 'newworld.arrival.notified';
+// Android 알림 채널 id입니다. 사용자가 설정에서 이 채널만 끌 수 있습니다.
 export const ARRIVAL_CHANNEL = 'arrival';
 /** 경계를 오가며 같은 곳 알림이 반복되지 않도록 12시간 동안은 다시 알리지 않습니다. */
 export const QUIET_MS = 12 * 60 * 60 * 1000;
@@ -39,12 +41,15 @@ export const arrivalMessage = (id: string) => {
 /** 지역에 들어오면 알림을 띄웁니다. 알림을 보냈으면 true입니다. now는 테스트가 시각을 정할 수 있게 받습니다. */
 export const notifyArrival = async (id: string, now = Date.now()) => {
   const message = arrivalMessage(id);
+  // 카탈로그에 없는 여행지면 알릴 것이 없습니다.
   if (!message) return false;
   const notified = readNotified();
+  // 마지막 알림이 12시간 안이면 알리지 않습니다.
   if (now - (notified[id] ?? 0) < QUIET_MS) return false;
   // 거의 동시에 들어온 이벤트가 둘 다 알리지 않도록 보내기 전에 먼저 기록합니다. `[id]: now`는 계산한 열쇠로 값을 넣는 문법입니다.
   storageAdapter.setItem(NOTIFIED_KEY, JSON.stringify({ ...notified, [id]: now }));
   try {
+    // 알림을 예약합니다. content는 제목·본문·data(눌렀을 때 열 주소)입니다.
     await Notifications.scheduleNotificationAsync({
       content: message,
       // Android는 사용자가 설정에서 도착 알림만 따로 끌 수 있도록 전용 채널로 보냅니다. null은 "지금 바로"입니다.
@@ -60,6 +65,7 @@ export const notifyArrival = async (id: string, now = Date.now()) => {
       else current[id] = previous;
       storageAdapter.setItem(NOTIFIED_KEY, JSON.stringify(current));
     }
+    // 기록을 되돌린 뒤, 부른 쪽이 오류를 처리하도록 다시 던집니다.
     throw error;
   }
   return true;

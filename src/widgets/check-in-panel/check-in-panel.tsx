@@ -24,6 +24,7 @@ const notify = (message: string, error = true) => {
 export const CheckInPanel = ({ destination }: { destination: Destination }) => {
   const router = useRouter();
   const checkins = useCheckins();
+  // 위치 권한 확인, 거리 계산, 저장까지 하는 인증 함수입니다.
   const checkIn = useCheckIn();
   // 어느 버튼이 진행 중인지 기억해 그 버튼에만 돌림표를 보여 줍니다.
   const [pending, setPending] = useState<'gps' | 'demo' | null>(null);
@@ -95,6 +96,7 @@ export const CheckInPanel = ({ destination }: { destination: Destination }) => {
           현장 인증
         </AppText>
       </XStack>
+      {/* 이미 인증했으면 완료 안내, 아니면 인증 버튼을 보여 줍니다. */}
       {mine ? (
         <AppText testID="checkin-done" tone="ink">
           {formatDay(mine.checkedAt)} 인증했어요
@@ -110,6 +112,7 @@ export const CheckInPanel = ({ destination }: { destination: Destination }) => {
           <Button
             testID="checkin-gps"
             label="현재 위치로 인증하기"
+            // 진행 중인 버튼에만 돌림표를 보이고, 어느 쪽이든 인증 중에는 두 버튼을 모두 막습니다.
             loading={pending === 'gps'}
             disabled={pending !== null}
             onPress={() => run(false)}
@@ -129,6 +132,7 @@ export const CheckInPanel = ({ destination }: { destination: Destination }) => {
       )}
       <Celebration
         destination={destination}
+        // celebration이 null(창 닫힘)이면 빈 값을 넘겨 축하 창이 닫힌 채로 있습니다.
         checkedAt={celebration?.checkedAt ?? null}
         badges={celebration?.badges ?? []}
         allBadges={celebration?.allBadges ?? []}

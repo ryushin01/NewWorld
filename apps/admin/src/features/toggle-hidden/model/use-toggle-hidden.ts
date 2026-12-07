@@ -14,12 +14,14 @@ export function useToggleHidden(kind: HideableKind) {
   const backend = useBackend();
   const client = useQueryClient();
   return useMutation({
+    // 종류에 맞는 백엔드 함수를 불러 숨김 값을 바꿉니다.
     mutationFn: ({ id, hidden }: { id: string; hidden: boolean }) =>
       kind === 'destination'
         ? backend.setDestinationHidden(id, hidden)
         : kind === 'course'
           ? backend.setCourseHidden(id, hidden)
           : backend.setBadgeHidden(id, hidden),
+    // 같은 종류의 목록 캐시를 낡은 것으로 표시해 숨김 표시가 바로 반영되게 합니다.
     onSuccess: () =>
       client.invalidateQueries({
         queryKey:

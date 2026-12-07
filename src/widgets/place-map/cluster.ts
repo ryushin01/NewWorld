@@ -35,6 +35,7 @@ export const createPlaceIndex = (places: Place[]) => {
   return index;
 };
 
+/** 보이는 영역과 확대 단계에 맞는 핀·묶음 목록을 구합니다. */
 export const getMapItems = (index: Supercluster<{ place: Place }>, region: Region): MapItem[] => {
   // 지도 가운데와 폭으로 보이는 영역의 동서남북 경계를 구합니다.
   const west = region.longitude - region.longitudeDelta / 2;
@@ -45,6 +46,7 @@ export const getMapItems = (index: Supercluster<{ place: Place }>, region: Regio
     const properties = feature.properties;
     // 묶음이면 묶음 정보(개수, 눌렀을 때 펼쳐지는 확대 단계)를 만듭니다.
     if ('cluster' in properties && properties.cluster) {
+      // 묶음의 중심 좌표입니다(경도, 위도 순).
       const [longitude, latitude] = feature.geometry.coordinates;
       const id = properties.cluster_id;
       return {
@@ -53,6 +55,7 @@ export const getMapItems = (index: Supercluster<{ place: Place }>, region: Regio
         count: properties.point_count,
         latitude,
         longitude,
+        // 이 묶음이 풀리기 시작하는 확대 단계입니다.
         expansionZoom: index.getClusterExpansionZoom(id),
       };
     }

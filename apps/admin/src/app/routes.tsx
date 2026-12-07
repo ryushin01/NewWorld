@@ -7,6 +7,7 @@ type RouteDef = {
   Page: ComponentType;
 };
 
+// 모듈에서 이름으로 화면 컴포넌트를 꺼냅니다.
 const pick = <K extends string>(module: Record<K, ComponentType>, name: K): ComponentType =>
   module[name];
 
@@ -21,6 +22,7 @@ const route = <K extends string>(
 ): RouteDef => ({
   pattern,
   load,
+  // 화면을 처음 그릴 때 load()로 코드를 받습니다.
   Page: lazy(() => load().then((module) => ({ default: pick(module, name) }))),
 });
 

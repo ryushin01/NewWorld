@@ -21,6 +21,7 @@ export const TodayCard = ({
     backgroundColor="surfaceMuted"
     padding={12}
   >
+    {/* 사진은 왼쪽, 글은 오른쪽에 두고 글이 남는 너비를 씁니다. */}
     <XStack gap={12} alignItems="center">
       <Image
         source={destination.image}

@@ -47,6 +47,7 @@ export const slugSchema = z
   .regex(/^[a-z0-9]+(-[a-z0-9]+)*$/, 'ID는 영문 소문자·숫자와 하이픈(-)으로 적어 주세요.')
   .max(64, 'ID는 64자 이하입니다.');
 
+// ISO 시각 문자열. 날짜 형식까지는 검사하지 않고 빈 값만 막습니다.
 const isoDate = z.string().min(1);
 
 export const destinationSchema = z.object({
@@ -62,7 +63,9 @@ export const destinationSchema = z.object({
   latitude: z.number(),
   longitude: z.number(),
   overview: z.string(),
+  // 앱에서 숨길지 여부. true면 앱 목록에서 빠지고 어드민에는 남습니다.
   hidden: z.boolean(),
+  // 마지막으로 고친 시각(ISO 문자열)
   updatedAt: isoDate,
   // 마지막으로 고친 관리자(updated_by). 시드로 넣은 값은 비어 있습니다.
   updatedBy: z.string().nullable(),
@@ -73,6 +76,7 @@ export const courseSchema = z.object({
   id: z.string().min(1),
   title: z.string(),
   summary: z.string(),
+  // 코스에 들르는 여행지 id를 순서대로 담습니다.
   stops: z.array(z.string()),
   hidden: z.boolean(),
   updatedAt: isoDate,
@@ -84,6 +88,7 @@ export const badgeSchema = z.object({
   id: z.string().min(1),
   name: z.string(),
   description: z.string(),
+  // 뱃지 색 계열. 실존 유적(real)·환상 세계(fantasy) 중 어느 쪽 뱃지인지입니다.
   tone: realmSchema,
   // 획득 조건. 계산 규칙은 앱 코드(features/badges)에 있어 어드민에서는 바꾸지 않습니다.
   rule: z.string(),
@@ -102,7 +107,9 @@ export const stampSchema = z.object({
   // 인증한 기기의 위치(checkins.latitude·longitude)
   latitude: z.number(),
   longitude: z.number(),
+  // 인증 위치가 여행지에서 떨어진 거리(km)
   distanceKm: z.number(),
+  // 인증 방식: gps는 실제 위치, demo는 위치 없이 데모로 한 인증
   method: z.enum(['gps', 'demo']),
   createdAt: isoDate,
 });
@@ -147,11 +154,15 @@ export const reportSchema = z.object({
   id: z.string().min(1),
   reporterId: z.string().min(1),
   targetId: z.string().min(1),
+  // 신고된 항목: 닉네임 또는 프로필 사진
   target: reportTargetSchema,
+  // 신고한 회원이 적은 이유
   reason: z.string(),
   status: reportStatusSchema,
+  // 처리한 관리자가 남기는 메모(처리 전에는 빈 문자열)
   resolutionNote: z.string(),
   createdAt: isoDate,
+  // 처리한 시각. 처리 대기 중이면 null입니다.
   handledAt: z.string().nullable(),
   // 처리한 관리자(handled_by)
   handledBy: z.string().nullable(),
@@ -199,9 +210,11 @@ export type AdminBackend = {
 export class AdminError extends Error {
   constructor(
     message: string,
+    // 화면이 종류에 따라 안내를 달리할 수 있게 하는 구분 값입니다.
     readonly code: 'conflict' | 'not_found' | 'forbidden' | 'invalid' | 'unknown' = 'unknown',
   ) {
     super(message);
+    // 콘솔·로그에서 일반 Error와 구분됩니다.
     this.name = 'AdminError';
   }
 }

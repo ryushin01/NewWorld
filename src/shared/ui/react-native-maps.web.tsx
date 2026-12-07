@@ -26,6 +26,7 @@ const MapView = ({ style, testID, ref }: MapViewProps) => {
   }));
   return (
     <View
+      // 네이티브 지도용 style 타입을 웹 View에 그대로 넘기려고 타입만 맞춥니다.
       style={style as never}
       backgroundColor="brandSoft"
       alignItems="center"

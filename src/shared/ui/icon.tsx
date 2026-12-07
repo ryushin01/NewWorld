@@ -15,6 +15,7 @@ export const AppIcon = ({ icon: Icon, color, fill, size, strokeWidth }: AppIconP
   const colors = useColors();
   return (
     <Icon
+      // 색 이름을 지금 모드(라이트·다크)의 실제 색 값으로 바꿉니다.
       color={colors[color]}
       // Lucide 아이콘은 선 그림이라 기본은 안을 채우지 않습니다.
       fill={fill ? colors[fill] : 'none'}

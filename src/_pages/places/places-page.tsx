@@ -27,6 +27,7 @@ const FILTERS: { value: Filter; label: string }[] = [
   { value: 'fantasy', label: '환상 세계' },
 ];
 
+/** 목록 줄 사이의 구분선입니다. 아이콘 폭만큼 안쪽에서 시작합니다. */
 const RowDivider = () => <Divider inset={58} />;
 
 export const PlacesPage = () => {
@@ -35,8 +36,10 @@ export const PlacesPage = () => {
   const [filter, setFilter] = useState<Filter>('all');
   const [keyword, setKeyword] = useState('');
   const [tag, setTag] = useState<string | null>(null);
+  // isListedPlace 기준으로 목록에 보일 장소만 남깁니다.
   const listed = useMemo(() => (places.data ?? []).filter(isListedPlace), [places.data]);
   const tags = useMemo(() => [...new Set(listed.flatMap((place) => place.tags))], [listed]);
+  // "가고 싶어요"·종류 필터, 태그, 검색어(이름·주소·메모)를 모두 만족하는 장소만 남깁니다.
   const data = useMemo(() => {
     const term = keyword.trim();
     return listed.filter(
@@ -60,6 +63,7 @@ export const PlacesPage = () => {
           placeholder="이름, 주소, 메모"
           value={keyword}
           onChangeText={setKeyword}
+          // 키보드의 확인 키를 '검색'으로 보여 줍니다.
           returnKeyType="search"
         />
       </View>
@@ -68,6 +72,7 @@ export const PlacesPage = () => {
         flexWrap="wrap"
         paddingHorizontal={20}
         paddingBottom={12}
+        // 칩 중 하나만 고르는 묶음이라 라디오 그룹으로 알립니다.
         accessibilityRole="radiogroup"
       >
         {FILTERS.map((item) => (
@@ -80,6 +85,7 @@ export const PlacesPage = () => {
           />
         ))}
       </XStack>
+      {/* 태그가 하나라도 있을 때만 태그 줄을 보여 줍니다. */}
       {tags.length > 0 ? (
         <ScrollView
           horizontal
@@ -95,6 +101,7 @@ export const PlacesPage = () => {
                 testID={`places-tag-${item}`}
                 label={`#${item}`}
                 selected={tag === item}
+                // 선택한 태그를 다시 누르면 해제합니다.
                 onPress={() => setTag(tag === item ? null : item)}
               />
             ))}
@@ -102,6 +109,7 @@ export const PlacesPage = () => {
         </ScrollView>
       ) : null}
       <Divider />
+      {/* 불러오는 중, 처음부터 실패, 정상 세 경우로 나눕니다. 목록은 FlashList로 보이는 줄만 그립니다. */}
       {places.isPending ? (
         <LoadingView />
       ) : places.isError && !places.data ? (
@@ -110,9 +118,11 @@ export const PlacesPage = () => {
         <FlashList
           data={data}
           keyExtractor={(place) => place.id}
+          // 아래로 당겨 새로고침합니다.
           onRefresh={() => places.refetch()}
           refreshing={places.isRefetching}
           ItemSeparatorComponent={RowDivider}
+          // 목록이 비었을 때, 검색·태그 조건이 있으면 그에 맞는 문구를 보여 줍니다.
           ListEmptyComponent={
             <MessageView
               message={

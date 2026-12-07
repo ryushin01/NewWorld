@@ -52,15 +52,20 @@ const regionOf = (stops: Destination[]) => {
 
 export const TripDetailPage = () => {
   const router = useRouter();
+  // 지도에 그릴 선의 색에 씁니다.
   const colors = useColors();
   const { id } = useLocalSearchParams<{ id: string }>();
   const trip = useTrip(id);
+  // 다녀온 곳을 표시하려고 내 장소 목록을 불러옵니다.
   const places = usePlaces();
+  // 이 여정 이름의 목록이 이미 있는지 확인하는 데 씁니다.
   const checklist = useChecklist();
   const upsert = useUpsertChecklist();
   const remove = useDeleteTrip();
+  // 체크리스트 만들기를 빠르게 두 번 눌러도 한 번만 만들게 막습니다.
   const creating = useSubmitLock();
 
+  // 여정을 아직 못 불러왔으면 로딩이나 "찾을 수 없음" 화면을 먼저 보여 줍니다.
   if (!trip.data) {
     return (
       <View flex={1} backgroundColor="surface">
@@ -71,17 +76,20 @@ export const TripDetailPage = () => {
   }
 
   const data = trip.data;
+  // 여정에 담긴 id 중 카탈로그에 있는 여행지만 순서대로 꺼냅니다.
   const stops = data.stops.flatMap((stop) => {
     const found = findDestination(stop);
     return found ? [found] : [];
   });
   const saved = savedByCatalogId(places.data ?? []);
+  // 기록을 남긴(다녀온) 여행지 수입니다.
   const visited = stops.filter((stop) => (saved.get(stop.id)?.recordCount ?? 0) > 0).length;
   // 체크리스트 목록 이름의 길이 상한에 맞춰 여정 이름을 자릅니다.
   const listName = data.title.slice(0, LIST_NAME_LIMIT);
 
   // 이 여정의 목록이 있으면 열고, 없으면 기본 준비물(모두 환상 세계면 환상 준비물)로 만든 뒤 엽니다.
   const openChecklist = () => {
+    // 목록 이름을 주소에 실어(한글·공백이 안전하도록 인코딩) 그 목록을 먼저 보여 줍니다.
     const go = () => router.push(`/checklist?list=${encodeURIComponent(listName)}`);
     if ((checklist.data ?? []).some((item) => item.listName === listName)) {
       go();
@@ -92,8 +100,10 @@ export const TripDetailPage = () => {
       ? buildFantasyItems
       : buildDefaultItems;
     upsert.mutate(
+      // 항목마다 새 UUID를 붙여 이 여정 이름의 목록을 만듭니다.
       build(() => Crypto.randomUUID(), listName),
       {
+        // 체크리스트를 만든 뒤에 그 목록 화면을 엽니다.
         onSuccess: go,
         onError: (error) => toast.error(toErrorMessage(error, '체크리스트를 만들지 못했습니다.')),
         onSettled: () => {
@@ -104,6 +114,7 @@ export const TripDetailPage = () => {
   };
 
   const confirmDelete = () =>
+    // 여정만 지우고 기록은 남는다고 알려 줍니다.
     Alert.alert('여정 삭제', `'${data.title}' 여정을 지웁니다. 기록은 그대로 남습니다.`, [
       { text: '취소', style: 'cancel' },
       {
@@ -134,19 +145,23 @@ export const TripDetailPage = () => {
           </AppText>
           {data.memo ? <AppText>{data.memo}</AppText> : null}
         </YStack>
+        {/* 들를 곳이 있을 때만 지도를 보여 줍니다. */}
         {stops.length > 0 ? (
           <View
             height={200}
+            // 지도를 하나의 요소로 묶고, 들를 곳 순서를 레이블로 읽어 줍니다.
             accessible
             accessibilityLabel={`여정 지도, ${stops.map((stop) => stop.name).join(', ')} 순서`}
           >
             <AppMapView
               style={{ flex: 1 }}
+              // 요약용 지도라 손가락 동작을 막아 화면 스크롤을 방해하지 않게 하고, 아래 속성들로 확대·회전도 끕니다.
               pointerEvents="none"
               scrollEnabled={false}
               zoomEnabled={false}
               rotateEnabled={false}
               pitchEnabled={false}
+              // 들를 곳이 모두 들어오는 영역으로 고정합니다.
               region={regionOf(stops)}
             >
               {/* geodesic은 지구 곡면을 따라 선을 그려, 먼 곳 사이도 실제 경로에 가깝게 보입니다. */}
@@ -166,12 +181,14 @@ export const TripDetailPage = () => {
             </AppMapView>
           </View>
         ) : null}
+        {/* 들를 곳을 순서대로 줄로 보여 줍니다. */}
         {stops.map((stop, index) => (
           <YStack key={stop.id}>
             {index > 0 ? <Divider inset={58} /> : null}
             <ListRow
               testID={`trip-stop-${stop.id}`}
               title={`${index + 1}. ${stop.name}`}
+              // 기록을 남긴 곳에는 "다녀옴"을 덧붙입니다.
               subtitle={`${stop.location}${(saved.get(stop.id)?.recordCount ?? 0) > 0 ? ' · 다녀옴' : ''}`}
               icon={<KindIcon kind={stop.realm} />}
               chevron

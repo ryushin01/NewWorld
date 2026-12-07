@@ -7,6 +7,7 @@ import { Button } from './button';
 import { useColors } from './colors';
 import { AppText } from './typography';
 
+/** 화면 전체에 돌림표만 보여 줍니다. label은 화면 낭독기가 읽는 이름입니다. */
 export const LoadingView = ({ label = '불러오는 중입니다.' }: { label?: string }) => {
   const colors = useColors();
   return (
@@ -38,6 +39,7 @@ export const MessageView = ({ message, actionLabel, onAction }: MessageViewProps
 
 type QueryErrorViewProps = { error: unknown; onRetry: () => void; fallback?: string };
 
+/** 조회 오류를 읽기 쉬운 문장으로 바꿔 보여 주고 다시 시도 버튼을 붙입니다. */
 export const QueryErrorView = ({ error, onRetry, fallback }: QueryErrorViewProps) => (
   <MessageView
     message={toErrorMessage(error, fallback)}

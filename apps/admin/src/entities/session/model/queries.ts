@@ -7,7 +7,9 @@ export const sessionKey = ['session'] as const;
 export function useSession() {
   const backend = useBackend();
   return useQuery({
+    // 캐시를 구분하는 이름표입니다. 로그인·로그아웃에서 같은 키로 값을 바꿉니다.
     queryKey: sessionKey,
+    // 백엔드에서 지금 로그인한 관리자를 가져옵니다.
     queryFn: () => backend.getSession(),
     staleTime: Infinity,
   });

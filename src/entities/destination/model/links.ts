@@ -74,6 +74,7 @@ export const DESTINATION_LINKS: DestinationLink[] = [
 /** 한 여행지와 이어진 곳들. flatMap에서 빈 배열을 돌려주면 그 항목은 결과에서 빠집니다(filter + map을 한 번에). */
 export const linksOf = (id: string) =>
   DESTINATION_LINKS.flatMap((link) =>
+    // 방향이 없는 목록이라 id가 a쪽이면 b가, b쪽이면 a가 상대입니다.
     link.a === id
       ? [{ id: link.b, note: link.note }]
       : link.b === id

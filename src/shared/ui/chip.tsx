@@ -27,6 +27,7 @@ export const Chip = ({ label, selected, onPress, testID }: ChipProps) => (
     paddingHorizontal={14}
     borderRadius={22}
     borderWidth={1}
+    // 고른 칩은 진한 바탕에 반전 글자, 안 고른 칩은 옅은 테두리입니다.
     borderColor={selected ? 'ink' : 'line'}
     backgroundColor={selected ? 'ink' : 'surface'}
     alignItems="center"
@@ -95,6 +96,7 @@ export const TagInput = ({
 }: TagInputProps) => {
   // 아직 추가하지 않은, 입력 칸에 친 글자입니다.
   const [draft, setDraft] = useState('');
+  // 개수 상한이 있고 이미 다 찼는지입니다.
   const full = maxItems !== undefined && value.length >= maxItems;
   // 추천 값은 입력 칸을 거치지 않으므로 글자 수 상한을 넘는 값은 보여 주지 않습니다. 이미 넣은 값도 뺍니다.
   const remaining = full
@@ -103,10 +105,12 @@ export const TagInput = ({
         .filter((item) => !value.includes(item) && (!maxLength || item.length <= maxLength))
         .slice(0, 6);
   const commit = () => {
+    // 앞뒤 공백을 뺀 글자를 값 하나로 만듭니다.
     const next = draft.trim();
     // 빈 글자, 가득 참, 이미 있는 값은 더하지 않습니다. 배열을 고치지 않고 `[...value, next]`로 새 배열을 만들어야
     // React가 바뀐 것을 알아챕니다(불변성).
     if (next && !full && !value.includes(next)) onChange([...value, next]);
+    // 추가했든 걸렀든 입력 칸은 비웁니다.
     setDraft('');
   };
   return (

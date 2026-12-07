@@ -141,6 +141,7 @@ const isOutboxOp = (op: unknown): op is OutboxOp => {
 /** 저장된 보낼함에서 읽을 수 있는 작업만 남깁니다. 모양이 다른 작업 하나 때문에 로그인이 막히지 않게 합니다. */
 const readOutbox = (raw: string | null): OutboxOp[] => {
   const value = parseStoredJson(raw);
+  // 배열이 아니면 빈 보낼함으로 시작하고, 항목은 하나씩 걸러 읽을 수 있는 것만 둡니다.
   return Array.isArray(value) ? value.filter(isOutboxOp) : [];
 };
 
@@ -155,6 +156,7 @@ const SNAPSHOT_ITEM_CHECKS: Record<keyof Snapshot, (item: unknown) => boolean> =
 
 const readSnapshot = (raw: string | null): Snapshot => {
   const value = parseStoredJson(raw);
+  // 저장값이 없거나 깨졌으면 '한 번도 받지 못함' 상태로 시작합니다.
   if (!isRecord(value)) return EMPTY_SNAPSHOT;
   // 위에서 모양을 확인했으므로 그 칸을 원래 타입으로 봅니다.
   const list = <T>(key: keyof Snapshot) =>
@@ -168,6 +170,7 @@ const readSnapshot = (raw: string | null): Snapshot => {
   };
 };
 
+/** 통화가 없던 때 보낼함에 쌓인 기록 작업에도 원화(KRW)를 채웁니다. */
 const withOpCurrency = (op: OutboxOp): OutboxOp =>
   op.type === 'record.create' || op.type === 'record.update'
     ? { ...op, input: { ...op.input, record: withCurrency(op.input.record) } }
@@ -187,7 +190,9 @@ const applyOps = (snapshot: Snapshot, ops: OutboxOp[], uriOf: (name: string) => 
 
   // 보낼함의 기록 입력을 화면용 기록으로 만듭니다. 아직 올리지 않은 사진은 기기 파일 주소로 보여 줍니다.
   const toRecord = (id: string, input: QueuedRecord): TripRecord => {
+    // 기록에 보일 장소 이름·종류를 현재 장소 목록에서 찾습니다(없으면 기본값).
     const place = places.find((item) => item.id === input.record.placeId);
+    // 아직 올리지 않은 사진은 'queued:' 이름표를 붙여 올라간 사진과 구분합니다.
     const queued: Photo[] = input.newPhotos.map((photo) => ({
       id: `${QUEUED_PREFIX}${photo.name}`,
       path: `${QUEUED_PREFIX}${photo.name}`,
@@ -204,6 +209,7 @@ const applyOps = (snapshot: Snapshot, ops: OutboxOp[], uriOf: (name: string) => 
     };
   };
 
+  // 쌓인 순서대로 하나씩 덮어, 보낼함의 마지막 상태가 화면에 보이게 합니다.
   for (const op of ops) {
     switch (op.type) {
       // 이미 있으면(다시 적용) 그 위에 덮어, 서버가 센 기록 수 같은 값을 잃지 않습니다.
@@ -234,12 +240,14 @@ const applyOps = (snapshot: Snapshot, ops: OutboxOp[], uriOf: (name: string) => 
         break;
       case 'record.create':
       case 'record.update':
+        // 새 기록이든 수정이든 같은 id는 바꾸고 없으면 맨 앞에 넣습니다.
         records = upsertById(records, toRecord(op.recordId, op.input));
         break;
       case 'record.remove':
         records = records.filter((item) => item.id !== op.recordId);
         break;
       case 'checklist.upsert':
+        // 항목마다 같은 id는 바꾸고 없는 id는 더합니다.
         for (const item of op.items) checklist = upsertById(checklist, item);
         break;
       case 'checklist.remove':
@@ -260,6 +268,7 @@ const applyOps = (snapshot: Snapshot, ops: OutboxOp[], uriOf: (name: string) => 
     }
   }
 
+  // 최근 방문한 기록이 위로 오게 정렬합니다(원본은 복사해 보존).
   const sortedRecords = [...records].sort((a, b) => b.visitedAt.localeCompare(a.visitedAt));
   // 기록 목록이 있으면 장소의 기록 수·최근 방문일을 기록에서 다시 셉니다.
   const recountFromRecords = (place: Place) => {
@@ -268,10 +277,12 @@ const applyOps = (snapshot: Snapshot, ops: OutboxOp[], uriOf: (name: string) => 
   };
   // 기록 목록을 받은 적이 없으면 다시 세면 모두 0이 되므로, 서버 값에 새로 만든 기록만 더합니다.
   const addCreatedRecords = (place: Place) => {
+    // 아직 못 보낸 '기록 추가' 작업 중 이 장소의 것만 모읍니다.
     const created = ops.filter(
       (op) => op.type === 'record.create' && op.input.record.placeId === place.id,
     );
     if (created.length === 0) return place;
+    // 서버 값과 새 기록들의 방문일 중 가장 늦은 날짜(ISO 글자 비교)가 최근 방문일입니다.
     const latest = created
       .map((op) => (op.type === 'record.create' ? op.input.record.visitedAt : ''))
       .reduce((a, b) => (a > b ? a : b), place.lastVisitedAt ?? '');
@@ -344,6 +355,7 @@ export const createOfflineBackend = (base: Backend, deps: Deps) => {
     stateListeners.forEach((listener) => listener());
   };
   const saveOps = () => {
+    // 로그인한 계정이 있을 때만 기기에 저장합니다.
     if (userId) deps.storage.setItem(outboxKey(), JSON.stringify(ops));
     publish();
   };
@@ -355,20 +367,26 @@ export const createOfflineBackend = (base: Backend, deps: Deps) => {
   // 계정이 바뀌면 그 계정의 보낼함과 사본을 기기에서 읽어 바꿔 끼우고, 남은 변경을 보냅니다.
   const setUser = (session: Session | null) => {
     const next = session?.userId ?? null;
+    // 같은 계정이면 이미 읽어 둔 상태를 그대로 씁니다.
     if (next === userId) return;
     userId = next;
     const read = (key: string) => (userId ? deps.storage.getItem(key) : null);
+    // 새 계정의 기기 저장값을 읽습니다. 깨진 항목은 걸러지고 통화는 채워집니다.
     ops = readOutbox(read(outboxKey())).map(withOpCurrency);
     const saved = readSnapshot(read(snapshotKey()));
+    // 기록 사본에도 통화가 없으면 원화로 채웁니다(null이면 그대로 null).
     snapshot = { ...saved, records: saved.records && saved.records.map(withCurrency) };
     publish();
+    // void는 보내기가 끝나기를 기다리지 않고 백그라운드로 돌린다는 표시입니다.
     if (userId) void flush();
   };
 
   // 다른 작업이 아직 쓰는 사진은 남기고 나머지 파일만 지웁니다.
   const removeUnusedPhotos = (names: string[]) => {
+    // 아직 대기 중인 작업이 쓰는 사진 파일 이름을 모읍니다.
     const used = new Set(ops.flatMap(opPhotos));
     for (const name of names) {
+      // 다른 작업이 아직 쓰는 사진은 지우지 않습니다.
       if (used.has(name)) continue;
       try {
         deps.photos.remove(name);
@@ -451,6 +469,7 @@ export const createOfflineBackend = (base: Backend, deps: Deps) => {
   };
 
   const canReachServer = async (force = false) => {
+    // 오프라인으로 알려져 있으면 force가 아닌 한 서버에 묻지 않습니다.
     if (!online && !force) return false;
     try {
       // 토큰 갱신은 서버에 닿지 않으면 오래 재시도하므로 화면을 기다리게 하지 않습니다(5초).
@@ -462,23 +481,35 @@ export const createOfflineBackend = (base: Backend, deps: Deps) => {
 
   // 보낼함의 대기 작업을 앞에서부터 하나씩 보냅니다. 연결 문제면 멈추고(나중에 다시), 서버 거절이면 실패로 표시합니다.
   const runFlush = async (force: boolean) => {
+    // 이번 보내기에서 서버에 올린 작업 수입니다. 하나라도 있으면 마지막에 알립니다.
     let sent = 0;
+    // 연결되어 있거나 강제로 보내는 동안, 로그인한 계정의 대기 작업을 하나씩 처리합니다.
     while ((online || force) && userId) {
+      // 실패로 표시된 작업은 사용자가 고르기 전까지 건너뛰고 대기 중인 것만 앞에서부터 집습니다.
       const next = ops.find((op) => op.status === 'pending');
+      // 보낼 작업이 없으면 끝냅니다.
       if (!next) break;
+      // 서버에 닿지 않으면 남은 작업은 연결이 돌아온 뒤에 보냅니다.
       if (!(await canReachServer(force))) break;
       try {
+        // 진짜 백엔드에 작업 하나를 보냅니다. 오류는 아래 catch로 갑니다.
         const value = await execute(next);
         // 서버에 닿았으므로 연결 상태 보고가 틀렸던 것입니다. 다음 이벤트를 기다리지 않고 바로잡습니다.
         online = true;
+        // 보낸 작업은 보낼함에서 뺍니다.
         ops = ops.filter((op) => op.id !== next.id);
+        // 보낸 결과를 서버 사본에 합쳐 둡니다.
         mergeSent(next, value);
+        // 저장 화면이 기다리는 작업이면 결과를 남겨 write가 읽게 합니다.
         if (waiting.has(next.id)) results.set(next.id, { value });
+        // 올라간 사진의 기기 사본은 더 쓰는 작업이 없으면 지웁니다.
         removeUnusedPhotos(opPhotos(next));
         sent += 1;
         saveOps();
       } catch (error) {
+        // 일시적인 연결 오류는 실패로 표시하지 않고 대기 상태로 둔 채 멈춥니다.
         if (isTransientError(error)) break;
+        // 서버가 거절한 오류는 메시지를 남겨 '실패' 작업으로 표시합니다.
         const message = error instanceof Error ? error.message : String(error);
         ops = ops.map((op) =>
           // 'failed'를 글자 타입 그대로 남기려고 as const를 붙입니다(넓은 string이 되지 않게).
@@ -488,6 +519,7 @@ export const createOfflineBackend = (base: Backend, deps: Deps) => {
         saveOps();
       }
     }
+    // 한 건이라도 올렸으면 화면이 서버 값을 다시 받도록 알립니다.
     if (sent > 0) syncedListeners.forEach((listener) => listener());
   };
 
@@ -506,14 +538,17 @@ export const createOfflineBackend = (base: Backend, deps: Deps) => {
   // 연결되어 있으면 바로 보내 결과를 돌려주고, 끊겨 있으면 큐에 두고 화면용 값(local)을 돌려줍니다.
   // 서버가 거절한 저장은 입력 화면에서 고칠 수 있도록 큐에서 빼고 오류를 던집니다.
   const write = async <T>(body: OpBody, label: string, local: () => T): Promise<T> => {
+    // 이 작업을 가리킬 id입니다(결과를 찾고 큐에서 뺄 때 씁니다).
     const id = deps.newId();
     // 본문 유니언과 공통 칸을 합친 객체를 OutboxOp로 봅니다(TypeScript가 유니언의 펼침을 하나로 좁히지 못함).
     ops = [...ops, { ...body, id, label, status: 'pending' } as OutboxOp];
+    // 이 작업은 저장 화면이 결과를 기다린다고 표시합니다.
     waiting.add(id);
     let result: { value?: unknown; error?: unknown } | undefined;
     try {
       saveOps();
       await flush();
+      // flush가 이 작업을 보냈다면 결과(값 또는 오류)가 있고, 연결이 없어 못 보냈다면 없습니다.
       result = results.get(id);
       // 결과를 읽었든 오류가 났든 기다림 표시와 결과를 지웁니다.
     } finally {
@@ -521,25 +556,31 @@ export const createOfflineBackend = (base: Backend, deps: Deps) => {
       results.delete(id);
     }
     if (result && 'error' in result) {
+      // 거절된 작업은 큐에 남기지 않고 빼, 같은 오류가 반복해 올라가지 않게 합니다.
       const failed = ops.find((op) => op.id === id);
       ops = ops.filter((op) => op.id !== id);
       saveOps();
+      // 거절된 기록 작업이 들고 있던 사진 파일도 정리합니다.
       if (failed) removeUnusedPhotos(opPhotos(failed));
       throw result.error;
     }
+    // 바로 보낸 결과가 있으면 서버 값을, 큐에 남았으면 화면용 값을 돌려줍니다.
     return result ? (result.value as T) : local();
   };
 
   // 서버에서 새 값을 받되, 끊겨 있으면 마지막 값을 그대로 씁니다.
   // 받은 적도 없고 보낼 변경도 없으면 보여 줄 것이 없으므로 연결 오류를 던져 화면이 다시 시도를 보여 줍니다.
   const refresh = async (key: keyof Snapshot, fetcher: () => Promise<unknown>) => {
+    // 연결되어 있으면 서버 값을 받아 사본에 덮어씁니다.
     if (await canReachServer()) {
       try {
         const fresh = await fetcher();
+        // [key]는 계산된 속성 이름이라 해당 칸(places, records 등)만 새 값으로 바꿉니다.
         snapshot = { ...snapshot, [key]: fresh };
         saveSnapshot();
         return;
       } catch (error) {
+        // 서버가 거절한 오류는 그대로 올려 화면이 보여 줍니다. 연결 오류만 사본으로 버팁니다.
         if (!isTransientError(error)) throw error;
         if (snapshot[key] === null && ops.length === 0) throw error;
         return;
@@ -550,6 +591,7 @@ export const createOfflineBackend = (base: Backend, deps: Deps) => {
 
   // 새 사진을 기기 보관소에 복사한 뒤 이름만 보낼함에 둡니다.
   const toQueuedRecord = async (input: RecordSaveInput): Promise<QueuedRecord> => {
+    // 새 사진을 기기 보관소에 복사해 둡니다(원본이 지워져도 나중에 올릴 수 있게).
     const saved = await Promise.all(
       input.newPhotos.map(async (photo): Promise<QueuedPhoto> => ({
         name: await deps.photos.save(photo.uri),
@@ -625,10 +667,12 @@ export const createOfflineBackend = (base: Backend, deps: Deps) => {
       },
       // 보낼 변경이 있으면 기기 값이 더 새것이므로 먼저 씁니다.
       async get(id) {
+        // 사본과 보낼 변경을 합친 화면용 값에서 찾습니다.
         const local = () => view().places.find((place) => place.id === id);
         if (ops.length > 0 && local()) return local() as Place;
         if (await canReachServer()) {
           try {
+            // 서버 최신 값을 받습니다. 연결 오류면 아래에서 기기 값으로 이어집니다.
             const fresh = await base.places.get(id);
             // 목록을 받은 적이 없으면 한 건만 든 목록을 만들지 않습니다(전체 목록으로 오인).
             if (snapshot.places) snapshot.places = upsertById(snapshot.places, fresh);
@@ -660,6 +704,7 @@ export const createOfflineBackend = (base: Backend, deps: Deps) => {
         );
       },
       async remove(id) {
+        // 보낼함 이름표(label)에 쓰려고 지우기 전에 이름을 읽어 둡니다.
         const name = view().places.find((place) => place.id === id)?.name ?? '';
         await write({ type: 'place.remove', placeId: id }, `장소 삭제: ${name}`, () => undefined);
       },
@@ -671,10 +716,13 @@ export const createOfflineBackend = (base: Backend, deps: Deps) => {
         return filter?.placeId ? all.filter((record) => record.placeId === filter.placeId) : all;
       },
       async get(id) {
+        // 사본과 보낼 변경을 합친 화면용 값에서 찾습니다.
         const local = () => view().records.find((record) => record.id === id);
+        // 보낼 변경이 있으면 기기 값이 더 새것이라 서버에 묻지 않고 씁니다.
         if (ops.length > 0 && local()) return local() as TripRecord;
         if (await canReachServer()) {
           try {
+            // 서버 최신 값을 받습니다. 연결 오류면 아래에서 기기 값으로 이어집니다.
             const fresh = await base.records.get(id);
             if (snapshot.records) snapshot.records = upsertById(snapshot.records, fresh);
             saveSnapshot();
@@ -703,6 +751,7 @@ export const createOfflineBackend = (base: Backend, deps: Deps) => {
         );
       },
       async remove(id) {
+        // 보낼함 이름표(label)에 쓰려고 지우기 전에 제목을 읽어 둡니다.
         const title = view().records.find((record) => record.id === id)?.title;
         await write(
           { type: 'record.remove', recordId: id },
@@ -717,6 +766,7 @@ export const createOfflineBackend = (base: Backend, deps: Deps) => {
         return view().checklist;
       },
       async upsert(items) {
+        // 한 건이면 제목을, 여러 건이면 개수를 이름표로 씁니다.
         const label =
           items.length === 1
             ? `체크리스트: ${items[0].title}`
@@ -740,6 +790,7 @@ export const createOfflineBackend = (base: Backend, deps: Deps) => {
         return write({ type: 'trip.save', trip }, `여정 저장: ${trip.title}`, () => trip);
       },
       async remove(id) {
+        // 보낼함 이름표(label)에 쓰려고 지우기 전에 제목을 읽어 둡니다.
         const title = view().trips.find((trip) => trip.id === id)?.title ?? '';
         await write({ type: 'trip.remove', tripId: id }, `여정 삭제: ${title}`, () => undefined);
       },
@@ -780,12 +831,15 @@ export const createOfflineBackend = (base: Backend, deps: Deps) => {
       };
     },
     setOnline(next: boolean) {
+      // 상태가 같으면 알릴 것도 다시 보낼 것도 없습니다.
       if (next === online) return;
       online = next;
       publish();
+      // 연결이 돌아오면 쌓인 변경을 바로 보냅니다.
       if (online) void flush();
     },
     flush,
+    // 실패 표시를 지우고 대기로 되돌린 뒤, 연결 상태 보고와 상관없이 바로 다시 보냅니다.
     retry(id: string) {
       ops = ops.map((op) =>
         op.id === id ? { ...op, status: 'pending' as const, error: undefined } : op,
@@ -793,6 +847,7 @@ export const createOfflineBackend = (base: Backend, deps: Deps) => {
       saveOps();
       return flush({ force: true });
     },
+    // 사용자가 포기한 작업은 큐에서 빼고, 그 작업만 쓰던 사진 파일도 정리합니다.
     discard(id: string) {
       const target = ops.find((op) => op.id === id);
       ops = ops.filter((op) => op.id !== id);

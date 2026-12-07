@@ -5,8 +5,10 @@ import { Marquee } from './marquee';
 export function PageHead({ en, ko, children }: { en: string; ko: string; children?: ReactNode }) {
   return (
     <header className="page-head">
+      {/* 영문 제목을 흐르는 띠로 한 번 더 보여 주는 장식입니다. */}
       <Marquee text={`${en} `} className="page-head__marquee" />
       <div className="page-head__body">
+        {/* 큰 영문 제목은 장식이라 낭독하지 않고, 아래 h1이 실제 제목입니다. */}
         <p className="page-head__en" aria-hidden="true">
           {en}
         </p>
@@ -15,6 +17,7 @@ export function PageHead({ en, ko, children }: { en: string; ko: string; childre
           {ko}
         </h1>
       </div>
+      {/* 검색·버튼 같은 도구가 있을 때만 그립니다. */}
       {children ? <div className="page-head__tools">{children}</div> : null}
     </header>
   );

@@ -56,6 +56,7 @@ const isLatin = (text: string) => /^[\p{Script=Latin}\p{N}\s.,'’-]+$/u.test(te
 
 /** 사진을 이만큼(px) 지나 스크롤하면 위에 제목 줄을 띄웁니다. */
 const SOLID_AFTER = 230;
+/** 여행지에서 이 거리(km) 안이면 "지금 현장에 있어요" 안내를 띄웁니다. */
 const ON_SITE_KM = 5;
 
 const Section = ({ title, children }: { title: string; children: ReactNode }) => (
@@ -93,16 +94,24 @@ const LinkLine = ({ label, url }: { label: string; url: string }) => (
 
 export const DestinationDetailPage = () => {
   const router = useRouter();
+  // 상태 표시줄(노치) 높이입니다. 스크롤 영역과 고정 버튼의 위치를 여기에 맞춥니다.
   const { top } = useSafeAreaInsets();
+  // 경로 /destination/[id]의 id를 꺼냅니다.
   const { id } = useLocalSearchParams<{ id: string }>();
+  // 앱에 들어 있는 카탈로그에서 여행지를 찾습니다. 없으면 아래에서 안내 화면을 보여 줍니다.
   const destination = findDestination(id);
+  // 내가 저장한 장소 목록입니다. 가고 싶어요·기록 수를 알아내는 데 씁니다.
   const places = usePlaces();
+  // 하트를 누르면 저장하거나 저장을 취소하는 요청입니다.
   const toggleWish = useToggleWish();
+  // 카탈로그 id로 내가 저장한 여행지(가고 싶어요·다녀옴)를 찾습니다.
   const saved = savedByCatalogId(places.data ?? []).get(id);
   const records = useRecords(saved?.id);
   // 아직 저장하지 않은 여행지면 기록도 없습니다(전체 목록을 장소 없이 거르지 않게).
   const myRecords = saved ? (records.data ?? []) : [];
+  // 사진을 지나 스크롤했는지 여부입니다. 위에 제목 줄을 띄우는 데 씁니다.
   const [solid, setSolid] = useState(false);
+  // 엽서 뷰를 이미지로 찍을 때 가리킬 ref입니다.
   const postcard = useRef<TamaguiElement>(null);
   const [postcardOpen, setPostcardOpen] = useState(false);
   // 이미지로 찍는 동안 다시 누르면 공유 창이 겹치므로 공통 훅이 ref로 막습니다.
@@ -127,18 +136,24 @@ export const DestinationDetailPage = () => {
   }
 
   const coordinate = { latitude: destination.latitude, longitude: destination.longitude };
+  // 가고 싶어요에 담았는지 여부입니다.
   const wished = saved?.wishlisted ?? false;
+  // 환상 세계 여행지는 지도·거리 안내 문구가 다릅니다.
   const fantasy = destination.realm === 'fantasy';
+  // 환상 세계는 좌표가 연고지라서, 실존 유적에 가까울 때만 현장 안내를 켭니다.
   const onSite = !fantasy && !!position && distanceKm(position, destination) <= ON_SITE_KM;
+  // 이어진 전설 중 카탈로그에 없는 id는 flatMap에서 빈 배열을 돌려 걸러 냅니다.
   const links = linksOf(destination.id).flatMap((link) => {
     const target = findDestination(link.id);
     return target ? [{ target, note: link.note }] : [];
   });
+  // 환상 세계 여행지에 이어 읽을 책 링크가 있으면 보여 줍니다.
   const reading = READING_LINKS[destination.id] ?? [];
 
   return (
     <View flex={1} backgroundColor="surface">
       <ScrollView
+        // 상태 표시줄 높이(top)만큼 내려, 위에 얹는 제목 줄·버튼과 같은 기준으로 맞춥니다.
         style={{ marginTop: top }}
         contentContainerStyle={{ paddingBottom: 32 }}
         // 스크롤 이벤트를 64ms마다 한 번만 받아 상태를 덜 바꿉니다.
@@ -153,9 +168,11 @@ export const DestinationDetailPage = () => {
           <Image
             source={destination.image}
             style={{ width: '100%', height: '100%' }}
+            // 비율을 유지한 채 영역을 꽉 채우고 넘치는 부분은 잘라 냅니다.
             contentFit="cover"
             accessible
             accessibilityLabel={`${destination.name}을(를) 담은 사진`}
+            // 색 반전 모드에서도 사진 색을 뒤집지 않게 합니다.
             accessibilityIgnoresInvertColors
           />
         </View>
@@ -173,6 +190,7 @@ export const DestinationDetailPage = () => {
             <Tag label={destination.group} />
             <Tag label={destination.era} />
           </XStack>
+          {/* 실존 유적에 얽힌 전설이 있을 때만 한 줄 소개를 보여 줍니다. */}
           {destination.realm === 'real' && destination.loreNote ? (
             <AppText testID="destination-lore-note" size="caption" tone="muted">
               얽힌 이야기: {destination.loreNote}
@@ -181,6 +199,7 @@ export const DestinationDetailPage = () => {
         </YStack>
         <XStack paddingHorizontal={20} paddingBottom={12}>
           <ActionButton
+            // 환상 세계는 실제 위치가 아니라 연고지를 지도 앱에서 엽니다.
             label={fantasy ? '연고지 지도' : '지도 앱'}
             icon={ExternalLink}
             onPress={() =>
@@ -195,12 +214,14 @@ export const DestinationDetailPage = () => {
             icon={Share2}
             onPress={() =>
               Share.share({
+                // 공유 문구에 앱으로 돌아오는 딥링크(Linking.createURL)를 넣습니다.
                 message: `${destination.name}\n${destination.tagline}\n${Linking.createURL(`/destination/${destination.id}`)}`,
               })
             }
           />
         </XStack>
         <CheckInPanel destination={destination} />
+        {/* 현장 근처일 때만 바로 기록을 남기는 안내를 보여 줍니다. */}
         {onSite ? (
           <View paddingHorizontal={20} paddingBottom={12}>
             <Touchable
@@ -247,6 +268,7 @@ export const DestinationDetailPage = () => {
               </Section>
               <Section title="이곳으로 가는 길">
                 <BulletList items={destination.gateways} />
+                {/* 이 여행지를 다룬 책 링크입니다. */}
                 {reading.map((book) => (
                   <LinkLine key={book.url} label={`읽기: ${book.label}`} url={book.url} />
                 ))}
@@ -263,6 +285,7 @@ export const DestinationDetailPage = () => {
                 </AppText>
               </YStack>
             </XStack>
+            {/* 환상 세계는 연고지 좌표에 대한 설명을 덧붙입니다. */}
             {destination.realm === 'fantasy' ? (
               <AppText testID="destination-location-note">{destination.locationNote}</AppText>
             ) : null}
@@ -273,10 +296,12 @@ export const DestinationDetailPage = () => {
               accessible
               accessibilityLabel={`${destination.name} 위치 지도`}
             >
+              {/* 지도가 보여 줄 위도·경도 폭(delta)입니다. 작을수록 확대됩니다. */}
               <MiniMap coordinate={coordinate} kind={destination.realm} delta={0.4} />
             </View>
           </Section>
         </YStack>
+        {/* 이어진 전설이 있을 때만 목록을 보여 줍니다. */}
         {links.length > 0 ? (
           <>
             <View height={8} backgroundColor="surfaceMuted" />
@@ -300,6 +325,7 @@ export const DestinationDetailPage = () => {
         <AppText size="title" padding={20} paddingBottom={6} accessibilityRole="header">
           내 기록 {myRecords.length}건
         </AppText>
+        {/* 내 기록이 있으면 목록을, 없으면 안내 문구를 보여 줍니다. */}
         {myRecords.length > 0 ? (
           myRecords.map((record, index) => (
             <View key={record.id}>
@@ -317,12 +343,14 @@ export const DestinationDetailPage = () => {
           <LinkLine label="자료·사진 출처 (README)" url={LINKS.sources} />
         </YStack>
       </ScrollView>
+      {/* 사진을 지나 스크롤하면 위에 제목 줄을 덮어 보여 줍니다. */}
       {solid ? (
         <View
           position="absolute"
           top={0}
           left={0}
           right={0}
+          // 상태 표시줄 높이 위에 제목 줄 60px을 더합니다.
           height={top + 60}
           backgroundColor="surface"
           borderBottomWidth={1}
@@ -331,11 +359,13 @@ export const DestinationDetailPage = () => {
           alignItems="center"
           paddingBottom={18}
         >
+          {/* 긴 이름은 한 줄로 줄이고 폭을 제한합니다. */}
           <AppText size="row" tone="ink" numberOfLines={1} maxWidth="60%">
             {destination.name}
           </AppText>
         </View>
       ) : null}
+      {/* 뒤로 가기·가고 싶어요 버튼은 스크롤해도 제자리에 있도록 사진 위에 absolute로 띄웁니다. */}
       <View position="absolute" top={top + 8} left={16}>
         <Touchable
           onPress={() => router.back()}
@@ -360,6 +390,7 @@ export const DestinationDetailPage = () => {
           }
           accessibilityRole="button"
           accessibilityLabel={`${destination.name} 가고 싶어요`}
+          // 스크린리더가 켜짐(가고 싶어요 저장됨) 여부를 함께 읽습니다.
           accessibilityState={{ selected: wished }}
           width={44}
           height={44}
@@ -372,6 +403,7 @@ export const DestinationDetailPage = () => {
             icon={Heart}
             size={22}
             color={wished ? 'danger' : 'ink'}
+            // 저장했으면 하트를 색으로 채웁니다.
             fill={wished ? 'danger' : undefined}
             strokeWidth={1.75}
           />
@@ -381,7 +413,9 @@ export const DestinationDetailPage = () => {
       <Modal
         visible={postcardOpen}
         transparent
+        // 어두운 배경(아래 View)이 부드럽게 나타납니다.
         animationType="fade"
+        // 안드로이드 뒤로 가기 버튼으로 모달을 닫습니다.
         onRequestClose={() => setPostcardOpen(false)}
       >
         <View
@@ -390,10 +424,12 @@ export const DestinationDetailPage = () => {
           alignItems="center"
           justifyContent="center"
           padding={16}
+          // iOS에서 모달 밖 요소를 스크린리더가 읽지 않게 합니다.
           accessibilityViewIsModal
         >
           <YStack gap={16} alignItems="center">
             <Postcard
+              // 이 엽서 뷰를 이미지로 찍어 공유합니다.
               ref={postcard}
               destination={destination}
               dateLabel={dayjs().format('YYYY. M. D.')}

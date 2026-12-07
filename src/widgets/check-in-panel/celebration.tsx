@@ -64,6 +64,7 @@ export const Celebration = ({
         // iOS 화면 낭독기가 창 바깥 요소를 읽지 않게 합니다.
         accessibilityViewIsModal
       >
+        {/* 공유 중이면 뱃지 카드 미리 보기, 아니면 축하 내용을 보여 줍니다. */}
         {sharing ? (
           <BadgeShareContent
             statuses={allBadges}
@@ -76,6 +77,7 @@ export const Celebration = ({
           <YStack
             testID="checkin-celebration"
             width={360}
+            // 좁은 화면에서도 창이 화면 밖으로 넘치지 않게 묶습니다.
             maxWidth="100%"
             maxHeight="90%"
             backgroundColor="surface"
@@ -105,12 +107,14 @@ export const Celebration = ({
                   {destination.realm === 'fantasy' ? '의 현실 연고지' : ''}에 다녀왔음을
                   인증했습니다.
                 </AppText>
+                {/* 인증 시각이 있을 때만 날짜 줄을 그립니다. */}
                 {checkedAt ? (
                   <AppText size="caption" tone="muted">
                     {formatDay(checkedAt)} 여행 여권에 기록됨
                   </AppText>
                 ) : null}
               </YStack>
+              {/* 새로 받은 뱃지가 있을 때만 뱃지 목록과 공유 버튼을 보여 줍니다. */}
               {badges.length > 0 ? (
                 <YStack gap={12} alignItems="center" testID="checkin-new-badges">
                   <AppText size="title">새 기념 뱃지 {badges.length}개</AppText>

@@ -21,8 +21,10 @@ export const groupChecklist = (items: ChecklistItem[]): ChecklistSection[] => {
     .filter((section) => section.items.length > 0);
 };
 
+/** 목록 이름을 따로 정하지 않았을 때 쓰는 이름입니다. */
 export const DEFAULT_LIST_NAME = '기본';
 
+/** 분류별 제목 표를 id·순서가 붙은 항목 목록으로 펼칩니다. */
 const buildItems = (
   source: typeof DEFAULT_CHECKLIST,
   newId: () => string,
@@ -54,6 +56,7 @@ export const copyList = (
   listName: string,
   newId: () => string,
 ): ChecklistItem[] => {
+  // 복사본의 순서는 기존 마지막 번호 뒤에서 이어 붙입니다.
   const start = nextPosition(items);
   return items.map((item, index) => ({
     ...item,

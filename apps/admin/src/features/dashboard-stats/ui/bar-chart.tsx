@@ -18,7 +18,9 @@ export function BarChart({
   unit: string;
   data: DailyCount[];
 }) {
+  // 마우스를 올린 막대의 순서. 없으면 null입니다.
   const [active, setActive] = useState<number | null>(null);
+  // 표에 붙일 고유 id. 서버·클라이언트 렌더에서 같은 값이 나옵니다.
   const tableId = useId();
   // 모두 0이어도 0으로 나누지 않도록 최댓값은 1 이상입니다.
   const max = Math.max(1, ...data.map((item) => item.count));
@@ -27,7 +29,9 @@ export function BarChart({
   const width = 600;
   const height = 180;
   const gap = 2;
+  // 막대 하나의 너비(칸 너비에서 사이 간격을 뺀 값)
   const bar = width / data.length - gap;
+  // 마우스가 올라간 막대의 데이터입니다(없으면 null).
   const current = active === null ? null : data[active];
 
   return (
@@ -52,15 +56,19 @@ export function BarChart({
         role="img"
         aria-label={`${title}, 최근 ${data.length}일 합계 ${total}${unit}. 아래 표에서 날짜별 값을 볼 수 있습니다.`}
       >
+        {/* 막대 아래의 가로 기준선 */}
         <line x1="0" x2={width} y1={height} y2={height} className="chart__axis" />
         {data.map((item, index) => {
           // 값이 있는 날은 아주 작아도 3 이상으로 그려 보이게 합니다.
           const h = Math.max(item.count ? 3 : 0, (item.count / max) * (height - 8));
+          // 막대의 왼쪽 위치(칸 너비 × 순서)
           const x = index * (bar + gap);
+          // 가장 최근 날이면 붉은색으로 강조합니다.
           const last = index === data.length - 1;
           return (
             <g
               key={item.day}
+              // 막대에 마우스가 들어오면 값을 위쪽에 보여 주고, 나가면 지웁니다.
               onMouseEnter={() => setActive(index)}
               onMouseLeave={() => setActive(null)}
             >
@@ -82,12 +90,15 @@ export function BarChart({
           {short(data[data.length - 1]?.day ?? '')}
         </text>
       </svg>
+      {/* details는 닫혀 있으면 표를 숨기고, summary를 키보드로 눌러 열 수 있습니다. */}
       <details className="chart__table">
         <summary>{title} 표로 보기</summary>
         <table id={tableId}>
+          {/* 화면에는 숨기고 낭독기에만 표의 제목을 알립니다. */}
           <caption className="visually-hidden">{title} 날짜별 값</caption>
           <thead>
             <tr>
+              {/* scope: 열 머리글임을 알려, 낭독기가 셀마다 머리글을 함께 읽습니다. */}
               <th scope="col">날짜</th>
               <th scope="col">{unit === '명' ? '인원' : '개수'}</th>
             </tr>
@@ -95,6 +106,7 @@ export function BarChart({
           <tbody>
             {data.map((item) => (
               <tr key={item.day}>
+                {/* 행 머리글(날짜)과 값이 짝으로 읽힙니다. */}
                 <th scope="row">{item.day}</th>
                 <td>{formatNumber(item.count)}</td>
               </tr>

@@ -14,6 +14,7 @@ export const Postcard = ({ destination, dateLabel, ref }: PostcardProps) => {
       ref={ref}
       // Android는 스타일만 있는 View를 그리기 단계에서 없애 버려 찍을 수 없습니다. 없애지 말라고 알려 줍니다.
       collapsable={false}
+      // 엽서는 화면 크기와 상관없이 늘 같은 크기로 그려 공유 이미지가 일정합니다.
       width={360}
       backgroundColor="surface"
       borderRadius={16}
@@ -29,6 +30,7 @@ export const Postcard = ({ destination, dateLabel, ref }: PostcardProps) => {
         accessibilityIgnoresInvertColors
       />
       <YStack padding={20} gap={6}>
+        {/* 분류 이름은 왼쪽, 날짜는 오른쪽 끝에 둡니다. */}
         <XStack justifyContent="space-between" alignItems="center">
           <AppText size="caption" tone="brand" bold>
             {destination.realm === 'real' ? '실존 유적' : '환상 세계'}

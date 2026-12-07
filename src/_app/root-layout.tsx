@@ -23,8 +23,10 @@ installWebAlert();
 const useClearCacheOnSignOut = () => {
   const client = useQueryClient();
   const userId = useSessionStore((state) => state.session?.userId);
+  // 이전 렌더의 회원 id를 기억합니다(ref는 바뀌어도 다시 그리지 않음).
   const previous = useRef(userId);
   useEffect(() => {
+    // 회원 id가 있다가 없어지거나 다른 id로 바뀐 때만 비웁니다(처음 로그인은 제외).
     if (previous.current && previous.current !== userId) client.clear();
     previous.current = userId;
   }, [client, userId]);
@@ -32,25 +34,32 @@ const useClearCacheOnSignOut = () => {
 
 const Navigator = () => {
   const colors = useColors();
+  // 앱을 열 때 기기에 저장된 세션을 읽어 옵니다.
   useSessionBootstrap();
   useClearCacheOnSignOut();
   const session = useSessionStore((state) => state.session);
   const sessionReady = useSessionStore((state) => state.ready);
   const fontsReady = useAppFonts();
   const ready = sessionReady && fontsReady;
+  // 알림을 눌러 앱이 열리면 해당 화면으로 이동합니다(준비되고 로그인한 뒤에만).
   useNotificationLink(ready && !!session);
+  // 로그아웃하면 도착 알림 감시를 멈춥니다.
   useStopArrivalOnSignOut(session?.userId ?? null, sessionReady);
 
   useEffect(() => {
+    // 준비가 끝나면 스플래시를 내립니다.
     if (ready) SplashScreen.hideAsync();
   }, [ready]);
 
+  // 세션과 글꼴이 준비되기 전에는 아무것도 그리지 않아 스플래시 화면이 그대로 보입니다.
   if (!ready) return null;
 
   return (
     <>
+      {/* 상태 표시줄 글자 색을 라이트·다크 테마에 맞춥니다. */}
       <StatusBar style="auto" />
       <Stack
+        // 헤더는 각 화면이 직접 그리고, 화면 전환 중 비치는 바탕을 테마색으로 맞춥니다.
         screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.surface } }}
       >
         {/* Stack.Protected: guard가 false면 이 안의 화면에 들어갈 수 없고 redirectTo로 보냅니다. */}
@@ -65,6 +74,7 @@ const Navigator = () => {
           <Stack.Screen name="trip/new" />
           <Stack.Screen name="trip/[id]/index" />
           <Stack.Screen name="trip/[id]/edit" />
+          {/* 검색은 옆으로 밀려 들어오지 않고 서서히 나타납니다. */}
           <Stack.Screen name="search" options={{ animation: 'fade' }} />
           <Stack.Screen name="map-pick" />
           <Stack.Screen name="place/new" />

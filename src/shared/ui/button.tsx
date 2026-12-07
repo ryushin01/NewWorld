@@ -82,6 +82,7 @@ export const BottomCta = ({
       onPress={inactive ? undefined : onPress}
       accessibilityLabel={label}
       accessibilityState={{ disabled: !!inactive, busy: !!loading }}
+      // 'press:' 뒤의 색 토큰은 누르는 동안 바뀌는 색입니다(Tamagui).
       backgroundColor={inactive ? 'muted' : 'ink press:inkPressed'}
       paddingBottom={bottom}
     >
@@ -98,6 +99,7 @@ export const BottomCta = ({
   );
 };
 
+/** 아이콘 위, 글자 아래로 쌓은 세로 버튼. flex={1}이라 가로로 늘어놓으면 폭을 똑같이 나눠 가집니다. */
 export const ActionButton = ({
   label,
   icon,

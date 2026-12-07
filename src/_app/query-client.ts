@@ -8,7 +8,9 @@ import { AppState, Platform, type AppStateStatus } from 'react-native';
 import { QUERY_ROOTS, sync } from '@/shared/api';
 import { storageAdapter } from '@/shared/lib';
 
+// 하루를 밀리초로 나타낸 값입니다.
 const DAY = 24 * 60 * 60 * 1000;
+// 멈춘 전송을 다시 시도하는 간격(1분)입니다.
 const RETRY_INTERVAL = 60 * 1000;
 
 export const queryClient = new QueryClient({
@@ -22,6 +24,7 @@ export const queryClient = new QueryClient({
 
 /** 캐시를 문자열로 바꿔 기기 저장소에 씁니다. throttleTime으로 1초에 한 번만 씁니다. */
 const queryPersister = createAsyncStoragePersister({
+  // 기기 저장소(AsyncStorage 모양으로 맞춘 어댑터)에 캐시를 씁니다.
   storage: storageAdapter,
   key: 'newworld.query-cache',
   throttleTime: 1000,
@@ -30,6 +33,7 @@ const queryPersister = createAsyncStoragePersister({
 /** 타입을 PersistQueryClientOptions로 적어 두면 Provider에 단언 없이 그대로 넘길 수 있고, 아래 query 매개변수 타입도 추론됩니다. */
 export const persistOptions: Omit<PersistQueryClientOptions, 'queryClient'> = {
   persister: queryPersister,
+  // 저장한 지 7일이 지난 캐시는 버립니다(gcTime과 같게 맞춤).
   maxAge: 7 * DAY,
   dehydrateOptions: {
     // 성공한 쿼리만, 그리고 meta.persist가 false가 아닌 쿼리만 기기에 남깁니다(프로필·검색은 남기지 않음).
@@ -46,15 +50,18 @@ export const connectQueryManagers = () => {
   // 연결 상태를 TanStack Query와 오프라인 대기열(sync) 둘 다에 알립니다.
   onlineManager.setEventListener((setOnline) =>
     NetInfo.addEventListener((state) => {
+      // isConnected가 null(아직 모름)이면 연결된 것으로 봅니다.
       const online = state.isConnected !== false;
       setOnline(online);
       sync.setOnline(online);
     }),
   );
+  // 앱이 앞으로 나오면(active) 쿼리에 화면 초점을 알리고, 밀린 변경도 바로 올립니다.
   const onAppState = (status: AppStateStatus) => {
     focusManager.setFocused(status === 'active');
     if (status === 'active') void sync.flush({ force: true });
   };
+  // 앱이 앞·뒤로 바뀔 때마다 부릅니다. 돌려받는 subscription은 정리할 때 remove()로 풉니다.
   const subscription = AppState.addEventListener('change', onAppState);
   // 일시적인 서버 오류나 잘못된 연결 상태 보고로 멈춘 전송을 1분마다 다시 시도합니다.
   const timer = setInterval(() => void sync.flush({ force: true }), RETRY_INTERVAL);
@@ -64,6 +71,7 @@ export const connectQueryManagers = () => {
       void queryClient.invalidateQueries({ queryKey: [root] });
     }
   });
+  // effect의 정리 함수로 쓰이므로 위에서 연결한 것을 모두 풉니다.
   return () => {
     subscription.remove();
     clearInterval(timer);

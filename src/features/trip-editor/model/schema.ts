@@ -8,6 +8,7 @@ export const tripSchema = z
       .trim()
       .min(1, '여정 이름을 입력해 주세요.')
       .max(LIMITS.title, `${LIMITS.title}자 이내로 입력해 주세요.`),
+    // 'YYYY-MM-DD' 글자이며, 정하지 않으면 null입니다.
     startDate: z.string().nullable(),
     endDate: z.string().nullable(),
     stops: z
@@ -26,8 +27,10 @@ export type TripFormValues = z.infer<typeof tripSchema>;
 
 /** 들를 곳 하나를 앞(-1)이나 뒤(+1)로 옮깁니다. 순서를 바꿀 수 없는 위치면 같은 배열을 그대로 돌려줍니다. */
 export const moveStop = (stops: string[], index: number, delta: -1 | 1) => {
+  // 옮겨 갈 자리의 번호입니다.
   const target = index + delta;
   if (target < 0 || target >= stops.length) return stops;
+  // 원본 배열을 바꾸지 않으려고 복사본에서 맞바꿉니다.
   const next = [...stops];
   // 구조 분해로 두 원소를 맞바꾸는 짧은 문법입니다.
   [next[index], next[target]] = [next[target], next[index]];

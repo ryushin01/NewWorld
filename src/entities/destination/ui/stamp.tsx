@@ -19,8 +19,11 @@ type StampProps = {
  * 현장 인증: 사진, 인증 표시, '인증' 날짜 / 기록만: 사진과 연도 / 없음: 점선 빈 도장과 '미방문'.
  */
 export const Stamp = ({ destination, year, verifiedAt = null, size, onPress }: StampProps) => {
+  // 현장 인증 날짜가 있으면 인증한 도장입니다.
   const verified = verifiedAt !== null;
+  // 인증했거나 기록이 있으면 찍힌 칸입니다.
   const stamped = verified || year !== null;
+  // 실존은 갈색, 환상은 보라색 글자 토큰을 씁니다.
   const accent = destination.realm === 'real' ? 'brandText' : 'fantasyText';
   // 화면 낭독기가 읽을 상태 문장입니다.
   const state = verified
@@ -42,6 +45,7 @@ export const Stamp = ({ destination, year, verifiedAt = null, size, onPress }: S
             width={size}
             height={size}
             borderRadius={size / 2}
+            // 인증한 도장은 테두리를 두껍게 해 기록만 있는 도장과 구분합니다.
             borderWidth={verified ? 4 : 2}
             // 찍힌 칸은 실선, 빈 칸은 점선이라 색을 구분하지 못해도 알 수 있습니다.
             borderStyle={stamped ? 'solid' : 'dashed'}
@@ -51,6 +55,7 @@ export const Stamp = ({ destination, year, verifiedAt = null, size, onPress }: S
             justifyContent="center"
             backgroundColor="surfaceMuted"
           >
+            {/* 찍힌 칸은 여행지 사진, 아니면 '미방문' 글자를 보여 줍니다. */}
             {stamped ? (
               <Image
                 source={destination.image}
@@ -65,6 +70,7 @@ export const Stamp = ({ destination, year, verifiedAt = null, size, onPress }: S
               </AppText>
             )}
           </View>
+          {/* 인증한 도장에만 오른쪽 아래에 인증 표시를 겹칩니다. */}
           {verified ? (
             <View
               testID={`stamp-${destination.id}-verified`}
@@ -85,6 +91,7 @@ export const Stamp = ({ destination, year, verifiedAt = null, size, onPress }: S
         <AppText size="caption" tone="ink" textAlign="center" numberOfLines={2}>
           {destination.name}
         </AppText>
+        {/* 아래 글: 인증이면 날짜, 기록만 있으면 연도, 둘 다 없으면 아무것도 그리지 않습니다. */}
         {verified ? (
           <YStack alignItems="center">
             <AppText size="caption" color={accent} bold>

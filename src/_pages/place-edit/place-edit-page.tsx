@@ -14,9 +14,12 @@ export const PlaceEditPage = () => {
   return (
     <View flex={1} backgroundColor="surface">
       <Header title="장소 수정" />
+      {/* 장소를 불러온 뒤에 폼을 보여 줍니다. 폼의 처음 값은 저장된 장소입니다. */}
       {place.data ? (
         <PlaceForm
+          // placeId를 넘기면 새로 만들지 않고 이 장소를 고칩니다.
           placeId={id}
+          // 저장된 값을 폼의 처음 값으로 채웁니다.
           initial={{
             name: place.data.name,
             kind: place.data.kind,

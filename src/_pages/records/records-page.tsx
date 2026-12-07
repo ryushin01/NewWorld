@@ -28,6 +28,7 @@ const RowDivider = () => <Divider inset={20} />;
 
 export const RecordsPage = () => {
   const router = useRouter();
+  // 모든 장소의 기록을 한 번에 불러옵니다.
   const records = useRecords();
   const [filter, setFilter] = useState<Filter>('all');
   const [keyword, setKeyword] = useState('');
@@ -42,6 +43,7 @@ export const RecordsPage = () => {
   );
   return (
     <View flex={1} backgroundColor="surface">
+      {/* 탭 화면이라 뒤로 가기 버튼을 숨깁니다. */}
       <Header title="여행 기록" hideBack />
       <View paddingHorizontal={20} paddingBottom={12}>
         <Field
@@ -50,6 +52,7 @@ export const RecordsPage = () => {
           placeholder="제목, 장소, 동행, 인상 깊은 곳"
           value={keyword}
           onChangeText={setKeyword}
+          // 키보드의 확인 키를 '검색'으로 보여 줍니다.
           returnKeyType="search"
         />
       </View>
@@ -64,6 +67,7 @@ export const RecordsPage = () => {
         ))}
       </XStack>
       <Divider />
+      {/* 불러오는 중, 처음부터 실패, 정상 세 경우로 나눕니다. 목록은 FlashList로 보이는 줄만 그립니다. */}
       {records.isPending ? (
         <LoadingView />
       ) : records.isError && !records.data ? (
@@ -76,6 +80,7 @@ export const RecordsPage = () => {
           onRefresh={() => records.refetch()}
           refreshing={records.isRefetching}
           ItemSeparatorComponent={RowDivider}
+          // 검색어가 있으면 "검색 결과 없음", 없으면 첫 기록을 권하는 문구를 보여 줍니다.
           ListEmptyComponent={
             <MessageView
               message={

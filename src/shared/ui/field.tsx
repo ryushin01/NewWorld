@@ -34,10 +34,12 @@ export const Field = ({ label, error, hint, required, multiline, ...input }: Fie
       </AppText>
       <Control
         accessibilityLabel={accessibilityLabel}
+        // 낭독기가 입력 칸 이름을 읽은 뒤 오류나 도움말을 이어서 읽습니다.
         accessibilityHint={error ?? hint}
         minHeight={multiline ? 112 : 50}
         paddingHorizontal={14}
         paddingVertical={multiline ? 12 : 0}
+        // 여러 줄 입력은 글자가 위에서부터 시작하게 합니다(Android).
         textAlignVertical={multiline ? 'top' : 'center'}
         borderWidth={1}
         borderRadius={6}

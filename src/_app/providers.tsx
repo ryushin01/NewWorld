@@ -17,12 +17,15 @@ export const Providers = ({ children }: { children: ReactNode }) => {
   // connectQueryManagers는 정리 함수를 돌려주므로 effect에 그대로 넘길 수 있습니다(처음 한 번 연결, 떠날 때 해제).
   useEffect(connectQueryManagers, []);
   return (
+    // 제스처(시트 끌기·사진 확대)가 동작하려면 앱 전체를 이것으로 감싸야 하고, flex 1로 화면을 채웁니다.
     <GestureHandlerRootView style={{ flex: 1 }}>
+      {/* 키보드가 올라올 때 화면을 맞추는 react-native-keyboard-controller의 기준입니다. */}
       <KeyboardProvider>
         <TamaguiProvider config={tamaguiConfig} defaultTheme={scheme}>
           {/* 쿼리 캐시를 기기에 저장했다가 다음 실행 때 먼저 보여 줍니다(오프라인에서도 마지막 화면이 뜸). */}
           <PersistQueryClientProvider client={queryClient} persistOptions={persistOptions}>
             {children}
+            {/* 토스트 알림은 모든 화면 위에 보이도록 한 번만 둡니다. */}
             <Toaster position="top-center" theme={scheme} />
           </PersistQueryClientProvider>
         </TamaguiProvider>

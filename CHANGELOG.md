@@ -2,7 +2,7 @@
 
 ## 2.21.6 - 2026-12-08
 
-- 문서: 앱·운영 어드민·Edge Function의 소스 주석을 처음 읽는 사람도 흐름을 따라갈 수 있게 다시 씀(파일 머리말, 함수가 하는 일과 이유, 쓰는 표준 API 설명). 사실과 다른 주석은 바로잡음(관리자 표 `public.admins` → `private.admins` 등)
+- 문서: 앱·운영 어드민·Edge Function의 소스 주석을 처음 읽는 사람도 흐름을 따라갈 수 있게 다시 씀. 로직·화면 코드는 의미 있는 줄마다(분기, 오류 처리, 저장 순서, 접근성 속성, 훅과 쿼리) 한국어 주석을 달고, 단순 import·대입처럼 뻔한 줄은 비움. 데이터·생성 파일(카탈로그, 사진 목록, 데모 데이터)은 파일 맨 위 설명만 둠. 사실과 다른 주석은 바로잡음(관리자 표 `public.admins` → `private.admins`, 홈 시트 체크리스트 요약 문구 등)
 - 변경: React 19 방식으로 `forwardRef`를 걷어 내고 `ref`를 일반 prop으로 받음(`AppMapView`, `Field`, 웹 `Touchable`·`AppText`, 웹 지도 대역)
 - 변경: 화면마다 따로 있던 코드를 공통화. 조회 오류 표시 `QueryErrorView`, 상세 화면 아이콘 버튼 `ActionButton`과 작은 지도 `MiniMap`, 체크리스트 목록 이름 길이 상수, 카탈로그 장소 만들기 `toCatalogPlace`, 데모 백엔드의 `myId`·`verifyPassword`
 - 변경: `as` 단언을 타입 가드(`isRecord`)와 변수로 바꿈(오류 판별, 저장값 읽기, Edge Function 오류 문구, 프로필 사진 경로). 앱의 장소 검색·주소 찾기 응답은 Zod로 검사한 뒤 씀

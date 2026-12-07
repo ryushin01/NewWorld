@@ -47,6 +47,7 @@ export const Header = ({ title, right, closeIcon, onBack, hideBack }: HeaderProp
             {title}
           </AppText>
         </View>
+        {/* 오른쪽 자리도 최소 44 너비를 두어 왼쪽 버튼과 균형을 맞춥니다. */}
         <View minWidth={44} alignItems="flex-end">
           {right}
         </View>

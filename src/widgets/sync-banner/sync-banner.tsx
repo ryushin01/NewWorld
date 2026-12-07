@@ -8,6 +8,7 @@ export const SyncBanner = () => {
   const router = useRouter();
   // 오프라인 대기열의 상태(연결 여부, 보낼 작업 목록)를 구독합니다.
   const { online, ops } = useSyncState();
+  // 실패한 작업 수입니다. 나머지는 아직 보내지 못한 대기 작업입니다.
   const failed = ops.filter((op) => op.status === 'failed').length;
   const pending = ops.length - failed;
   // 연결되어 있고 보낼 것도 없으면 아무것도 그리지 않습니다.
@@ -15,6 +16,7 @@ export const SyncBanner = () => {
 
   // 실패 → 경고, 연결됨 → 새로 고침, 끊김 → 구름에 빗금.
   const Icon = failed > 0 ? TriangleAlert : online ? RefreshCw : CloudOff;
+  // 상태에 맞는 안내 글: 실패가 있으면 실패 건수, 대기가 있으면 대기 건수, 없으면 오프라인입니다.
   const label =
     failed > 0 ? `동기화 실패 ${failed}건` : pending > 0 ? `동기화 대기 ${pending}건` : '오프라인';
   return (

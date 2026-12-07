@@ -25,6 +25,7 @@ export const DestinationCard = ({
   onToggleWish,
   distance,
 }: DestinationCardProps) => (
+  // 카드 바깥 여백입니다. 하트 버튼을 얹을 기준 상자이기도 합니다.
   <View paddingHorizontal={20} paddingBottom={20}>
     <Touchable
       testID={`destination-${destination.id}`}
@@ -33,11 +34,14 @@ export const DestinationCard = ({
       accessibilityLabel={`${destination.name}, ${LORE_LABELS[destination.lore]}, ${distance ? `${distance}, ` : ''}${destination.location}, ${destination.tagline}${visited ? ', 다녀옴' : ''}`}
     >
       <YStack gap={10}>
+        {/* 사진 칸. 둥근 모서리 밖으로 사진이 넘치지 않게 overflow를 숨기고, 사진이 뜨기 전에는 옅은 바탕이 보입니다. */}
         <View height={190} borderRadius={12} overflow="hidden" backgroundColor="surfaceMuted">
           <Image
             source={destination.image}
             style={{ width: '100%', height: '100%' }}
+            // 칸을 꽉 채우고 넘치는 부분은 잘라 냅니다.
             contentFit="cover"
+            // 사진이 뜰 때 120ms 동안 서서히 나타납니다.
             transition={120}
             // 카드 이름이 여행지를 알리므로 사진은 장식입니다. expo-image 웹은 alt가 아니라 이 값을 <img alt>로 씁니다.
             accessibilityLabel=""
@@ -64,6 +68,7 @@ export const DestinationCard = ({
             {distance ? `${distance} · ` : ''}
             {LORE_LABELS[destination.lore]} · {destination.location} · {destination.era}
           </AppText>
+          {/* 한 줄 소개는 두 줄까지만 보입니다. */}
           <AppText numberOfLines={2}>{destination.tagline}</AppText>
         </YStack>
       </YStack>
@@ -88,6 +93,7 @@ export const DestinationCard = ({
           icon={Heart}
           size={22}
           color={wishlisted ? 'danger' : 'ink'}
+          // 켜면 하트 안쪽을 채우고, 끄면 윤곽선만 남깁니다.
           fill={wishlisted ? 'danger' : undefined}
           strokeWidth={1.75}
         />

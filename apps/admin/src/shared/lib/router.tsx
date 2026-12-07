@@ -20,7 +20,9 @@ let lastPath = '/';
 /** '#main'(본문 바로가기)처럼 '/'로 시작하지 않는 해시는 화면 이동으로 보지 않고 직전 경로를 유지합니다. */
 const readPath = () => {
   const hash = window.location.hash;
+  // '#/a?x=1' → '/a'. 앞의 '#'과 뒤의 쿼리 문자열을 떼어 냅니다.
   if (hash.startsWith('#/')) lastPath = hash.slice(1).split('?')[0] ?? '/';
+  // 해시가 없으면 첫 화면입니다.
   else if (!hash) lastPath = '/';
   return lastPath;
 };
@@ -38,6 +40,7 @@ export function navigate(to: string, options: { replace?: boolean } = {}) {
     // replaceState는 hashchange를 일으키지 않으므로 직접 알립니다.
     window.dispatchEvent(new HashChangeEvent('hashchange'));
   } else {
+    // 해시를 바꾸면 방문 기록이 남고 hashchange가 저절로 일어납니다.
     window.location.hash = to;
   }
 }
@@ -45,11 +48,15 @@ export function navigate(to: string, options: { replace?: boolean } = {}) {
 /** '/destinations/:id/edit' 같은 패턴과 주소를 맞춰 보고 매개변수를 돌려줍니다. 맞지 않으면 null입니다. */
 export function matchPath(pattern: string, path: string): Record<string, string> | null {
   const patternParts = pattern.split('/').filter(Boolean);
+  // filter(Boolean)으로 앞뒤 슬래시가 만든 빈 조각을 뺍니다.
   const pathParts = path.split('/').filter(Boolean);
+  // 구간 수가 다르면 같은 주소가 아닙니다.
   if (patternParts.length !== pathParts.length) return null;
   const params: Record<string, string> = {};
   for (const [index, part] of patternParts.entries()) {
+    // 같은 자리의 실제 주소 조각입니다.
     const value = pathParts[index] ?? '';
+    // ':id' 자리는 매개변수로 담고(%20 같은 인코딩은 풀어서), 나머지는 글자가 같아야 합니다.
     if (part.startsWith(':')) params[part.slice(1)] = decodeURIComponent(value);
     else if (part !== value) return null;
   }
@@ -66,6 +73,7 @@ export const ParamsProvider = ({
 }) => <ParamsContext value={params}>{children}</ParamsContext>;
 
 export function useParam(name: string) {
+  // 없는 매개변수는 빈 문자열입니다.
   return useContext(ParamsContext)[name] ?? '';
 }
 
@@ -74,6 +82,7 @@ type LinkProps = Omit<AnchorHTMLAttributes<HTMLAnchorElement>, 'href'> & { to: s
 /** 앱 안 이동 링크. 실제 <a href="#/…">라 새 탭 열기·복사도 됩니다. */
 export function Link({ to, children, ...rest }: LinkProps) {
   return (
+    // 해시 주소를 href로 써서 일반 링크처럼 새 탭 열기·주소 복사가 됩니다.
     <a href={`#${to}`} {...rest}>
       {children}
     </a>

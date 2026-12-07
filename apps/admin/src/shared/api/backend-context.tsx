@@ -17,6 +17,7 @@ export function BackendProvider({
 /** Provider 밖에서 쓰면 바로 알 수 있게 오류를 던집니다. */
 export function useBackend() {
   const backend = useContext(BackendContext);
+  // 기본값 null 그대로면 Provider 밖에서 부른 것입니다.
   if (!backend) throw new Error('BackendProvider 안에서만 쓸 수 있습니다.');
   return backend;
 }

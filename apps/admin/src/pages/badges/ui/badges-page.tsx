@@ -19,20 +19,25 @@ export function BadgesPage() {
         <p className="section__intro">
           현장 인증 스탬프를 모으면 받는 뱃지입니다. 숨긴 뱃지는 앱의 뱃지 목록에서 빠집니다.
         </p>
+        {/* 불러오는 중, 오류, 빈 목록 상태를 차례로 보여 줍니다. */}
         {badges.isPending ? <Loading /> : null}
         {badges.error ? <ErrorState error={badges.error} /> : null}
         {badges.data && !badges.data.length ? <Empty>뱃지가 없습니다.</Empty> : null}
+        {/* 뱃지마다 카드 하나입니다. 숨긴 뱃지는 흐리게 하고 '숨김' 태그를 붙입니다. */}
         <ul className="medals" aria-label="뱃지 목록">
           {badges.data?.map((badge) => (
             <li key={badge.id} className={`medal${badge.hidden ? ' medal--hidden' : ''}`}>
               <div
+                // 숨긴 뱃지는 회색(muted), 아니면 뱃지 고유 색(tone)입니다.
                 className={`medal__disc medal__disc--${badge.hidden ? 'muted' : badge.tone}`}
                 aria-hidden="true"
               >
+                {/* 이름 첫 글자를 메달 가운데에 둡니다. */}
                 <span>{badge.name.slice(0, 1)}</span>
               </div>
               <h2 className="medal__name">
                 {badge.name}
+                {/* 숨긴 뱃지에는 '숨김' 태그를 붙입니다. */}
                 {badge.hidden ? <span className="tag">숨김</span> : null}
               </h2>
               <p className="medal__desc">{badge.description}</p>
@@ -42,7 +47,9 @@ export function BadgesPage() {
               <div className="medal__actions">
                 <Button
                   variant="line"
+                  // 같은 '고치기' 버튼이 여러 개라 뱃지 이름을 붙여 구분합니다.
                   aria-label={`${badge.name} 고치기`}
+                  // 이 뱃지를 고르면 고치기 대화상자가 열립니다.
                   onClick={() => setEditing(badge)}
                 >
                   고치기
@@ -53,6 +60,7 @@ export function BadgesPage() {
           ))}
         </ul>
       </div>
+      {/* onClose에서 editing이 null이 되면 대화상자가 닫힙니다. */}
       <BadgeEditDialog badge={editing} onClose={() => setEditing(null)} />
     </>
   );

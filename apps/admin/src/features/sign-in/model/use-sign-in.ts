@@ -7,8 +7,10 @@ export function useSignIn() {
   const backend = useBackend();
   const client = useQueryClient();
   return useMutation({
+    // credentials가 없으면 데모 입장입니다(백엔드가 시드 관리자로 로그인).
     mutationFn: (credentials?: { username: string; password: string }) =>
       backend.signIn(credentials),
+    // setQueryData: 서버에 다시 묻지 않고 캐시 값을 직접 바꿉니다.
     onSuccess: (session) => client.setQueryData(sessionKey, session),
   });
 }
@@ -20,7 +22,9 @@ export function useSignOut() {
   return useMutation({
     mutationFn: () => backend.signOut(),
     onSuccess: () => {
+      // 이전 관리자가 본 데이터를 모두 지웁니다.
       client.clear();
+      // 세션을 null로 두면 앱이 로그인 화면으로 바뀝니다.
       client.setQueryData(sessionKey, null);
     },
   });

@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useCallback } from 'react';
 import { backend, QUERY_ROOTS, type RecordSaveInput, type TripRecord } from '@/shared/api';
 
+// 키를 records 뿌리 아래에 두어, all로 무효화하면 목록과 상세가 함께 다시 받아집니다.
 const recordKeys = {
   all: [QUERY_ROOTS.records] as const,
   list: [QUERY_ROOTS.records, 'list'] as const,
@@ -42,6 +43,7 @@ export const useRecord = (id: string) =>
 export const useSaveRecord = (id?: string) => {
   const client = useQueryClient();
   return useMutation({
+    // id가 있으면 고치고, 없으면 새로 만듭니다.
     mutationFn: (input: RecordSaveInput) =>
       id ? backend.records.update(id, input) : backend.records.create(input),
     onSuccess: () => invalidateRecordsAndPlaces(client),
@@ -52,6 +54,7 @@ export const useDeleteRecord = () => {
   const client = useQueryClient();
   return useMutation({
     mutationFn: (id: string) => backend.records.remove(id),
+    // 지운 기록의 상세 캐시는 없애고, 목록은 다시 받습니다.
     onSuccess: (_data, id) => {
       client.removeQueries({ queryKey: recordKeys.detail(id) });
       return invalidateRecordsAndPlaces(client);

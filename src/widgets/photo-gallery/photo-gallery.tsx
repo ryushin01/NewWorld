@@ -14,7 +14,9 @@ import type { Photo } from '@/shared/api';
 import { AppText, Touchable, X } from '@/shared/ui';
 import { clampOffset, fittedSize } from './zoom';
 
+/** 확대할 수 있는 최대 배율입니다. */
 const MAX_SCALE = 4;
+/** 두 번 눌렀을 때 확대되는 배율입니다. */
 const DOUBLE_TAP_SCALE = 2.5;
 
 /**
@@ -70,6 +72,7 @@ const ZoomableImage = ({
       y.value = clampY(y.value, scale.value);
     })
     .onEnd(() => {
+      // 손을 떼면 지금 배율을 다음 동작의 기준 배율로 저장합니다.
       saved.value = scale.value;
       // withTiming은 값을 바로 바꾸지 않고 짧게 움직여 바꿉니다.
       x.value = withTiming(clampX(x.value, scale.value));
@@ -84,6 +87,7 @@ const ZoomableImage = ({
       else state.fail();
     })
     .onStart(() => {
+      // 끌기를 시작한 위치를 기억해, 이동량을 거기에 더합니다.
       startX.value = x.value;
       startY.value = y.value;
     })
@@ -95,6 +99,7 @@ const ZoomableImage = ({
   const doubleTap = Gesture.Tap()
     .numberOfTaps(2)
     .onEnd(() => {
+      // 이미 확대돼 있으면 1배로, 아니면 2.5배로 갑니다.
       const next = saved.value > 1 ? 1 : DOUBLE_TAP_SCALE;
       scale.value = withTiming(next);
       saved.value = next;
@@ -114,6 +119,7 @@ const ZoomableImage = ({
         <Image
           source={{ uri: photo.url, cacheKey: photo.path }}
           style={{ width, height }}
+          // 사진 전체가 보이도록 비율을 유지하며 맞춥니다(목록 썸네일의 cover와 다름).
           contentFit="contain"
           accessibilityLabel={label}
         />
@@ -132,6 +138,7 @@ const GalleryImage = ({
   width: number;
   height: number;
 }) => {
+  // 불러오기에 실패하면 true가 되어 안내 칸으로 바뀝니다.
   const [failed, setFailed] = useState(false);
   if (failed) {
     return (
@@ -166,6 +173,7 @@ const GalleryImage = ({
 export const PhotoGallery = ({ photos, label }: { photos: Photo[]; label: string }) => {
   // 화면 크기가 바뀌면(회전 등) 다시 그려지는 훅입니다.
   const { width, height } = useWindowDimensions();
+  // 노치·상태 표시줄 높이입니다. 닫기 버튼과 쪽 번호가 가려지지 않게 이만큼 내립니다.
   const { top } = useSafeAreaInsets();
   // 목록의 쪽 번호, 크게 보기의 몇 번째 사진, 크게 보기의 쪽 번호를 따로 둡니다.
   const [page, setPage] = useState(0);
@@ -173,6 +181,7 @@ export const PhotoGallery = ({ photos, label }: { photos: Photo[]; label: string
   const [viewerPage, setViewerPage] = useState(0);
   // 확대한 동안에는 끌기가 사진을 옮기도록 옆으로 넘기기를 멈춥니다.
   const [zoomed, setZoomed] = useState(false);
+  // 목록의 사진 높이는 화면 너비의 72%입니다.
   const pageHeight = Math.round(width * 0.72);
   const openViewer = (index: number) => {
     setViewerPage(index);
@@ -185,6 +194,7 @@ export const PhotoGallery = ({ photos, label }: { photos: Photo[]; label: string
   };
   // 쪽 번호의 accessibilityLiveRegion은 Android에서만 읽히므로, 직접 넘겼을 때는 iOS에서도 읽어 줍니다.
   const turnPage = (next: number, current: number, update: (page: number) => void) => {
+    // 같은 쪽이면 낭독 안내를 다시 하지 않습니다.
     if (next === current) return;
     update(next);
     AccessibilityInfo.announceForAccessibility(`사진 ${next + 1} / ${photos.length}`);
@@ -198,22 +208,26 @@ export const PhotoGallery = ({ photos, label }: { photos: Photo[]; label: string
         horizontal
         pagingEnabled
         showsHorizontalScrollIndicator={false}
+        // FlatList가 항목을 구분하는 열쇠입니다.
         keyExtractor={(photo) => photo.id}
         // 넘기기가 멈춘 위치를 화면 너비로 나눠 몇 번째 쪽인지 구합니다.
         onMomentumScrollEnd={(event) =>
           turnPage(Math.round(event.nativeEvent.contentOffset.x / width), page, setPage)
         }
+        // 화면에 보이는 항목마다 불리는 그리기 함수입니다.
         renderItem={({ item, index }) => (
           <Touchable
             testID={`photo-${index}`}
             onPress={() => openViewer(index)}
             accessibilityLabel={`${label} 사진 ${index + 1}, 크게 보기`}
+            // 누르는 동안 살짝 흐려져 눌렸음을 보여 줍니다.
             opacity="1 press:0.9"
           >
             <GalleryImage photo={item} width={width} height={pageHeight} />
           </Touchable>
         )}
       />
+      {/* 목록 오른쪽 아래에 몇 번째 사진인지 보여 주는 표시입니다. */}
       <View
         position="absolute"
         right={12}
@@ -238,6 +252,7 @@ export const PhotoGallery = ({ photos, label }: { photos: Photo[]; label: string
             data={photos}
             horizontal
             pagingEnabled
+            // 확대 중에는 옆으로 넘어가지 않게 목록 스크롤을 끕니다.
             scrollEnabled={!zoomed}
             // 누른 사진부터 엽니다. getItemLayout으로 각 쪽의 위치를 미리 알려 줘야 바로 그 자리로 갈 수 있습니다.
             initialScrollIndex={viewerIndex ?? 0}

@@ -6,6 +6,7 @@ import { backend, type ProfileInput } from '@/shared/api';
 /** 계정이 바뀌어도 이전 사람의 프로필이 보이지 않도록 회원 id를 키에 넣습니다. */
 export const profileKeys = { me: (userId: string) => ['profile', userId] as const };
 
+// 저장된 세션에서 현재 회원 id를 읽습니다. 로그인하지 않았으면 빈 글자입니다.
 const currentUserId = () => backend.auth.getCachedSession()?.userId ?? '';
 
 export const useProfile = () => {

@@ -24,6 +24,7 @@ export const useSaveTrip = () => {
   const client = useQueryClient();
   return useMutation({
     mutationFn: (trip: Trip) => backend.trips.save(trip),
+    // 저장하면 여행 목록을 다시 받습니다.
     onSuccess: () => client.invalidateQueries({ queryKey: tripKeys.all }),
   });
 };
@@ -32,6 +33,7 @@ export const useDeleteTrip = () => {
   const client = useQueryClient();
   return useMutation({
     mutationFn: (id: string) => backend.trips.remove(id),
+    // 지우면 여행 목록을 다시 받습니다.
     onSuccess: () => client.invalidateQueries({ queryKey: tripKeys.all }),
   });
 };

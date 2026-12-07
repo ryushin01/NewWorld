@@ -12,6 +12,7 @@ import './app/styles/components.css';
 import './app/styles/pages.css';
 
 const container = document.getElementById('root');
+// 시작 요소가 없으면 그릴 곳이 없으므로 바로 멈춥니다.
 if (!container) throw new Error('#root가 없습니다.');
 const root = createRoot(container);
 

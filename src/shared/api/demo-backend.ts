@@ -140,9 +140,12 @@ const validItems = <T>(value: unknown, isValid: (item: unknown) => boolean) =>
 /** 형식이 틀린 저장값 때문에 앱이 시작되지 못하는 일이 없도록 칸별로 검사합니다. */
 const loadState = (): Partial<DemoState> => {
   try {
+    // 저장된 글이 없으면 빈 객체로 읽어, 처음 실행도 같은 길로 처리합니다.
     const value: unknown = JSON.parse(storageAdapter.getItem(STATE_KEY) ?? '{}');
+    // 객체가 아니면(배열·숫자 등) 쓸 수 없는 저장값이라 버립니다.
     if (!isRecord(value)) return {};
     const state = value;
+    // 세션 칸이 객체일 때만 열어 봅니다.
     const stored = isRecord(state.session) ? state.session : null;
     // 이메일로 로그인하던 이전 버전의 세션은 이메일 앞부분을 아이디로 씁니다.
     const username =
@@ -156,8 +159,10 @@ const loadState = (): Partial<DemoState> => {
         typeof stored?.userId === 'string' && username !== null
           ? { userId: stored.userId, username }
           : null,
+      // 예전 형식의 장소·기록은 id가 있는 항목만 남깁니다(아래 userData로 옮길 때 씁니다).
       places: validItems<Place>(state.places, hasId),
       records: validItems<TripRecord>(state.records, isTripRecord),
+      // 회원별 장소·기록 묶음은 두 칸이 모두 배열인 항목만 받고, 각 배열 안의 깨진 항목도 거릅니다.
       userData: validItems<[string, UserData]>(
         state.userData,
         (entry) =>
@@ -173,6 +178,7 @@ const loadState = (): Partial<DemoState> => {
           records: data.records.filter(isTripRecord),
         },
       ]),
+      // 아래 세 칸은 [회원 id, 항목 배열] 쌍이 맞는 것만 받습니다.
       checklists: validItems<[string, ChecklistItem[]]>(state.checklists, (entry) =>
         isOwnerEntry(entry),
       ),
@@ -180,6 +186,7 @@ const loadState = (): Partial<DemoState> => {
       checkins: validItems<[string, CheckIn[]]>(state.checkins, (entry) =>
         isOwnerEntry(entry, isCheckIn),
       ),
+      // 계정은 salt·해시가 문자열이고 복구 해시는 없거나 문자열인 것만 받습니다.
       accounts: validItems<[string, DemoAccount]>(
         state.accounts,
         (entry) =>
@@ -190,6 +197,7 @@ const loadState = (): Partial<DemoState> => {
           typeof entry[1].hash === 'string' &&
           (entry[1].recoveryHash === undefined || typeof entry[1].recoveryHash === 'string'),
       ),
+      // 프로필은 닉네임·이름이 문자열이고 사진이 null이거나 문자열인 것만 받습니다.
       profiles: validItems<[string, StoredProfile]>(
         state.profiles,
         (entry) =>
@@ -200,6 +208,7 @@ const loadState = (): Partial<DemoState> => {
           typeof entry[1].name === 'string' &&
           (entry[1].avatar === null || typeof entry[1].avatar === 'string'),
       ),
+      // 일련번호가 숫자가 아니면 비워 두어 기본값(1000)을 쓰게 합니다.
       sequence: typeof state.sequence === 'number' ? state.sequence : undefined,
     };
     // JSON이 깨졌으면 처음 상태로 시작합니다.
@@ -218,6 +227,7 @@ const myId = () => session?.userId ?? '';
 const listeners = new Set<(session: Session | null) => void>();
 /** 지금 상태 전체를 저장합니다. 화면에 보이는 장소·기록은 현재 계정 몫이라 먼저 userData에 되돌려 넣습니다. */
 const persist = () => {
+  // 작업용 사본(places·records)을 현재 계정 몫으로 되돌려 넣은 뒤 저장합니다.
   if (activeUserId) userData.set(activeUserId, { places, records });
   const state: DemoState = {
     session,
@@ -229,13 +239,16 @@ const persist = () => {
     profiles: [...profiles],
     sequence,
   };
+  // 위에서 Map을 배열로 풀어 둔 상태를 JSON 한 덩어리로 기기에 씁니다.
   storageAdapter.setItem(STATE_KEY, JSON.stringify(state));
 };
 
 const setSession = (next: Session | null) => {
+  // 세션을 바꾸기 전에 작업용 장소·기록을 새 계정 것으로 갈아 끼웁니다.
   switchUser(next?.userId ?? '');
   session = next;
   persist();
+  // 화면이 로그인 상태 변화를 알아채도록 구독자에게 알립니다.
   listeners.forEach((listener) => listener(next));
 };
 
@@ -259,20 +272,25 @@ if (!saved.userData && (saved.places || saved.records)) {
 /** places·records는 지금 로그인한 계정의 것만 꺼내 둔 작업용 사본입니다. */
 let activeUserId = myId();
 const dataOf = (userId: string) => {
+  // 저장된 데이터가 없는 계정은 처음 상태로 시작합니다.
   const data = userData.get(userId) ?? freshData(userId);
+  // 사진 주소는 저장하지 않고 읽을 때마다 파일 이름으로 다시 만듭니다.
   return { places: data.places, records: data.records.map(withPhotoUrls) };
 };
 let { places, records } = dataOf(activeUserId);
 
 /** 로그인한 계정이 바뀌면 이전 계정 몫을 되돌려 넣고 새 계정의 장소와 기록을 꺼냅니다. */
 const switchUser = (userId: string) => {
+  // 같은 계정이면 바꿀 것이 없습니다.
   if (userId === activeUserId) return;
+  // 떠나는 계정의 작업 사본을 저장 대상에 되돌려 넣습니다.
   if (activeUserId) userData.set(activeUserId, { places, records });
   activeUserId = userId;
   // let 변수 여러 개에 구조 분해로 다시 넣을 때는 문장 전체를 괄호로 감쌉니다(블록으로 읽히지 않게).
   ({ places, records } = dataOf(userId));
 };
 let sequence = saved.sequence ?? 1000;
+// 호출할 때마다 일련번호를 하나 올려 겹치지 않는 id를 만듭니다.
 const nextId = () => `demo-${(sequence += 1)}`;
 
 let offline = false;
@@ -284,7 +302,9 @@ export const isDemoOffline = () => offline;
 
 /** 서버를 흉내 내 조금 기다리고, 끊긴 상태면 실제 fetch와 같은 오류를 던집니다. 그래야 오프라인 대기열이 똑같이 반응합니다. */
 const wait = async () => {
+  // 서버 응답을 기다리는 느낌을 내려고 150ms 멈춥니다.
   await new Promise((resolve) => setTimeout(resolve, 150));
+  // 실제 fetch 실패와 같은 TypeError라 오프라인 판별(isTransientError)이 똑같이 반응합니다.
   if (offline) throw new TypeError('Network request failed');
 };
 
@@ -303,6 +323,7 @@ const profiles = new Map<string, StoredProfile>(saved.profiles);
 const userIdOf = (username: string) => `demo-${username}`;
 
 const avatarUri = (avatar: string) => {
+  // 앱에 든 사진이 아니면 기기 보관소에 저장한 파일입니다.
   if (!avatar.startsWith(BUNDLED_PREFIX)) return photoStore.uriOf(avatar);
   const source = BUNDLED_AVATARS[avatar.slice(BUNDLED_PREFIX.length)];
   // 웹은 번들의 주소, iOS·Android는 앱에 든 파일 주소입니다(오프라인에서도 뜸).
@@ -311,6 +332,7 @@ const avatarUri = (avatar: string) => {
 
 /** 저장된 프로필이 없으면 계정에 맞는 기본 닉네임을 씁니다. */
 const toProfile = (saved: StoredProfile | undefined): Profile => {
+  // 저장된 프로필이 없으면 마스터 계정만 미리 정한 프로필을 씁니다.
   const stored = saved ?? (session?.userId === MASTER_SESSION.userId ? MASTER_PROFILE : undefined);
   return {
     nickname:
@@ -332,10 +354,12 @@ const setMyChecklist = (items: ChecklistItem[]) => {
 
 /** 장소마다 기록 수와 가장 최근 방문일을 기록 목록에서 다시 셉니다(서버의 place_summaries 뷰와 같은 역할). */
 const withStats = (place: Place): Place => {
+  // 이 장소에 속한 기록만 골라 셉니다.
   const own = records.filter((record) => record.placeId === place.id);
   return {
     ...place,
     recordCount: own.length,
+    // ISO 날짜 문자열이라 정렬한 마지막 값이 가장 최근 방문일입니다.
     lastVisitedAt:
       own
         .map((record) => record.visitedAt)
@@ -346,6 +370,7 @@ const withStats = (place: Place): Place => {
 
 /** 사진 파일을 지우지 못해도 계정 삭제나 프로필 저장은 끝까지 진행합니다. */
 const removeAvatar = (name: string) => {
+  // 앱에 든 사진은 지울 파일이 아닙니다.
   if (name.startsWith(BUNDLED_PREFIX)) return;
   try {
     photoStore.remove(name);
@@ -357,6 +382,7 @@ const removeAvatar = (name: string) => {
 /** 기기에 저장한 사진만 지웁니다. 앱에 든 사진이나 다른 경로는 건드리지 않습니다. */
 const removePhotos = (photos: Photo[]) => {
   for (const photo of photos) {
+    // 서버 경로나 앱에 든 사진은 기기 파일이 아니라 건너뜁니다.
     if (!photo.path.startsWith(PHOTO_PREFIX)) continue;
     try {
       photoStore.remove(photo.path.slice(PHOTO_PREFIX.length));
@@ -368,20 +394,24 @@ const removePhotos = (photos: Photo[]) => {
 
 /** 아이디와 비밀번호가 맞는지 확인하고 그 계정을 돌려줍니다. 틀리면 서버와 같은 영어 오류 문구를 던져, 화면의 오류 번역이 그대로 맞습니다. */
 const verifyPassword = async (username: string, password: string) => {
+  // 아이디로 저장된 계정(salt·해시)을 찾습니다.
   const account = accounts.get(username);
   if (!account || (await hashPassword(account.salt, password)) !== account.hash) {
+    // 아이디가 없든 비밀번호가 다르든 같은 오류를 내, 어느 쪽이 틀렸는지 드러내지 않습니다.
     throw new Error('Invalid login credentials');
   }
   return account;
 };
 
 const findPlace = (id: string) => {
+  // 현재 계정의 장소 중에서 id로 찾습니다. 기록 수는 아래 withStats가 다시 세어 붙입니다.
   const place = places.find((item) => item.id === id);
   if (!place) throw new Error('장소를 찾을 수 없습니다.');
   return withStats(place);
 };
 
 const findRecord = (id: string) => {
+  // 현재 계정의 기록 중에서 id로 찾습니다.
   const record = records.find((item) => item.id === id);
   if (!record) throw new Error('기록을 찾을 수 없습니다.');
   return record;
@@ -389,12 +419,15 @@ const findRecord = (id: string) => {
 
 /** 저장 입력을 기록 한 건으로 만듭니다. 새 사진은 서버 모드와 같은 압축 과정을 거쳐 기기에 저장합니다. */
 const toRecord = async (id: string, input: RecordSaveInput): Promise<TripRecord> => {
+  // 기록에 복사해 둘 장소 이름·종류를 찾습니다(장소가 없으면 여기서 오류).
   const place = findPlace(input.record.placeId);
   // 큰 사진 여러 장을 한꺼번에 풀면 메모리가 치솟으므로 한 장씩 줄입니다.
   const added: Photo[] = [];
   try {
     for (const photo of input.newPhotos) {
+      // 서버 모드와 같게 줄인 JPEG 바이트와 크기를 얻습니다.
       const { bytes, width, height } = await compressPhoto(photo);
+      // 줄인 사진을 기기 보관소에 쓰고 파일 이름을 받습니다.
       const name = await photoStore.write(bytes);
       added.push({
         id: nextId(),
@@ -414,6 +447,7 @@ const toRecord = async (id: string, input: RecordSaveInput): Promise<TripRecord>
     id,
     placeName: place.name,
     placeKind: place.kind,
+    // 남긴 사진이 앞, 새로 저장한 사진이 뒤입니다.
     photos: [...input.keptPhotos, ...added],
   };
 };
@@ -425,20 +459,25 @@ export const demoBackend: Backend = {
     getSession: async () => session,
     isReady: async () => true,
     subscribe(listener) {
+      // 로그인 상태가 바뀔 때 알림을 받을 함수로 등록합니다.
       listeners.add(listener);
       // 구독을 끊는 함수를 돌려줍니다. useEffect 정리 함수에서 부릅니다.
       return () => listeners.delete(listener);
     },
     async signIn(username, password) {
       await wait();
+      // 아이디·비밀번호가 틀리면 여기서 오류가 나 로그인되지 않습니다.
       await verifyPassword(username, password);
+      // 맞으면 이 계정으로 세션을 바꾸고 저장·알림까지 합니다.
       setSession({ userId: userIdOf(username), username });
     },
     async signUp({ username, password, nickname, name }) {
       await wait();
+      // 둘러보기 아이디와 이미 가입한 아이디는 쓸 수 없습니다(서버와 같은 오류 문구).
       if (username === GUEST_USERNAME || accounts.has(username)) {
         throw new Error('User already registered');
       }
+      // 가입할 때마다 새 salt를 만들어 해시합니다.
       const salt = Crypto.randomUUID();
       const recoveryCode = createRecoveryCode();
       accounts.set(username, {
@@ -446,6 +485,7 @@ export const demoBackend: Backend = {
         hash: await hashPassword(salt, password),
         recoveryHash: await hashRecoveryCode(recoveryCode),
       });
+      // 가입할 때 받은 닉네임·본명으로 프로필을 만들고 사진은 비워 둡니다.
       profiles.set(userIdOf(username), { nickname, name, avatar: null });
       setSession({ userId: userIdOf(username), username });
       // 복구 코드 원문은 이때 한 번만 화면에 보여 주고, 저장은 해시로만 합니다.
@@ -454,6 +494,7 @@ export const demoBackend: Backend = {
     async recover({ username, code, password }) {
       await wait();
       const account = accounts.get(username);
+      // 잠금이 아직 풀리지 않았으면 코드를 확인하지 않고 막습니다.
       if (account?.lockedUntil && account.lockedUntil > Date.now()) {
         throw new Error('Recovery locked');
       }
@@ -485,6 +526,7 @@ export const demoBackend: Backend = {
     async resetRecoveryCode(current) {
       await wait();
       const username = session?.username ?? '';
+      // 지금 비밀번호가 맞아야 새 복구 코드를 발급합니다.
       const account = await verifyPassword(username, current);
       const recoveryCode = createRecoveryCode();
       accounts.set(username, { ...account, recoveryHash: await hashRecoveryCode(recoveryCode) });
@@ -493,33 +535,41 @@ export const demoBackend: Backend = {
     },
     async browse(account = 'guest') {
       await wait();
+      // 미리 만든 두 계정(guest·master) 중 고른 쪽으로 들어갑니다.
       setSession(PRESET_SESSIONS[account]);
     },
     async signOut() {
+      // 세션만 비웁니다. 계정 데이터는 기기에 남아 다시 로그인하면 이어집니다.
       setSession(null);
     },
     async updatePassword(current, next) {
       await wait();
       const username = session?.username ?? '';
+      // 지금 비밀번호가 맞아야 바꿀 수 있습니다.
       const account = await verifyPassword(username, current);
+      // 새 비밀번호는 새 salt로 다시 해시합니다.
       const salt = Crypto.randomUUID();
       accounts.set(username, { ...account, salt, hash: await hashPassword(salt, next) });
       persist();
     },
     // 이 계정의 데이터를 모두 지웁니다. 둘러보기·마스터 계정은 처음 예시 데이터로 되돌립니다.
     async deleteAccount() {
+      // 아래에서 records를 비우므로 지울 사진 목록을 먼저 잡아 둡니다.
       const photos = records.flatMap((record) => record.photos);
       if (isPreset(activeUserId)) userData.set(activeUserId, freshData(activeUserId));
       else userData.delete(activeUserId);
+      // 작업 사본을 비워, 이어지는 setSession(null)이 지운 데이터를 다시 저장하지 않게 합니다.
       activeUserId = '';
       places = [];
       records = [];
+      // 이 계정의 체크리스트·여정·인증을 지웁니다.
       checklists.delete(myId());
       trips.delete(myId());
       checkins.delete(myId());
       const avatar = profiles.get(myId())?.avatar;
       if (avatar) removeAvatar(avatar);
       profiles.delete(myId());
+      // 가입한 계정은 비밀번호 정보까지 지우고, 미리 만든 계정은 아이디를 남깁니다.
       if (session && !isPreset(session.userId)) accounts.delete(session.username);
       setSession(null);
       // 상태를 저장한 뒤에 파일을 지워, 도중에 앱이 꺼져도 기록이 사진을 잃지 않게 합니다.
@@ -535,8 +585,10 @@ export const demoBackend: Backend = {
     async update({ nickname, name, avatar }) {
       await wait();
       const userId = myId();
+      // 바뀌기 전 프로필입니다. 이전 사진 파일 이름을 알아야 새 사진 저장 뒤 지울 수 있습니다.
       const previous =
         profiles.get(userId) ?? (userId === MASTER_SESSION.userId ? MASTER_PROFILE : undefined);
+      // 사진을 건드리지 않으면 이전 파일 이름을 그대로 씁니다.
       let file = previous?.avatar ?? null;
       if (avatar !== undefined) {
         file = avatar
@@ -569,6 +621,7 @@ export const demoBackend: Backend = {
         lastVisitedAt: null,
         createdAt: new Date().toISOString(),
       };
+      // 같은 id가 있으면 빼고 맨 앞에 넣어, 다시 보내도 하나만 남고 최근 것이 위에 옵니다.
       places = [place, ...places.filter((item) => item.id !== place.id)];
       persist();
       return place;
@@ -576,6 +629,7 @@ export const demoBackend: Backend = {
     // 장소 이름이나 종류가 바뀌면 그 장소의 기록에 복사해 둔 이름·종류도 맞춥니다.
     async update(id, input) {
       await wait();
+      // 해당 id의 장소만 새 값으로 덮어씁니다.
       places = places.map((place) => (place.id === id ? { ...place, ...input } : place));
       records = records.map((record) =>
         record.placeId === id
@@ -588,6 +642,7 @@ export const demoBackend: Backend = {
     // 장소를 지우면 그 장소의 기록과 사진도 함께 지웁니다(서버의 on delete cascade와 같음).
     async remove(id) {
       await wait();
+      // 장소와 함께 지워질 기록의 사진을 먼저 모읍니다.
       const photos = records
         .filter((record) => record.placeId === id)
         .flatMap((record) => record.photos);
@@ -601,6 +656,7 @@ export const demoBackend: Backend = {
     // 최근 방문부터. ISO 날짜 문자열은 글자 순서가 곧 시간 순서입니다.
     async list(filter) {
       await wait();
+      // placeId가 있으면 그 장소의 기록만 남깁니다.
       return records
         .filter((record) => !filter?.placeId || record.placeId === filter.placeId)
         .sort((a, b) => b.visitedAt.localeCompare(a.visitedAt));
@@ -611,6 +667,7 @@ export const demoBackend: Backend = {
     },
     async create(input, id) {
       await wait();
+      // 사진을 먼저 저장해 기록을 만들고, 같은 id의 이전 기록은 바꿔 넣습니다.
       const record = await toRecord(id ?? nextId(), input);
       records = [record, ...records.filter((item) => item.id !== record.id)];
       persist();
@@ -629,6 +686,7 @@ export const demoBackend: Backend = {
     },
     async remove(id) {
       await wait();
+      // 지우기 전에 사진 목록을 잡아 둡니다. 없는 id면 여기서 오류가 납니다.
       const { photos } = findRecord(id);
       records = records.filter((record) => record.id !== id);
       persist();
@@ -638,11 +696,13 @@ export const demoBackend: Backend = {
   checklist: {
     async list() {
       await wait();
+      // toSorted는 원본을 바꾸지 않고 정렬한 새 배열을 돌려줍니다. position이 화면 순서입니다.
       return myChecklist().toSorted((a, b) => a.position - b.position);
     },
     // upsert: 같은 id는 바꾸고 없으면 더합니다.
     async upsert(items) {
       await wait();
+      // 들어온 항목의 id를 모아, 같은 id의 기존 항목은 빼고 새 값으로 바꿉니다.
       const ids = new Set(items.map((item) => item.id));
       setMyChecklist([...myChecklist().filter((item) => !ids.has(item.id)), ...items]);
     },
@@ -658,6 +718,7 @@ export const demoBackend: Backend = {
     },
     async save(trip) {
       await wait();
+      // 같은 id의 여정은 바꿔 넣고 새 것을 맨 앞에 둡니다.
       setMyTrips([trip, ...myTrips().filter((item) => item.id !== trip.id)]);
       return trip;
     },
@@ -676,6 +737,7 @@ export const demoBackend: Backend = {
       await wait();
       const existing = myCheckins().find((item) => item.catalogId === checkIn.catalogId);
       if (existing) return existing;
+      // 마스터 계정은 미리 만든 인증 위에 이어 붙여 저장합니다.
       checkins.set(myId(), [...myCheckins(), checkIn]);
       persist();
       return checkIn;
@@ -684,7 +746,9 @@ export const demoBackend: Backend = {
   search: {
     async places(query) {
       await wait();
+      // 앞뒤 공백을 뺀 검색어입니다.
       const keyword = query.trim();
+      // 이름이나 주소에 검색어가 들어 있는 예시 장소만 돌려줍니다.
       return DEMO_SEARCH.filter(
         (item) => item.name.includes(keyword) || item.address.includes(keyword),
       );

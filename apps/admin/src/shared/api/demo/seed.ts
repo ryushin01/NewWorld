@@ -57,6 +57,7 @@ const DAY = 24 * 60 * 60 * 1000;
 const EMAIL_DOMAIN = 'users.newworld.app';
 
 /** 늘 같은 UUID. 앞 8자리로 종류를 나눠 실제 회원 UUID와 겹치지 않게 합니다(5eed = seed). */
+// 종류(16진 4자리)와 순번(16진 12자리)을 UUID v4 모양 자리에 끼워 넣습니다.
 const seedUuid = (kind: number, index: number) =>
   `5eed${kind.toString(16).padStart(4, '0')}-0000-4000-8000-${index.toString(16).padStart(12, '0')}`;
 const USER_KIND = 1;
@@ -122,6 +123,7 @@ const offsetBy = (latitude: number, longitude: number, km: number, angle: number
   // 극지방에서 0으로 나누지 않도록 아주 작은 값을 바닥으로 둡니다.
   const cos = Math.max(Math.cos((latitude * Math.PI) / 180), 0.01);
   const dLng = (km / (111.32 * cos)) * Math.sin(angle);
+  // 소수점 6자리(약 0.1m)까지만 남깁니다.
   const round = (value: number) => Math.round(value * 1e6) / 1e6;
   return {
     latitude: round(Math.min(90, Math.max(-90, latitude + dLat))),
@@ -132,11 +134,14 @@ const offsetBy = (latitude: number, longitude: number, km: number, angle: number
 
 /** now를 받아 날짜를 "지금으로부터 며칠 전"으로 만듭니다. 테스트는 고정한 now를 넣습니다. */
 export function createSeed(now = new Date()): DemoData {
+  // 모든 행의 수정 시각(updatedAt)으로 쓰는 시드 생성 시각입니다.
   const at = now.toISOString();
   const nowMs = now.getTime();
+  // 밀리초 시각을 DB와 같은 ISO 문자열로 바꿉니다.
   const iso = (ms: number) => new Date(ms).toISOString();
   // 씨앗이 고정이라 언제 만들어도 같은 회원·스탬프·신고가 나옵니다.
   const random = seededRandom(20261127);
+  // 목록에서 무작위 하나를 고릅니다. 씨앗이 고정이라 결과도 늘 같습니다.
   const pick = <T>(items: readonly T[]): T => {
     const item = items[Math.floor(random() * items.length)];
     if (item === undefined) throw new Error('빈 목록에서 고를 수 없습니다.');
@@ -159,6 +164,7 @@ export function createSeed(now = new Date()): DemoData {
       overview: item.overview,
       hidden: false,
       updatedAt: at,
+      // 시드는 관리자가 고친 것이 아니라 수정자가 없습니다.
       updatedBy: null,
     }),
   );
@@ -167,6 +173,7 @@ export function createSeed(now = new Date()): DemoData {
     id: course.id,
     title: course.title,
     summary: course.summary,
+    // 카탈로그 원본 배열을 공유하지 않도록 복사합니다.
     stops: [...course.stops],
     hidden: false,
     updatedAt: at,
@@ -190,6 +197,7 @@ export function createSeed(now = new Date()): DemoData {
     { id: DEMO_ADMIN_ID, nickname: '신세계운영팀', avatarPath: null, createdAt: adminCreatedAt },
   ];
   const avatarObjects: AvatarObject[] = [];
+  // 사진 파일을 저장소 대역에 등록하고, 회원 행에 넣을 버킷 경로를 돌려줍니다.
   const avatarFor = (id: string, url: string) => {
     const name = `${id}/avatar.jpg`;
     avatarObjects.push({ name, url });
@@ -203,6 +211,7 @@ export function createSeed(now = new Date()): DemoData {
     createdAt: MASTER_JOINED_AT,
   });
   // 네 명 중 한 명은 사진 없이 둡니다.
+  // 가입일은 60일 전~2일 전에 순서대로 퍼지게 하고, 하루 안에서 무작위로 흩뜨립니다.
   NICKNAMES.forEach((nickname, index) => {
     const id = demoUserId(index + 1);
     users.push({
@@ -226,6 +235,7 @@ export function createSeed(now = new Date()): DemoData {
   }
 
   // 로그인 아이디: 데모 관리자 demo-admin, 마스터 ryushin0, 회원 n번은 demo01~demo26
+  // 회원 id 끝 12자리(16진 순번)를 두 자리 숫자로 바꿔 demoNN 아이디를 만듭니다.
   const handleOf = (id: string) =>
     id === DEMO_ADMIN_ID
       ? 'demo-admin'
@@ -239,6 +249,7 @@ export function createSeed(now = new Date()): DemoData {
   }));
   const admins: AdminRow[] = [{ userId: DEMO_ADMIN_ID, createdAt: adminCreatedAt }];
 
+  // 인증 위치를 계산하려고 여행지를 id로 빨리 찾게 둡니다.
   const byId = new Map(destinations.map((item) => [item.id, item]));
   const ids = destinations.map((item) => item.id);
   const stamps: Stamp[] = [];
@@ -258,26 +269,37 @@ export function createSeed(now = new Date()): DemoData {
   });
   // 나머지 회원은 0~8곳을 가입한 뒤 아무 날에 인증했습니다. 45%는 인기 여행지에서 고릅니다.
   for (const user of users) {
+    // 관리자와 마스터는 위에서 따로 처리했습니다.
     if (user.id === DEMO_ADMIN_ID || user.id === MASTER_USER_ID) continue;
+    // 가입 시각(밀리초). 인증 시각의 하한입니다.
     const joined = new Date(user.createdAt).getTime();
+    // 0~8곳입니다.
     const count = Math.floor(random() * 9);
+    // 이미 인증한 여행지를 기억해 중복을 막습니다.
     const seen = new Set<string>();
     for (let i = 0; i < count; i += 1) {
+      // 45%는 인기 여행지, 나머지는 전체에서 고릅니다.
       const destinationId = random() < 0.45 ? pick(POPULAR) : pick(ids);
       // 같은 여행지는 한 번만 인증합니다(DB의 회원·여행지 고유 제약과 같음).
       if (seen.has(destinationId)) continue;
       seen.add(destinationId);
       const destination = byId.get(destinationId);
+      // 카탈로그에 없는 id면 시드가 잘못된 것이라 바로 알립니다.
       if (!destination) throw new Error(`없는 여행지 ${destinationId}`);
+      // 가입한 시각과 지금 사이의 무작위 시각입니다.
       const checkedAt = iso(joined + random() * (nowMs - joined));
+      // 0~0.9km: 인증 반경(3km) 안의 거리를 m 단위로 둡니다.
       const distanceKm = Math.round(random() * 900) / 1000;
+      // 80%는 실제 GPS, 나머지는 데모 인증입니다.
       const method = random() < 0.8 ? 'gps' : 'demo';
+      // 여행지 둘레의 무작위 방향(0~360도, 라디안)입니다.
       const angle = random() * 2 * Math.PI;
       stamps.push({
         id: seedUuid(STAMP_KIND, stamps.length + 1),
         userId: user.id,
         destinationId,
         checkedAt,
+        // 여행지 좌표에서 거리·방향만큼 떨어진 인증 위치(latitude·longitude)를 펼쳐 넣습니다.
         ...offsetBy(destination.latitude, destination.longitude, distanceKm, angle),
         distanceKm,
         method,
@@ -285,6 +307,7 @@ export function createSeed(now = new Date()): DemoData {
       });
     }
   }
+  // 최근 인증이 위로 오게 정렬합니다(DB 조회와 같은 순서).
   stamps.sort((a, b) => b.checkedAt.localeCompare(a.checkedAt));
 
   // 신고 한 건을 만드는 도우미. 처리한 신고는 3시간 뒤 데모 관리자가 기각한 것으로 둡니다.
@@ -297,6 +320,7 @@ export function createSeed(now = new Date()): DemoData {
     hoursAgo: number,
     status: Report['status'] = 'open',
   ): Report => {
+    // 접수 시각: 지금에서 hoursAgo시간 전입니다.
     const created = nowMs - hoursAgo * 60 * 60 * 1000;
     const open = status === 'open';
     return {
@@ -306,6 +330,7 @@ export function createSeed(now = new Date()): DemoData {
       target: kind,
       reason,
       status,
+      // 처리 전에는 처리 메모·시각·처리자가 비어 있습니다.
       resolutionNote: open ? '' : '운영 정책에 맞지 않는 신고라 기각했습니다.',
       createdAt: iso(created),
       handledAt: open ? null : iso(created + 3 * 60 * 60 * 1000),
@@ -338,4 +363,5 @@ export function createSeed(now = new Date()): DemoData {
 }
 
 /** 신고 처리 함수(admin_handle_report)와 같은 규칙으로 초기화한 닉네임입니다(회원 id 끝 4자리). */
+// 하이픈을 뺀 UUID의 끝 4자리를 이어 붙입니다.
 export const resetNickname = (id: string) => `여행자${id.replaceAll('-', '').slice(-4)}`;

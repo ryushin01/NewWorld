@@ -14,8 +14,10 @@ export const PlaceRow = ({ place, onPress }: { place: Place; onPress: () => void
   <ListRow
     testID={`place-row-${place.id}`}
     title={place.name}
+    // 분류·기록 수·주소를 한 줄로 잇고, 주소가 비어 있으면 '주소 없음'을 씁니다.
     subtitle={`${place.kind === 'real' ? '실존' : '환상'} · 기록 ${place.recordCount}건 · ${place.address || '주소 없음'}`}
     icon={<KindIcon kind={place.kind} />}
+    // 오른쪽 화살표로 눌러서 들어가는 줄임을 알립니다.
     chevron
     onPress={onPress}
   />

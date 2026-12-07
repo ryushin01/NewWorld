@@ -14,6 +14,7 @@ import { Header, LoadingView, MessageView, QueryErrorView } from '@/shared/ui';
 const CatalogRecordNew = ({ catalogId }: { catalogId: string }) => {
   const router = useRouter();
   const destination = findDestination(catalogId);
+  // 카탈로그 여행지를 내 장소로 저장하고 그 id를 돌려주는 함수입니다.
   const ensurePlace = useEnsureCatalogPlace();
   if (!destination) {
     return (
@@ -30,6 +31,7 @@ const CatalogRecordNew = ({ catalogId }: { catalogId: string }) => {
         resolvePlaceId={() => ensurePlace(destination)}
         kind={destination.realm}
         coordinate={destination}
+        // 저장하면 새 기록 상세로 바꿔, 뒤로 가기로 이미 저장한 빈 폼에 돌아오지 않게 합니다.
         onSaved={(record) => router.replace(`/record/${record.id}`)}
       />
     </View>
@@ -47,6 +49,7 @@ const PlaceRecordNew = ({ placeId }: { placeId: string }) => {
         <RecordForm
           placeId={placeId}
           kind={place.data.kind}
+          // 장소를 아직 못 불러왔으면 undefined입니다.
           coordinate={place.data}
           onSaved={(record) => router.replace(`/record/${record.id}`)}
         />
@@ -61,6 +64,7 @@ const PlaceRecordNew = ({ placeId }: { placeId: string }) => {
 
 export const RecordNewPage = () => {
   const { placeId, catalogId } = useLocalSearchParams<{ placeId?: string; catalogId?: string }>();
+  // catalogId가 있으면 도감 여행지의 기록, 없으면 직접 만든 장소(placeId)의 기록입니다.
   return catalogId ? (
     <CatalogRecordNew catalogId={catalogId} />
   ) : (
@@ -81,6 +85,7 @@ export const RecordEditPage = () => {
         <RecordForm
           placeId={record.data.placeId}
           kind={record.data.placeKind}
+          // record를 넘기면 새로 만들지 않고 이 기록을 고칩니다.
           record={record.data}
           coordinate={place.data}
           onSaved={() => router.back()}

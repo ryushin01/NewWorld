@@ -15,6 +15,7 @@ const RowDivider = () => <Divider inset={58} />;
 
 export const TripsPage = () => {
   const router = useRouter();
+  // 내 여정 목록입니다.
   const trips = useTrips();
   return (
     <View flex={1} backgroundColor="surface">
@@ -30,6 +31,7 @@ export const TripsPage = () => {
           data={trips.data ?? []}
           keyExtractor={(trip) => trip.id}
           ItemSeparatorComponent={RowDivider}
+          // 목록이 비었을 때 코스·새 여정을 권하는 안내입니다.
           ListEmptyComponent={
             <MessageView message="아직 여정이 없습니다. 코스에서 시작하거나 새로 만들어 보세요." />
           }
@@ -38,6 +40,7 @@ export const TripsPage = () => {
           )}
         />
       )}
+      {/* 화면 아래에 붙은 "새 여정" 버튼입니다. */}
       <BottomCta testID="trip-new" label="새 여정" onPress={() => router.push('/trip/new')} />
     </View>
   );

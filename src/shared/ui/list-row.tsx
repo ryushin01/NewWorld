@@ -28,11 +28,13 @@ export const ListRow = ({ title, subtitle, icon, chevron, onPress, testID }: Lis
     backgroundColor="surface press:surfaceMuted"
   >
     <XStack alignItems="center" gap={14}>
+      {/* 아이콘 크기가 달라도 폭을 24로 맞춰 줄마다 제목 시작 위치가 같게 합니다. */}
       {icon ? (
         <View width={24} alignItems="center">
           {icon}
         </View>
       ) : null}
+      {/* 남는 폭을 모두 차지해 오른쪽 화살표를 끝으로 밀어 냅니다. */}
       <YStack flex={1} gap={2}>
         <AppText numberOfLines={1}>{title}</AppText>
         {subtitle ? (

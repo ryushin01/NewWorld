@@ -24,8 +24,11 @@ function Router() {
   useEffect(() => {
     const before = previous.current;
     previous.current = { path, signedIn };
+    // 로그인 확인 전이거나 첫 그리기이면 비교할 이전 값이 없어 건너뜁니다.
     if (signedIn === undefined || !before || before.signedIn === undefined) return;
+    // 주소도 로그인 상태도 그대로면 초점을 옮기지 않습니다.
     if (before.path === path && before.signedIn === signedIn) return;
+    // 새 화면은 맨 위부터 보여 줍니다.
     window.scrollTo(0, 0);
     // 화면 코드를 받는 동안은 제목이 아직 없으므로, 나타날 때까지 매 프레임 다시 찾습니다(180번, 약 3초).
     let frame = 0;
@@ -35,20 +38,25 @@ function Router() {
       const title = [...document.querySelectorAll<HTMLElement>('[data-page-title]')].find(
         (element) => element.getClientRects().length > 0,
       );
+      // preventScroll: 초점을 주면서 화면이 제목 쪽으로 따로 스크롤되지 않게 합니다.
       if (title) title.focus({ preventScroll: true });
       else if (++tries < 180) frame = requestAnimationFrame(focusTitle);
     };
     frame = requestAnimationFrame(focusTitle);
+    // 화면이 또 바뀌거나 사라지면 예약한 탐색을 멈춥니다.
     return () => cancelAnimationFrame(frame);
   }, [path, signedIn]);
 
   // 로그인한 채 첫 주소나 로그인 주소로 오면 대시보드로 보냅니다.
   useEffect(() => {
+    // replace: 뒤로 가기 기록에 남기지 않아, 뒤로 가도 다시 튕겨 오지 않습니다.
     if (session.data && (path === '/' || path === '/login'))
       navigate('/dashboard', { replace: true });
   }, [path, session.data]);
 
+  // 로그인 여부를 확인하는 동안에는 로그인 화면이 잠깐 비치지 않도록 로딩만 보여 줍니다.
   if (session.isPending) return <Loading label="관리자 정보를 확인하는 중입니다" />;
+  // 확인에 실패해도 다시 로그인할 수 있게 오류와 로그인 화면을 함께 보여 줍니다.
   if (session.error) {
     return (
       <>
@@ -61,11 +69,13 @@ function Router() {
 
   // 경로 표를 위에서부터 맞춰 보고 처음 맞는 화면을 그립니다. 주소의 :id 값은 ParamsProvider로 넘깁니다.
   for (const route of ROUTES) {
+    // 주소가 맞으면 :id 같은 값이 담긴 객체를, 아니면 null을 돌려줍니다.
     const params = matchPath(route.pattern, path);
     if (params) {
       return (
         <Shell session={session.data}>
           <ParamsProvider params={params}>
+            {/* 화면 코드(lazy)를 받는 동안 PageLoading을 보여 줍니다. */}
             <Suspense fallback={<PageLoading />}>
               <route.Page />
             </Suspense>
@@ -76,6 +86,7 @@ function Router() {
   }
   return (
     <Shell session={session.data}>
+      {/* 첫 주소는 곧 대시보드로 옮겨 가므로 로딩을, 그 밖의 주소는 없는 화면을 보여 줍니다. */}
       {path === '/' || path === '/login' ? <Loading /> : <NotFoundPage />}
     </Shell>
   );
@@ -85,6 +96,7 @@ function Router() {
 export function createQueryClient() {
   return new QueryClient({
     defaultOptions: {
+      // refetchOnWindowFocus: 창으로 돌아올 때 자동으로 다시 받지 않습니다.
       queries: { retry: 1, refetchOnWindowFocus: false, staleTime: 30_000 },
     },
   });
@@ -104,6 +116,7 @@ export function App({
     <QueryClientProvider client={client}>
       <BackendProvider backend={backend}>
         <AnnouncerProvider>
+          {/* 처음 열 때 한 번 덮는 시작 화면입니다. 라우터와 별개로 그려집니다. */}
           <LoadingScreen />
           <Router />
         </AnnouncerProvider>

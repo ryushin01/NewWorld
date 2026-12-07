@@ -26,6 +26,7 @@ export const ProfileAvatar = ({ nickname, uri, size = 64, onReady }: ProfileAvat
       width={size}
       height={size}
       borderRadius={size / 2}
+      // 원 밖으로 사진이 넘치지 않게 잘라 냅니다.
       overflow="hidden"
       backgroundColor="brandSoft"
       alignItems="center"
@@ -44,6 +45,7 @@ export const ProfileAvatar = ({ nickname, uri, size = 64, onReady }: ProfileAvat
           contentFit="cover"
           accessibilityLabel=""
           accessibilityIgnoresInvertColors
+          // 사진이 뜨거나 실패하면 둘 다 준비된 것으로 알립니다.
           onLoad={onReady}
           onError={onReady}
         />

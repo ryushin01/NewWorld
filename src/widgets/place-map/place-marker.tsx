@@ -23,6 +23,7 @@ export const PlaceMarker = ({
   testID,
   onPress,
 }: PlaceMarkerProps) => {
+  // 인증한 곳이면 체크 달린 핀 그림을 씁니다.
   const source = verified ? KIND_META[kind].verifiedPin : KIND_META[kind].pin;
   // 인증으로 핀 이미지가 바뀌면 새 이미지를 불러올 때까지 다시 추적해 지도에 반영합니다.
   const [loadedSource, setLoadedSource] = useState<number | null>(null);
@@ -39,6 +40,7 @@ export const PlaceMarker = ({
       <Image
         testID={testID ? `${testID}-image` : undefined}
         source={source}
+        // 핀 그림 크기입니다. 위 anchor는 이 그림의 아래 가운데를 기준으로 합니다.
         style={{ width: 40, height: 50 }}
         // Android 이미지의 페이드 인을 꺼, 페이드 도중에 추적이 꺼져 흐린 핀이 남는 일을 막습니다.
         fadeDuration={0}

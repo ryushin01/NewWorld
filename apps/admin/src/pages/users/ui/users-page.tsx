@@ -38,6 +38,7 @@ export function UsersPage() {
       )
       .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
   }, [users.data, keyword]);
+  // 회원별 스탬프 수와 처리 대기 신고 수. 행마다 목록을 거르며 셉니다.
   const stampCount = (id: string) =>
     stamps.data?.filter((stamp) => stamp.userId === id).length ?? 0;
   const openReports = (id: string) =>
@@ -63,11 +64,13 @@ export function UsersPage() {
         <p className="result-count" role="status">
           {users.data ? `${formatNumber(list.length)}명` : ''}
         </p>
+        {/* 불러오는 중, 오류, 빈 목록 상태를 차례로 보여 줍니다. */}
         {users.isPending ? <Loading /> : null}
         {users.error ? <ErrorState error={users.error} /> : null}
         {users.data && !list.length ? <Empty>조건에 맞는 사용자가 없습니다.</Empty> : null}
         <ArticleList label="사용자 목록">
           {list.map((user) => {
+            // 이 회원이 받은 처리 대기 신고 수
             const open = openReports(user.id);
             return (
               <ArticleRow
@@ -77,6 +80,7 @@ export function UsersPage() {
                   { label: 'Joined', value: formatDate(user.createdAt) },
                   { label: 'Stamps', value: `${formatNumber(stampCount(user.id))}개` },
                   {
+                    // 대기 신고가 있으면 강조해서, 없으면 '없음'으로 보여 줍니다.
                     label: 'Reports',
                     value: open ? (
                       <span className="dot-label dot-label--alert">대기 {open}건</span>
@@ -85,6 +89,7 @@ export function UsersPage() {
                     ),
                   },
                 ]}
+                // 닉네임을 회원 상세 링크로 보여 줍니다. id는 주소에 넣을 때 인코딩합니다.
                 title={
                   <Link to={`/users/${encodeURIComponent(user.id)}`} className="row__link">
                     {user.nickname}
@@ -106,8 +111,10 @@ export function UserDetailPage() {
   const stamps = useStamps();
   const reports = useReports();
   const destinations = useDestinations();
+  // 주소의 id와 같은 회원. 목록을 아직 못 받았거나 없는 id이면 undefined입니다.
   const user = users.data?.find((item) => item.id === id);
   useDocumentTitle(user ? `${user.nickname} 사용자` : '사용자');
+  // 불러오는 중, 오류, 없는 id 순으로 일찍 끝냅니다.
   if (users.isPending) return <Loading />;
   if (users.error) return <ErrorState error={users.error} />;
   if (!user)
@@ -119,8 +126,10 @@ export function UserDetailPage() {
         </div>
       </>
     );
+  // mine: 이 회원이 모은 스탬프, about: 이 회원이 받은 신고
   const mine = stamps.data?.filter((stamp) => stamp.userId === user.id) ?? [];
   const about = reports.data?.filter((report) => report.targetId === user.id) ?? [];
+  // 여행지 id를 이름으로 바꿉니다(없으면 id).
   const placeName = (placeId: string) =>
     destinations.data?.find((item) => item.id === placeId)?.name ?? placeId;
   return (
@@ -131,6 +140,7 @@ export function UserDetailPage() {
           <Avatar user={user} size={240} />
         </div>
         <div className="detail__body">
+          {/* 항목 이름(dt)과 값(dd) 짝 목록입니다. */}
           <dl className="meta meta--grid">
             <div>
               <dt>회원 ID</dt>
@@ -152,6 +162,7 @@ export function UserDetailPage() {
             </div>
           </dl>
           <h2 className="detail__heading">현장 인증 스탬프</h2>
+          {/* 모은 스탬프가 있으면 여행지 링크 칩, 없으면 빈 상태 안내를 보여 줍니다. */}
           {mine.length ? (
             <ul className="chips">
               {mine.map((stamp) => (
@@ -169,6 +180,7 @@ export function UserDetailPage() {
             <Empty>아직 스탬프가 없습니다.</Empty>
           )}
           <h2 className="detail__heading">받은 신고</h2>
+          {/* 받은 신고가 있으면 목록을, 없으면 빈 상태 안내를 보여 줍니다. */}
           {about.length ? (
             <ul className="plain-list">
               {about.map((report) => (

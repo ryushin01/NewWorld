@@ -79,10 +79,13 @@ export const PlaceMap = ({
     <AppMapView
       ref={mapRef}
       testID="place-map"
+      // 지도가 부모 전체를 채웁니다.
       style={StyleSheet.absoluteFill}
+      // 처음 한 번만 쓰는 시작 영역입니다. 이후 이동은 focus·fit과 사용자 조작이 맡습니다.
       initialRegion={DEFAULT_REGION}
       mapType={mapType}
       showsUserLocation={showsUserLocation}
+      // 지도 기본 버튼(내 위치·나침반·Android 도구 막대)은 끕니다.
       showsMyLocationButton={false}
       showsCompass={false}
       toolbarEnabled={false}
@@ -96,6 +99,7 @@ export const PlaceMap = ({
       // 길게 누른 자리에 새 장소를 만들 수 있게 좌표를 넘깁니다.
       onLongPress={(event) => onLongPressMap(event.nativeEvent.coordinate)}
     >
+      {/* 장소 하나는 PlaceMarker, 묶음은 개수가 적힌 원 마커로 그립니다. */}
       {items.map((item) =>
         item.type === 'place' ? (
           <PlaceMarker
@@ -103,6 +107,7 @@ export const PlaceMap = ({
             testID={`pin-${item.place.id}`}
             coordinate={{ latitude: item.place.latitude, longitude: item.place.longitude }}
             kind={item.place.kind}
+            // catalogId가 있고 인증한 목록에 들어 있으면 인증 핀입니다.
             verified={!!item.place.catalogId && !!verifiedIds?.has(item.place.catalogId)}
             label={`${KIND_META[item.place.kind].label}, ${item.place.name}${
               item.place.catalogId && verifiedIds?.has(item.place.catalogId) ? ', 현장 인증' : ''

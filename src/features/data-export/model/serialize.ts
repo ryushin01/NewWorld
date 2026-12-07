@@ -14,10 +14,12 @@ const csvCell = (value: string | number | null) => {
 /** [열 이름, 기록에서 값을 꺼내는 함수] 목록. 열을 더하거나 순서를 바꾸려면 여기만 고칩니다. */
 const COLUMNS: [string, (record: TripRecord) => string | number | null][] = [
   ['날짜', (r) => r.visitedAt],
+  // 분류 값(real·fantasy)을 한글로 바꿔 적습니다.
   ['분류', (r) => (r.placeKind === 'real' ? '실존' : '환상')],
   ['장소', (r) => r.placeName],
   ['제목', (r) => r.title],
   ['인원', (r) => r.partySize],
+  // 여러 명은 ' / '로 이어 한 칸에 넣습니다.
   ['동행', (r) => r.members.join(' / ')],
   ['별점', (r) => r.rating],
   ['날씨', (r) => r.weather],
@@ -30,6 +32,7 @@ const COLUMNS: [string, (record: TripRecord) => string | number | null][] = [
   ['들어간 길', (r) => r.gateway],
   ['만난 존재', (r) => r.encounters],
   ['가져온 것', (r) => r.souvenir],
+  // 사진 파일은 담지 않고 장수만 적습니다.
   ['사진 수', (r) => r.photos.length],
   ['메모', (r) => r.memo],
 ];
@@ -40,6 +43,7 @@ const COLUMNS: [string, (record: TripRecord) => string | number | null][] = [
  */
 export const recordsToCsv = (records: TripRecord[]) =>
   `﻿${[
+    // 첫 줄은 열 이름입니다.
     COLUMNS.map(([name]) => name).join(','),
     // `[, read]`는 배열의 첫째 값은 건너뛰고 둘째 값만 꺼내는 구조 분해입니다.
     ...records.map((record) => COLUMNS.map(([, read]) => csvCell(read(record))).join(',')),
@@ -56,6 +60,7 @@ export const toBackupJson = (
 ) =>
   JSON.stringify(
     {
+      // 다른 앱의 파일과 구분하는 표식입니다.
       app: 'newworld',
       version: 1,
       exportedAt,

@@ -43,14 +43,17 @@ const confirm = () =>
 export const ArrivalAlertSwitch = ({ checkedIds }: { checkedIds: ReadonlySet<string> }) => {
   // 함수 자체를 넘기면(호출하지 않고) 처음 렌더에서 한 번만 불러 초기값으로 씁니다.
   const [enabled, setEnabled] = useState(isArrivalAlertEnabled);
+  // 요청이 진행되는 동안 스위치를 잠그는 표시입니다.
   const [busy, setBusy] = useState(false);
   // 권한 창이 뜨는 동안 다시 누르면 요청이 겹치므로 막습니다.
   const lock = useSubmitLock();
 
+  // 누를 때마다 켜기·끄기를 바꾸는 비동기 처리입니다.
   const toggle = async () => {
     if (!lock.take()) return;
     setBusy(true);
     try {
+      // 켜져 있을 때 누르는 것은 끄기입니다.
       if (enabled) {
         await disableArrivalAlert();
         setEnabled(false);
@@ -79,12 +82,14 @@ export const ArrivalAlertSwitch = ({ checkedIds }: { checkedIds: ReadonlySet<str
           ? [{ text: '닫기', style: 'cancel' }]
           : [
               { text: '닫기', style: 'cancel' },
+              // 권한을 거절했을 때 바로 바꿀 수 있게 앱 설정 화면을 엽니다.
               { text: '설정 열기', onPress: () => Linking.openSettings() },
             ],
       );
     } catch {
       toast.error('알림 설정을 바꾸지 못했습니다.');
     } finally {
+      // 성공·실패·중간 return 어느 경우에도 잠금과 로딩 표시를 풀어 다시 누를 수 있게 합니다.
       lock.release();
       setBusy(false);
     }
@@ -94,14 +99,18 @@ export const ArrivalAlertSwitch = ({ checkedIds }: { checkedIds: ReadonlySet<str
     <Touchable
       testID="arrival-alert"
       onPress={toggle}
+      // 요청 중에는 다시 누르지 못합니다.
       disabled={busy}
       // 줄 전체가 하나의 스위치로 읽힙니다. 켜짐 여부는 accessibilityState.checked로 알립니다.
       accessibilityRole="switch"
       accessibilityLabel="근처 여행지 도착 알림"
+      // 낭독기가 이름 다음에 덧붙여 읽는 부가 설명입니다.
       accessibilityHint={`아직 인증하지 않은 가까운 여행지 ${NEARBY_COUNT}곳의 3km 안에 들어가면 알려 드립니다`}
       accessibilityState={{ checked: enabled, busy }}
     >
+      {/* 한 줄 전체가 눌리는 영역이며 높이는 최소 44px(접근성 권장 크기)입니다. */}
       <XStack alignItems="center" gap={12} minHeight={44}>
+        {/* 글자 영역이 남는 너비를 차지하고, 스위치는 오른쪽 끝에 놓입니다. */}
         <YStack flex={1} gap={2}>
           <AppText>근처 여행지 도착 알림</AppText>
           <AppText size="caption" tone="muted">

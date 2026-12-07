@@ -36,6 +36,7 @@ export const useSavePlace = (id?: string) => {
   return useMutation({
     mutationFn: (input: PlaceInput) =>
       id ? backend.places.update(id, input) : backend.places.create(input),
+    // Promise를 돌려주면 목록을 다시 받을 때까지 mutation이 진행 중으로 남습니다.
     onSuccess: () => invalidatePlacesAndRecords(client),
   });
 };

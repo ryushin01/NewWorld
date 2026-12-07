@@ -2,6 +2,7 @@
 
 import type { PlaceKind } from '@/shared/api';
 
+/** 분류 선택지의 순서입니다. */
 export const PLACE_KINDS: PlaceKind[] = ['real', 'fantasy'];
 
 export const KIND_META = {
@@ -9,7 +10,9 @@ export const KIND_META = {
     label: '실존 유적',
     // 핀 그림은 scripts/generate-assets.mjs(`pnpm run assets`)가 만든 PNG입니다.
     pin: require('~/assets/pins/real.png'),
+    // 현장 인증한 곳에 쓰는 체크 달린 핀입니다.
     verifiedPin: require('~/assets/pins/real-verified.png'),
+    // 이름표 바탕·글자 색의 Tamagui 토큰 이름입니다.
     background: 'brandSoft',
     text: 'brandText',
   },

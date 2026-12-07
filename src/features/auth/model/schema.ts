@@ -11,6 +11,7 @@ const username = z
   .min(1, '아이디를 입력해 주세요.')
   // ^와 $는 처음과 끝, {4,20}은 4~20글자라는 뜻입니다.
   .regex(/^[a-z0-9_]{4,20}$/, '아이디는 영문 소문자, 숫자, 밑줄(_)로 4~20자입니다.');
+// 새 비밀번호 규칙은 길이(8자 이상)만 봅니다.
 const password = z.string().min(8, '비밀번호는 8자 이상으로 입력해 주세요.');
 const nickname = z
   .string()
@@ -26,6 +27,7 @@ const samePassword = <T extends { password: string; passwordConfirm: string }>(v
 /** path로 어느 칸에 오류를 붙일지 정합니다(비밀번호 확인 칸). */
 const mismatch = { path: ['passwordConfirm'], message: '비밀번호가 서로 다릅니다.' };
 
+/** 로그인은 새 규칙을 강제하지 않고 비어 있는지만 봅니다. */
 export const signInSchema = z.object({
   username,
   password: z.string().min(1, '비밀번호를 입력해 주세요.'),
@@ -34,6 +36,7 @@ export const signInSchema = z.object({
 export const signUpSchema = z
   .object({ username, password, passwordConfirm: z.string(), nickname, name: realName })
   .refine(samePassword, mismatch);
+/** 비밀번호 변경: 지금 비밀번호는 입력 여부만 보고, 맞는지는 서버가 확인합니다. */
 export const changePasswordSchema = z
   .object({
     current: z.string().min(1, '지금 비밀번호를 입력해 주세요.'),
@@ -41,8 +44,10 @@ export const changePasswordSchema = z
     passwordConfirm: z.string(),
   })
   .refine(samePassword, mismatch);
+/** 프로필 수정은 닉네임과 이름만 다룹니다. */
 export const profileSchema = z.object({ nickname, name: realName });
 
+/** 복구: 아이디, 복구 코드, 새 비밀번호(와 확인)를 한 번에 검사합니다. */
 export const recoverSchema = z
   .object({
     username,
@@ -56,6 +61,7 @@ export const recoverSchema = z
     passwordConfirm: z.string(),
   })
   .refine(samePassword, mismatch);
+/** 본인 확인용으로 지금 비밀번호만 받는 폼입니다. */
 export const currentPasswordSchema = z.object({
   current: z.string().min(1, '지금 비밀번호를 입력해 주세요.'),
 });

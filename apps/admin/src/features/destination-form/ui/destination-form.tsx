@@ -32,10 +32,12 @@ const EMPTY: DestinationFormValues = {
 
 /** 여행지 추가·수정 폼. 제출할 때 오류가 있으면 React Hook Form이 첫 오류 칸으로 초점을 옮깁니다. */
 export function DestinationForm({ initial }: { initial?: Destination }) {
+  // initial이 있으면 수정, 없으면 추가입니다.
   const mode = initial ? 'update' : 'create';
   const save = useSaveDestination(mode);
   const announce = useAnnounce();
   const {
+    // register: 일반 입력칸 연결, control·useWatch: 값 지켜보기, setValue: 값 직접 바꾸기, setError: 서버 오류를 칸에 붙이기
     register,
     control,
     handleSubmit,
@@ -44,6 +46,7 @@ export function DestinationForm({ initial }: { initial?: Destination }) {
     formState: { errors },
   } = useForm<DestinationFormValues>({
     resolver: zodResolver(destinationFormSchema),
+    // 수정이면 기존 여행지 값으로, 추가이면 빈 값으로 시작합니다.
     defaultValues: initial ?? EMPTY,
   });
   // 세계 값을 지켜보다가 바뀌면 분류 선택지를 그 세계에 맞게 다시 그립니다.
@@ -51,11 +54,13 @@ export function DestinationForm({ initial }: { initial?: Destination }) {
 
   const submit = handleSubmit(async (values) => {
     try {
+      // 저장 요청이 끝날 때까지 기다리고, 실패하면 아래 catch로 갑니다.
       const saved = await save.mutateAsync(values);
       announce(`${saved.name}을(를) 저장했습니다.`);
       // 저장하면 그 여행지 상세로 갑니다. id에 특수문자가 있어도 주소가 깨지지 않게 인코딩합니다.
       navigate(`/destinations/${encodeURIComponent(saved.id)}`);
     } catch (error) {
+      // 같은 ID가 이미 있으면 ID 칸에 오류를 붙이고 그 칸으로 초점을 옮깁니다.
       if (error instanceof AdminError && error.code === 'conflict') {
         setError('id', { message: error.message }, { shouldFocus: true });
       }
@@ -67,9 +72,11 @@ export function DestinationForm({ initial }: { initial?: Destination }) {
       className="form"
       noValidate
       onSubmit={submit}
+      // 폼 영역에 이름을 붙여 낭독기가 어떤 폼인지 알립니다.
       aria-label={initial ? '여행지 수정' : '여행지 추가'}
     >
       <fieldset className="form__section">
+        {/* 영문 머리글은 장식이라 읽지 않고 한국어 제목만 읽습니다. */}
         <legend className="form__legend">
           <span aria-hidden="true">BASIC</span> 기본 정보
         </legend>
@@ -86,6 +93,7 @@ export function DestinationForm({ initial }: { initial?: Destination }) {
             }
           >
             {(props) => (
+              // 수정할 때는 ID를 읽기 전용으로 둡니다.
               <input className="input" readOnly={Boolean(initial)} {...props} {...register('id')} />
             )}
           </Field>
@@ -119,6 +127,7 @@ export function DestinationForm({ initial }: { initial?: Destination }) {
       </fieldset>
 
       <fieldset className="form__section">
+        {/* 영문 머리글은 장식이라 읽지 않고 한국어 제목만 읽습니다. */}
         <legend className="form__legend">
           <span aria-hidden="true">CATEGORY</span> 분류
         </legend>
@@ -136,6 +145,7 @@ export function DestinationForm({ initial }: { initial?: Destination }) {
                   },
                 })}
               >
+                {/* Zod enum의 options로 세계 선택지를 만듭니다. */}
                 {realmSchema.options.map((value) => (
                   <option key={value} value={value}>
                     {REALM_LABELS[value]}
@@ -147,6 +157,7 @@ export function DestinationForm({ initial }: { initial?: Destination }) {
           <Field label="분류" required error={errors.lore?.message}>
             {(props) => (
               <select className="input" {...props} {...register('lore')}>
+                {/* 고른 세계에 속한 분류만 보여 줍니다. */}
                 {LORES_BY_REALM[realm].map((value) => (
                   <option key={value} value={value}>
                     {LORE_LABELS[value]}
@@ -181,6 +192,7 @@ export function DestinationForm({ initial }: { initial?: Destination }) {
             {(props) => (
               <input
                 className="input"
+                // step="any": 소수점 좌표도 허용합니다. inputMode="decimal": 모바일에서 숫자 키패드를 띄웁니다.
                 type="number"
                 step="any"
                 inputMode="decimal"
@@ -194,6 +206,7 @@ export function DestinationForm({ initial }: { initial?: Destination }) {
             {(props) => (
               <input
                 className="input"
+                // step="any": 소수점 좌표도 허용합니다. inputMode="decimal": 모바일에서 숫자 키패드를 띄웁니다.
                 type="number"
                 step="any"
                 inputMode="decimal"
@@ -216,16 +229,19 @@ export function DestinationForm({ initial }: { initial?: Destination }) {
         </Field>
       </fieldset>
 
+      {/* 같은 ID 충돌은 ID 칸 오류로 이미 보여 주므로, 그 밖의 저장 오류만 보여 줍니다. */}
       {save.error && !(save.error instanceof AdminError && save.error.code === 'conflict') ? (
         <ErrorState error={save.error} />
       ) : null}
       <div className="form__actions">
         <ButtonLink
+          // 수정 중이면 그 여행지 상세로, 추가 중이면 목록으로 돌아갑니다.
           to={initial ? `/destinations/${encodeURIComponent(initial.id)}` : '/destinations'}
           variant="line"
         >
           취소
         </ButtonLink>
+        {/* 저장 요청 중에는 글자를 바꾸고 disabled로 중복 제출을 막습니다. */}
         <Button type="submit" variant="solid" disabled={save.isPending}>
           {save.isPending ? '저장하는 중' : initial ? '수정 저장' : '여행지 추가'}
         </Button>

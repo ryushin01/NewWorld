@@ -27,6 +27,7 @@ const Stat = ({ label, value, testID }: { label: string; value: string; testID?:
   </YStack>
 );
 
+/** 상위 항목(장소·동행) 순위 목록입니다. 항목이 없으면 그리지 않습니다. */
 const Ranking = ({ title, items }: { title: string; items: RecordStats['places'] }) =>
   items.length === 0 ? null : (
     <YStack gap={8}>
@@ -57,8 +58,11 @@ const Ranking = ({ title, items }: { title: string; items: RecordStats['places']
 
 export const StatsPage = () => {
   const records = useRecords();
+  // 기록이 있는 연도들이 연도 칩이 됩니다.
   const years = useMemo(() => recordYears(records.data ?? []), [records.data]);
+  // 처음에는 올해를 고릅니다. 함수를 넘기면 첫 렌더에서만 계산합니다.
   const [year, setYear] = useState(() => new Date().getFullYear());
+  // 고른 연도의 기록으로 횟수·월별·순위·평균을 계산합니다.
   const stats = useMemo(() => computeStats(records.data ?? [], year), [records.data, year]);
   const places = usePlaces();
   // 도감 수집률. 기록이 있는 카탈로그 여행지를 셉니다.
@@ -66,6 +70,7 @@ export const StatsPage = () => {
     const visited = new Set(
       (places.data ?? []).filter((place) => place.recordCount > 0).map((place) => place.catalogId),
     );
+    // 실존·환상별로 "다녀온 수/전체 수" 글자를 만듭니다.
     const count = (realm: 'real' | 'fantasy') => {
       const all = DESTINATIONS.filter((item) => item.realm === realm);
       return `${all.filter((item) => visited.has(item.id)).length}/${all.length}`;
@@ -76,12 +81,14 @@ export const StatsPage = () => {
   return (
     <View flex={1} backgroundColor="surface">
       <Header title="통계" />
+      {/* 불러오는 중, 처음부터 실패, 정상 세 경우로 나눕니다. */}
       {records.isPending ? (
         <LoadingView />
       ) : records.isError && !records.data ? (
         <QueryErrorView error={records.error} onRetry={() => records.refetch()} />
       ) : (
         <ScrollView contentContainerStyle={{ padding: 20, gap: 28, paddingBottom: 40 }}>
+          {/* 도감 수집률 두 칸입니다. */}
           <XStack gap={12}>
             <Stat testID="stats-collection-real" label="실존 유적 도감" value={collection.real} />
             <Stat label="환상 세계 도감" value={collection.fantasy} />
@@ -99,6 +106,7 @@ export const StatsPage = () => {
               ))}
             </XStack>
           </ScrollView>
+          {/* 고른 연도에 기록이 없으면 안내만 보여 줍니다. */}
           {stats.total === 0 ? (
             <MessageView message={`${year}년에는 기록이 없습니다.`} />
           ) : (
@@ -116,6 +124,7 @@ export const StatsPage = () => {
               </YStack>
               <Ranking title="자주 간 장소" items={stats.places} />
               <Ranking title="자주 함께한 사람" items={stats.members} />
+              {/* 별점이나 비용 기록이 하나라도 있을 때만 평균 줄을 보여 줍니다. */}
               {stats.averageRating !== null || stats.averageCost !== null ? (
                 <XStack gap={12}>
                   {stats.averageRating !== null ? (

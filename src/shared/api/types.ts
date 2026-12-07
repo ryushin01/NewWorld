@@ -3,6 +3,7 @@
 /** 실존 유적인지, 전설·문학 속 공간인지 나눕니다. */
 export type PlaceKind = 'real' | 'fantasy';
 
+/** 사용자가 저장한 장소 한 곳 */
 export type Place = {
   id: string;
   name: string;
@@ -36,6 +37,7 @@ export type PlaceInput = Pick<
   | 'wishlisted'
 >;
 
+/** 기록에 붙은 사진. path는 저장소 경로(또는 기기 파일 이름), url은 화면에 그리는 주소입니다. */
 export type Photo = {
   id: string;
   path: string;
@@ -53,6 +55,7 @@ export type LocalPhoto = {
   assetId?: string | null;
 };
 
+/** 방문 기록 한 건. 장소 이름·종류는 목록에서 바로 보이도록 기록에도 복사해 둡니다. */
 export type TripRecord = {
   id: string;
   placeId: string;
@@ -91,6 +94,7 @@ export type RecordSaveInput = {
   newPhotos: LocalPhoto[];
 };
 
+/** 장소 검색(place-search) 결과 한 건 */
 export type SearchResult = {
   id: string;
   name: string;
