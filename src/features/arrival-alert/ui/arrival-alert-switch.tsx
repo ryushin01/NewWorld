@@ -1,3 +1,5 @@
+// MY 화면의 "근처 여행지 도착 알림" 스위치입니다.
+
 import { useState } from 'react';
 import { Alert, Linking, Platform, Switch } from 'react-native';
 import { toast } from 'sonner-native';
@@ -15,6 +17,7 @@ import { useSubmitLock } from '@/shared/lib';
 /** 한 칸은 위치 갱신 지역으로 씁니다. */
 const NEARBY_COUNT = MAX_REGIONS - 1;
 
+/** Exclude<EnableResult, 'enabled'>는 유니언에서 'enabled'만 뺀 타입입니다. 실패 이유마다 안내 문장을 둡니다. */
 const DENIED: Record<Exclude<EnableResult, 'enabled'>, string> = {
   'location-denied': '위치 권한이 없어 알림을 켜지 못했습니다.',
   'background-denied': "위치 접근을 '항상 허용'으로 바꿔야 앱을 닫아도 알려 드릴 수 있습니다.",
@@ -22,6 +25,7 @@ const DENIED: Record<Exclude<EnableResult, 'enabled'>, string> = {
   unavailable: '이 기기에서는 위치 기반 지역 알림을 쓸 수 없습니다.',
 };
 
+/** 권한을 묻기 전에 왜 '항상 허용'이 필요한지 먼저 설명합니다. Alert는 콜백 방식이라 Promise로 감쌉니다. */
 const confirm = () =>
   new Promise<boolean>((resolve) =>
     Alert.alert(
@@ -31,12 +35,13 @@ const confirm = () =>
         { text: '취소', style: 'cancel', onPress: () => resolve(false) },
         { text: '계속', onPress: () => resolve(true) },
       ],
+      // Android에서 창 바깥을 눌러 닫아도 "취소"로 봅니다.
       { cancelable: true, onDismiss: () => resolve(false) },
     ),
   );
 
-/** MY 화면의 근처 여행지 도착 알림 스위치 */
 export const ArrivalAlertSwitch = ({ checkedIds }: { checkedIds: ReadonlySet<string> }) => {
+  // 함수 자체를 넘기면(호출하지 않고) 처음 렌더에서 한 번만 불러 초기값으로 씁니다.
   const [enabled, setEnabled] = useState(isArrivalAlertEnabled);
   const [busy, setBusy] = useState(false);
   // 권한 창이 뜨는 동안 다시 누르면 요청이 겹치므로 막습니다.
@@ -90,6 +95,7 @@ export const ArrivalAlertSwitch = ({ checkedIds }: { checkedIds: ReadonlySet<str
       testID="arrival-alert"
       onPress={toggle}
       disabled={busy}
+      // 줄 전체가 하나의 스위치로 읽힙니다. 켜짐 여부는 accessibilityState.checked로 알립니다.
       accessibilityRole="switch"
       accessibilityLabel="근처 여행지 도착 알림"
       accessibilityHint={`아직 인증하지 않은 가까운 여행지 ${NEARBY_COUNT}곳의 3km 안에 들어가면 알려 드립니다`}
@@ -104,6 +110,7 @@ export const ArrivalAlertSwitch = ({ checkedIds }: { checkedIds: ReadonlySet<str
           </AppText>
         </YStack>
         <View
+          // 진짜 Switch는 모양만 보여 주고 누름·낭독은 바깥 Touchable이 맡습니다(두 번 읽히거나 따로 눌리지 않게).
           pointerEvents="none"
           accessibilityElementsHidden
           importantForAccessibility="no"

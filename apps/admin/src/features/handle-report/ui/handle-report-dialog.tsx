@@ -33,7 +33,9 @@ function HandleForm({
   const client = useQueryClient();
   const announce = useAnnounce();
   const groupId = useId();
+  // 신고 항목에 맞는 조치(닉네임이면 초기화, 사진이면 내리기)와 기각 둘 중에서 고릅니다.
   const fix: ReportAction = report.target === 'nickname' ? 'reset_nickname' : 'remove_avatar';
+  // 처리하면 회원 닉네임·사진도 바뀔 수 있어 신고와 회원 목록을 함께 다시 받습니다.
   const handle = useMutation({
     mutationFn: (values: HandleReportValues) =>
       backend.handleReport(report.id, values.action, values.note),
@@ -81,6 +83,7 @@ function HandleForm({
           </dl>
         </div>
       ) : null}
+      {/* 라디오 묶음은 fieldset·legend로 묶어 "처리 방법" 질문과 선택지를 함께 읽게 합니다. */}
       <fieldset className="radio-group" aria-describedby={`${groupId}-hint`}>
         <legend className="field__label">처리 방법</legend>
         {[fix, 'dismiss' as const].map((action) => (

@@ -1,10 +1,9 @@
+// 기념 뱃지의 이름·설명·색·조건 문구. 앱(features/badges)의 획득 계산과 운영 어드민 시드·Supabase 시드
+// (catalog_badges)가 이 한 곳에서 가져가 서로 어긋나지 않게 합니다. 획득 계산(progress)은 앱 코드에만 있습니다.
+
 import { COURSES } from './courses';
 
-/**
- * 기념 뱃지의 이름·설명·색·조건 문구. 앱(features/badges)의 획득 계산과
- * 운영 어드민 시드·Supabase 시드(catalog_badges)가 이 한 곳에서 가져가 서로 어긋나지 않게 합니다.
- * 획득 계산(progress)은 앱 코드에만 있습니다.
- */
+/** 뱃지 그림 이름. 실제 아이콘은 features/badges의 메달이 고릅니다. */
 export type BadgeIcon =
   | 'footprints'
   | 'medal'
@@ -37,6 +36,7 @@ export const BADGE_RARITIES: Record<BadgeRarity, { label: string }> = {
   mythic: { label: '신화' },
 };
 
+/** 목록에서 귀한 것부터 보여 줄 때의 순서입니다. */
 export const BADGE_RARITY_ORDER: BadgeRarity[] = [
   'mythic',
   'legendary',
@@ -51,13 +51,14 @@ export type BadgeDefinition = {
   name: string;
   description: string;
   icon: BadgeIcon;
-  /** 환상 세계 계열 뱃지는 보라색으로 보여 줍니다. */
+  // 환상 세계 계열 뱃지는 보라색으로 보여 줍니다.
   tone: 'real' | 'fantasy';
   rarity: BadgeRarity;
-  /** 어드민에 보이는 획득 조건 요약 */
+  // 어드민에 보이는 획득 조건 요약
   rule: string;
 };
 
+/** 스탬프 개수 뱃지를 만드는 함수. 비슷한 뱃지를 반복해 적지 않고 함수로 찍어 냅니다. */
 const collector = (count: number, name: string, rarity: BadgeRarity): BadgeDefinition => ({
   id: `collector-${count}`,
   name,
@@ -68,7 +69,7 @@ const collector = (count: number, name: string, rarity: BadgeRarity): BadgeDefin
   rule: `스탬프 ${count}개`,
 });
 
-/** 대륙(실존 유적)이나 문화권(환상 세계) 묶음에서 count곳을 인증하는 뱃지 */
+/** 대륙(실존 유적)이나 문화권(환상 세계) 묶음에서 count곳을 인증하는 뱃지. group·count를 더 가져 획득 계산이 씁니다. */
 const region = (
   id: string,
   name: string,
@@ -109,6 +110,7 @@ export const REGION_BADGES = [
   region('realm-newworld', '신대륙의 황금', '신대륙 전설', 4, 'fantasy', 'rare'),
 ];
 
+/** 화면에 보이는 순서대로의 전체 뱃지 목록입니다. */
 export const BADGE_CATALOG: BadgeDefinition[] = [
   {
     id: 'first-step',
@@ -195,6 +197,7 @@ export const BADGE_CATALOG: BadgeDefinition[] = [
     rarity: 'rare',
     rule: '신화 10곳',
   },
+  // 코스마다 완주 뱃지 하나. 화살표 함수의 `(course): BadgeDefinition`은 돌려주는 값의 타입을 적은 것입니다.
   ...COURSES.map((course): BadgeDefinition => ({
     id: `course-${course.id}`,
     name: `${course.title} 완주`,

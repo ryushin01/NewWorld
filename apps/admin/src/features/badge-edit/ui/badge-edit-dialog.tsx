@@ -19,6 +19,7 @@ const badgeFormSchema = z.object({
     .max(LIMITS.badgeDescription, `설명은 ${LIMITS.badgeDescription}자 이하입니다.`),
 });
 
+/** 대화상자 안의 폼. 대화상자가 열릴 때마다 새로 그려져 기본값이 그 뱃지로 채워집니다. */
 function BadgeForm({ badge, onDone }: { badge: Badge; onDone: () => void }) {
   const backend = useBackend();
   const client = useQueryClient();
@@ -31,11 +32,13 @@ function BadgeForm({ badge, onDone }: { badge: Badge; onDone: () => void }) {
     register,
     handleSubmit,
     formState: { errors },
+    // zodResolver: 제출할 때 Zod 스키마로 검사하고, 오류 문구를 errors에 칸별로 넣습니다.
   } = useForm<BadgeInput>({
     resolver: zodResolver(badgeFormSchema),
     defaultValues: { name: badge.name, description: badge.description },
   });
   return (
+    // noValidate: 브라우저 기본 검사 말풍선 대신 우리 오류 문구를 씁니다.
     <form
       className="form"
       noValidate
@@ -52,6 +55,7 @@ function BadgeForm({ badge, onDone }: { badge: Badge; onDone: () => void }) {
         label="설명"
         required
         error={errors.description?.message}
+        // 획득 조건은 앱 코드가 계산하므로 고칠 수 없다는 것을 함께 보여 줍니다.
         hint={`획득 조건: ${badge.rule} (조건은 앱 코드에서 계산합니다)`}
       >
         {(props) => (
@@ -73,7 +77,7 @@ function BadgeForm({ badge, onDone }: { badge: Badge; onDone: () => void }) {
   );
 }
 
-/** 기념 뱃지의 이름·설명을 고치는 모달 */
+/** 기념 뱃지의 이름·설명을 고치는 모달. badge가 null이면 닫혀 있습니다. */
 export function BadgeEditDialog({ badge, onClose }: { badge: Badge | null; onClose: () => void }) {
   return (
     <Dialog

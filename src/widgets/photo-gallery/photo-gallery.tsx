@@ -1,13 +1,13 @@
+// 기록 상세의 사진 목록(가로로 넘김)과 눌렀을 때 열리는 전체 화면 보기(확대·이동)입니다.
+
 import { Image } from 'expo-image';
 import { useState } from 'react';
 import { AccessibilityInfo, FlatList, Modal, useWindowDimensions } from 'react-native';
 import { Gesture, GestureDetector, GestureHandlerRootView } from 'react-native-gesture-handler';
-import Animated, {
-  runOnJS,
-  useAnimatedStyle,
-  useSharedValue,
-  withTiming,
-} from 'react-native-reanimated';
+// Reanimated는 애니메이션 값을 UI 스레드에서 바꿔, JS가 바빠도 손가락을 따라 매끄럽게 움직입니다.
+import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
+// worklet(UI 스레드)에서 React Native(JS 스레드)의 함수를 부를 때 씁니다. Reanimated 4에서 runOnJS를 대신합니다.
+import { scheduleOnRN } from 'react-native-worklets';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { View } from 'tamagui';
 import type { Photo } from '@/shared/api';
@@ -35,6 +35,8 @@ const ZoomableImage = ({
   label: string;
   onZoomChange: (zoomed: boolean) => void;
 }) => {
+  // useSharedValue는 UI 스레드와 JS 스레드가 함께 보는 값입니다. `.value`로 읽고 씁니다.
+  // scale은 지금 배율, saved는 손을 뗐을 때의 배율, x·y는 이동량, startX·Y는 끌기를 시작한 자리입니다.
   const scale = useSharedValue(1);
   const saved = useSharedValue(1);
   const x = useSharedValue(0);
@@ -45,6 +47,7 @@ const ZoomableImage = ({
   // 끌 수 있는 범위는 화면이 아니라 화면에 맞춘 사진 크기로 셉니다.
   const fitted = fittedSize(photo, { width, height });
   const clampX = (value: number, zoom: number) => {
+    // 'worklet' 표시가 있는 함수는 UI 스레드에서도 실행될 수 있게 따로 옮겨집니다.
     'worklet';
     return clampOffset(value, fitted.width, width, zoom);
   };
@@ -54,11 +57,13 @@ const ZoomableImage = ({
   };
   const report = (zoom: number) => {
     'worklet';
-    runOnJS(onZoomChange)(zoom > 1);
+    // 확대 여부는 React 상태(목록 스크롤을 막을지)라 JS 스레드에서 바꿔야 합니다.
+    scheduleOnRN(onZoomChange, zoom > 1);
   };
 
   const pinch = Gesture.Pinch()
     .onUpdate((event) => {
+      // 1배보다 작게, 4배보다 크게는 되지 않게 묶습니다.
       scale.value = Math.max(1, Math.min(saved.value * event.scale, MAX_SCALE));
       // 줄이는 동안에도 범위 안으로 당겨 빈 곳이 보이지 않게 합니다.
       x.value = clampX(x.value, scale.value);
@@ -66,11 +71,13 @@ const ZoomableImage = ({
     })
     .onEnd(() => {
       saved.value = scale.value;
+      // withTiming은 값을 바로 바꾸지 않고 짧게 움직여 바꿉니다.
       x.value = withTiming(clampX(x.value, scale.value));
       y.value = withTiming(clampY(y.value, scale.value));
       report(scale.value);
     });
   const pan = Gesture.Pan()
+    // 끌기를 언제 시작할지 직접 정합니다. 확대한 상태면 시작(activate), 아니면 포기(fail)해 목록 스크롤에 넘깁니다.
     .manualActivation(true)
     .onTouchesMove((_event, state) => {
       if (saved.value > 1) state.activate();
@@ -84,6 +91,7 @@ const ZoomableImage = ({
       x.value = clampX(startX.value + event.translationX, scale.value);
       y.value = clampY(startY.value + event.translationY, scale.value);
     });
+  // 두 번 누르면 확대·원래대로를 오갑니다. 위치도 가운데로 되돌립니다.
   const doubleTap = Gesture.Tap()
     .numberOfTaps(2)
     .onEnd(() => {
@@ -94,12 +102,15 @@ const ZoomableImage = ({
       y.value = withTiming(0);
       report(next);
     });
+  // 공유 값이 바뀔 때마다 UI 스레드에서 스타일을 다시 계산합니다(React가 다시 그리지 않음).
   const animated = useAnimatedStyle(() => ({
     transform: [{ translateX: x.value }, { translateY: y.value }, { scale: scale.value }],
   }));
   return (
+    // Simultaneous는 세 동작을 동시에 알아보게 합니다(벌리면서 끌기).
     <GestureDetector gesture={Gesture.Simultaneous(pinch, pan, doubleTap)}>
       <Animated.View style={[{ width, height }, animated]}>
+        {/* cacheKey를 서명이 바뀌지 않는 경로로 두면, 서명된 주소가 바뀌어도 같은 사진을 다시 받지 않습니다. */}
         <Image
           source={{ uri: photo.url, cacheKey: photo.path }}
           style={{ width, height }}
@@ -152,10 +163,11 @@ const GalleryImage = ({
   );
 };
 
-/** 가로로 넘겨 보는 사진 목록과 확대 가능한 전체 화면 보기 */
 export const PhotoGallery = ({ photos, label }: { photos: Photo[]; label: string }) => {
+  // 화면 크기가 바뀌면(회전 등) 다시 그려지는 훅입니다.
   const { width, height } = useWindowDimensions();
   const { top } = useSafeAreaInsets();
+  // 목록의 쪽 번호, 크게 보기의 몇 번째 사진, 크게 보기의 쪽 번호를 따로 둡니다.
   const [page, setPage] = useState(0);
   const [viewerIndex, setViewerIndex] = useState<number | null>(null);
   const [viewerPage, setViewerPage] = useState(0);
@@ -180,12 +192,14 @@ export const PhotoGallery = ({ photos, label }: { photos: Photo[]; label: string
 
   return (
     <View>
+      {/* FlatList는 보이는 항목만 그리는 목록입니다. pagingEnabled는 한 장씩 딱 맞춰 넘깁니다. */}
       <FlatList
         data={photos}
         horizontal
         pagingEnabled
         showsHorizontalScrollIndicator={false}
         keyExtractor={(photo) => photo.id}
+        // 넘기기가 멈춘 위치를 화면 너비로 나눠 몇 번째 쪽인지 구합니다.
         onMomentumScrollEnd={(event) =>
           turnPage(Math.round(event.nativeEvent.contentOffset.x / width), page, setPage)
         }
@@ -218,12 +232,14 @@ export const PhotoGallery = ({ photos, label }: { photos: Photo[]; label: string
         onRequestClose={closeViewer}
         presentationStyle="fullScreen"
       >
+        {/* Modal은 앱의 뿌리 밖에 그려져, 제스처가 동작하려면 안에 다시 GestureHandlerRootView를 둬야 합니다. */}
         <GestureHandlerRootView style={{ flex: 1, backgroundColor: '#000000' }}>
           <FlatList
             data={photos}
             horizontal
             pagingEnabled
             scrollEnabled={!zoomed}
+            // 누른 사진부터 엽니다. getItemLayout으로 각 쪽의 위치를 미리 알려 줘야 바로 그 자리로 갈 수 있습니다.
             initialScrollIndex={viewerIndex ?? 0}
             getItemLayout={(_data, index) => ({ length: width, offset: width * index, index })}
             keyExtractor={(photo) => photo.id}
@@ -272,6 +288,7 @@ export const PhotoGallery = ({ photos, label }: { photos: Photo[]; label: string
             alignItems="center"
             justifyContent="center"
           >
+            {/* 크게 보기는 라이트·다크와 상관없이 검은 바탕이라 흰색을 그대로 씁니다. */}
             <X color="#ffffff" size={26} />
           </Touchable>
         </GestureHandlerRootView>

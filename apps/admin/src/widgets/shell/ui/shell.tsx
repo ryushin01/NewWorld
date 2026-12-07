@@ -16,14 +16,17 @@ function focusMain() {
   document.getElementById('main')?.focus();
 }
 
-/** 레퍼런스의 틀: 붉은 테두리, 왼쪽 세로 띠(로고·흐르는 글자), 칸으로 나뉜 머리, 전체 화면 메뉴. */
+/** 로그인한 화면의 틀: 붉은 테두리, 왼쪽 세로 띠(로고·흐르는 글자), 칸으로 나뉜 머리, 전체 화면 메뉴. */
 export function Shell({ session, children }: { session: AdminSession; children: ReactNode }) {
   const path = usePath();
   const [menuOpen, setMenuOpen] = useState(false);
+  // 메뉴 링크로 화면을 옮기는 중인지. 그때는 메뉴가 닫혀도 메뉴 버튼으로 초점을 돌려주지 않습니다(새 화면 제목으로 감).
   const navigating = useRef(false);
   const signOut = useSignOut();
   const reports = useReports();
+  // 처리 대기 신고 수(머리의 숫자 배지)
   const open = reports.data?.filter((report) => report.status === 'open').length ?? 0;
+  // useCallback: 다시 그려도 같은 함수를 넘겨, Dialog가 불필요하게 바뀌었다고 보지 않게 합니다.
   const closeMenu = useCallback(() => setMenuOpen(false), []);
   const restore = useCallback(() => {
     const restoreFocus = !navigating.current;
@@ -36,6 +39,7 @@ export function Shell({ session, children }: { session: AdminSession; children: 
       <a
         className="skip-link"
         href="#main"
+        // 해시 라우터라 기본 동작(#main으로 이동)을 막고 본문에 직접 초점을 줍니다.
         onClick={(event) => {
           event.preventDefault();
           focusMain();
@@ -73,6 +77,7 @@ export function Shell({ session, children }: { session: AdminSession; children: 
           <span className="visually-hidden">전체 메뉴 열기</span>
         </button>
         <nav className="topbar__quick" aria-label="바로가기">
+          {/* aria-current="page": 지금 보고 있는 화면의 링크임을 알립니다. */}
           <Link to="/reports" aria-current={path.startsWith('/reports') ? 'page' : undefined}>
             Reports
             <span className="visually-hidden"> 신고 처리, 대기 {open}건</span>
@@ -111,6 +116,7 @@ export function Shell({ session, children }: { session: AdminSession; children: 
           <DemoReset />
         </aside>
       ) : null}
+      {/* tabIndex={-1}: Tab 순서에는 넣지 않고 코드(본문 바로가기)로만 초점을 받게 합니다. */}
       <main id="main" tabIndex={-1} className="main">
         {children}
       </main>
@@ -139,6 +145,7 @@ export function Shell({ session, children }: { session: AdminSession; children: 
               <li
                 key={item.to}
                 className="menu__item"
+                // 메뉴 항목이 차례로 나타나도록 조금씩 늦춥니다.
                 style={{ transitionDelay: `${index * 60}ms` }}
               >
                 <Link

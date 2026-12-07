@@ -1,7 +1,9 @@
+// MY 탭. 프로필, 설정 줄, 도착 알림, 데이터 내보내기, 로그아웃·계정 삭제가 있습니다.
+
 import { useMutation } from '@tanstack/react-query';
 import Constants from 'expo-constants';
 import { useRouter } from 'expo-router';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Alert, ScrollView, Switch } from 'react-native';
 import { toast } from 'sonner-native';
 import { View, XStack, YStack } from 'tamagui';
@@ -28,6 +30,7 @@ import {
 const openExternal = (url: string) =>
   openLink(url).then((opened) => opened || toast.error('링크를 열지 못했습니다.'));
 
+/** 값만 보여 주는 줄(누를 수 없음). */
 const Row = ({ label, value }: { label: string; value: string }) => (
   <YStack paddingVertical={14} gap={2} accessible accessibilityLabel={`${label}, ${value}`}>
     <AppText size="caption" tone="muted">
@@ -37,6 +40,7 @@ const Row = ({ label, value }: { label: string; value: string }) => (
   </YStack>
 );
 
+/** 누르면 다른 화면이나 브라우저로 가는 줄. */
 const LinkRow = ({
   label,
   value,
@@ -48,7 +52,7 @@ const LinkRow = ({
   value?: string;
   onPress: () => void;
   testID: string;
-  /** 앱 밖(브라우저)으로 나가는 줄은 링크로 알립니다. */
+  // 앱 밖(브라우저)으로 나가는 줄은 링크로 알립니다.
   external?: boolean;
 }) => (
   <Touchable
@@ -79,12 +83,16 @@ export const AccountPage = () => {
   const username = useSessionStore((state) => state.session?.username ?? '');
   const profile = useProfile();
   const nickname = profile.data?.nickname ?? username;
-  // 둘러보기 계정은 비밀번호가 없습니다.
+  // 둘러보기 계정은 비밀번호가 없어 비밀번호·복구 코드 줄을 숨깁니다.
   const isGuest = backend.mode === 'demo' && username === 'guest';
   const { ops } = useSyncState();
   const checklist = useChecklist();
   const checkins = useCheckins();
-  const checkedIds = new Set((checkins.data ?? []).map((item) => item.catalogId));
+  // 렌더마다 새 Set을 만들면 이것을 받는 스위치가 늘 바뀐 값으로 보므로 목록이 바뀔 때만 만듭니다.
+  const checkedIds = useMemo(
+    () => new Set((checkins.data ?? []).map((item) => item.catalogId)),
+    [checkins.data],
+  );
   const exportData = useExportData();
   const [demoOffline, setDemoOfflineState] = useState(isDemoOffline);
   const signOut = useMutation({
@@ -103,6 +111,7 @@ export const AccountPage = () => {
     ]);
   };
 
+  // 올리지 못한 변경이 있으면 기기에 남는다는 것을 알려 준 뒤 로그아웃합니다.
   const confirmSignOut = () => {
     if (ops.length === 0) {
       signOut.mutate();
@@ -130,6 +139,7 @@ export const AccountPage = () => {
     });
   };
 
+  // 데모 모드에서 연결이 끊긴 것처럼 흉내 내 오프라인 대기열을 시험해 볼 수 있습니다. 다시 켜면 바로 올립니다.
   const toggleDemoOffline = (next: boolean) => {
     setDemoOffline(next);
     setDemoOfflineState(next);
@@ -260,6 +270,7 @@ export const AccountPage = () => {
                 testID="export-csv"
                 variant="outline"
                 label="기록 CSV"
+                // CSV를 보내는 중이면 CSV 버튼에 돌림표, JSON 버튼은 잠깐 막습니다.
                 loading={exportData.isPending && exportData.variables === 'csv'}
                 disabled={exportData.isPending && exportData.variables !== 'csv'}
                 onPress={() => runExport('csv')}

@@ -1,8 +1,12 @@
+// 여행 기록 폼의 검사와, 폼 값 ↔ 저장 값 변환입니다.
+// 숫자 칸도 입력 중에는 글자로 다루고(빈칸, '1,000' 허용) 저장할 때 숫자로 바꿉니다.
+
 import { z } from 'zod';
 import type { PlaceKind, RecordInput, TripRecord } from '@/shared/api';
 import { LIMITS } from '@/shared/config';
 import { parseOptionalNumber } from '@/shared/lib';
 
+/** 비어 있으면 통과, 아니면 숫자이고 범위 안이어야 합니다. */
 const optionalNumber = (label: string, min: number, max: number) =>
   z.string().refine(
     (value) => {
@@ -52,6 +56,7 @@ export const RECORD_TEXT_LIMITS = {
   souvenir: LIMITS.longText,
 } as const;
 
+/** z.infer는 스키마에서 타입을 뽑아내 타입과 검사를 따로 적지 않게 합니다. */
 export type RecordFormValues = z.infer<typeof recordFormSchema>;
 
 const EMPTY: Omit<RecordFormValues, 'visitedAt'> = {
@@ -72,6 +77,7 @@ const EMPTY: Omit<RecordFormValues, 'visitedAt'> = {
   souvenir: '',
 };
 
+/** 저장된 기록을 폼 값으로 바꿉니다. 새 기록이면 빈 값과 지금 시각으로 시작합니다. */
 export const toFormValues = (record?: TripRecord): RecordFormValues => {
   if (!record) return { ...EMPTY, visitedAt: new Date().toISOString() };
   return {

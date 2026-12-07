@@ -14,6 +14,7 @@ import { Button, ButtonLink, ErrorState, Field, useAnnounce } from '@admin/share
 import { destinationFormSchema, type DestinationFormValues } from '../model/schema';
 import { useSaveDestination } from '../model/use-save-destination';
 
+/** 새 여행지 폼의 처음 값 */
 const EMPTY: DestinationFormValues = {
   id: '',
   realm: 'real',
@@ -29,7 +30,7 @@ const EMPTY: DestinationFormValues = {
   overview: '',
 };
 
-/** 여행지 추가·수정 폼. 오류가 나면 첫 오류 칸으로 초점을 옮깁니다. */
+/** 여행지 추가·수정 폼. 제출할 때 오류가 있으면 React Hook Form이 첫 오류 칸으로 초점을 옮깁니다. */
 export function DestinationForm({ initial }: { initial?: Destination }) {
   const mode = initial ? 'update' : 'create';
   const save = useSaveDestination(mode);
@@ -45,12 +46,14 @@ export function DestinationForm({ initial }: { initial?: Destination }) {
     resolver: zodResolver(destinationFormSchema),
     defaultValues: initial ?? EMPTY,
   });
+  // 세계 값을 지켜보다가 바뀌면 분류 선택지를 그 세계에 맞게 다시 그립니다.
   const realm = useWatch({ control, name: 'realm' });
 
   const submit = handleSubmit(async (values) => {
     try {
       const saved = await save.mutateAsync(values);
       announce(`${saved.name}을(를) 저장했습니다.`);
+      // 저장하면 그 여행지 상세로 갑니다. id에 특수문자가 있어도 주소가 깨지지 않게 인코딩합니다.
       navigate(`/destinations/${encodeURIComponent(saved.id)}`);
     } catch (error) {
       if (error instanceof AdminError && error.code === 'conflict') {
@@ -75,6 +78,7 @@ export function DestinationForm({ initial }: { initial?: Destination }) {
             label="ID"
             required
             error={errors.id?.message}
+            // ID는 앱의 스탬프·코스가 가리키므로 만든 뒤에는 읽기 전용입니다.
             hint={
               initial
                 ? '앱의 스탬프·코스가 이 ID를 가리켜 바꿀 수 없습니다.'
@@ -97,6 +101,7 @@ export function DestinationForm({ initial }: { initial?: Destination }) {
           </Field>
           <Field label="원어 이름" error={errors.originalName?.message}>
             {(props) => (
+              // lang="en": 스크린 리더가 영어 발음으로 읽습니다.
               <input className="input" lang="en" {...props} {...register('originalName')} />
             )}
           </Field>
@@ -123,6 +128,7 @@ export function DestinationForm({ initial }: { initial?: Destination }) {
               <select
                 className="input"
                 {...props}
+                // 세계를 바꾸면 분류를 그 세계의 첫 분류로 맞춰, 짝이 맞지 않는 값이 남지 않게 합니다.
                 {...register('realm', {
                   onChange: (event: { target: { value: string } }) => {
                     const next = realmSchema.safeParse(event.target.value);
@@ -179,6 +185,7 @@ export function DestinationForm({ initial }: { initial?: Destination }) {
                 step="any"
                 inputMode="decimal"
                 {...props}
+                // valueAsNumber: 입력 글자를 숫자로 바꿔 폼 값에 넣습니다(빈칸은 NaN).
                 {...register('latitude', { valueAsNumber: true })}
               />
             )}

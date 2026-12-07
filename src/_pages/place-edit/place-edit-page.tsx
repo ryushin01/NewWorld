@@ -2,11 +2,13 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { View } from 'tamagui';
 import { usePlace } from '@/entities/place';
 import { PlaceForm } from '@/features/place-editor';
-import { toErrorMessage } from '@/shared/lib';
-import { Header, LoadingView, MessageView } from '@/shared/ui';
 
+import { Header, LoadingView, QueryErrorView } from '@/shared/ui';
+
+/** 장소 고치기 화면. 저장된 장소를 폼의 처음 값으로 넘깁니다. */
 export const PlaceEditPage = () => {
   const router = useRouter();
+  // 주소의 [id] 자리 값을 꺼냅니다(expo-router).
   const { id } = useLocalSearchParams<{ id: string }>();
   const place = usePlace(id);
   return (
@@ -30,11 +32,7 @@ export const PlaceEditPage = () => {
           onSaved={() => (router.canGoBack() ? router.back() : router.replace(`/place/${id}`))}
         />
       ) : place.isError ? (
-        <MessageView
-          message={toErrorMessage(place.error)}
-          actionLabel="다시 시도"
-          onAction={() => place.refetch()}
-        />
+        <QueryErrorView error={place.error} onRetry={() => place.refetch()} />
       ) : (
         <LoadingView />
       )}

@@ -18,7 +18,6 @@ import type { AdminUserRow, Badge, Course, Destination, Report, Stamp } from '..
  * 운영 어드민 목데이터의 유일한 원천입니다. 실제 DB(supabase/migrations)의 표와 같은 모양으로 만들고,
  * 데모 백엔드(브라우저 저장소)와 Supabase 시드(`pnpm run db:seed:export` → supabase/seed/admin-demo.sql)가
  * 모두 이 함수의 결과를 씁니다. 여행지·코스·뱃지는 앱 카탈로그(src/entities/destination/model)에서 옵니다.
- *
  * | 키            | DB                                                 |
  * | ------------- | -------------------------------------------------- |
  * | authUsers     | auth.users (아이디 주소만, 비밀번호 없음)          |
@@ -114,22 +113,29 @@ const POPULAR = [
   'olympus',
 ];
 
-/** 여행지에서 km만큼 떨어진 인증 위치(앱의 인증 반경 3km 안). */
+/**
+ * 여행지에서 km만큼 angle(라디안) 방향으로 떨어진 인증 위치(앱의 인증 반경 3km 안).
+ * 위도 1도는 약 111.32km이고, 경도 1도는 위도가 높을수록 짧아져 cos(위도)를 곱합니다.
+ */
 const offsetBy = (latitude: number, longitude: number, km: number, angle: number) => {
   const dLat = (km / 111.32) * Math.cos(angle);
+  // 극지방에서 0으로 나누지 않도록 아주 작은 값을 바닥으로 둡니다.
   const cos = Math.max(Math.cos((latitude * Math.PI) / 180), 0.01);
   const dLng = (km / (111.32 * cos)) * Math.sin(angle);
   const round = (value: number) => Math.round(value * 1e6) / 1e6;
   return {
     latitude: round(Math.min(90, Math.max(-90, latitude + dLat))),
+    // 경도는 -180~180을 넘으면 반대편으로 돌려 넣습니다.
     longitude: round(((longitude + dLng + 540) % 360) - 180),
   };
 };
 
+/** now를 받아 날짜를 "지금으로부터 며칠 전"으로 만듭니다. 테스트는 고정한 now를 넣습니다. */
 export function createSeed(now = new Date()): DemoData {
   const at = now.toISOString();
   const nowMs = now.getTime();
   const iso = (ms: number) => new Date(ms).toISOString();
+  // 씨앗이 고정이라 언제 만들어도 같은 회원·스탬프·신고가 나옵니다.
   const random = seededRandom(20261127);
   const pick = <T>(items: readonly T[]): T => {
     const item = items[Math.floor(random() * items.length)];
@@ -196,6 +202,7 @@ export function createSeed(now = new Date()): DemoData {
     avatarPath: avatarFor(MASTER_USER_ID, masterAvatarUrl),
     createdAt: MASTER_JOINED_AT,
   });
+  // 네 명 중 한 명은 사진 없이 둡니다.
   NICKNAMES.forEach((nickname, index) => {
     const id = demoUserId(index + 1);
     users.push({
@@ -235,6 +242,7 @@ export function createSeed(now = new Date()): DemoData {
   const byId = new Map(destinations.map((item) => [item.id, item]));
   const ids = destinations.map((item) => item.id);
   const stamps: Stamp[] = [];
+  // 마스터는 앱과 같은 방문 목록(demo-master.ts)으로 55곳 스탬프를 모두 갖습니다.
   MASTER_VISITS.forEach((visit, index) => {
     stamps.push({
       id: seedUuid(STAMP_KIND, 0x1000 + index),
@@ -248,6 +256,7 @@ export function createSeed(now = new Date()): DemoData {
       createdAt: visit.visitedAt,
     });
   });
+  // 나머지 회원은 0~8곳을 가입한 뒤 아무 날에 인증했습니다. 45%는 인기 여행지에서 고릅니다.
   for (const user of users) {
     if (user.id === DEMO_ADMIN_ID || user.id === MASTER_USER_ID) continue;
     const joined = new Date(user.createdAt).getTime();
@@ -255,6 +264,7 @@ export function createSeed(now = new Date()): DemoData {
     const seen = new Set<string>();
     for (let i = 0; i < count; i += 1) {
       const destinationId = random() < 0.45 ? pick(POPULAR) : pick(ids);
+      // 같은 여행지는 한 번만 인증합니다(DB의 회원·여행지 고유 제약과 같음).
       if (seen.has(destinationId)) continue;
       seen.add(destinationId);
       const destination = byId.get(destinationId);
@@ -277,6 +287,7 @@ export function createSeed(now = new Date()): DemoData {
   }
   stamps.sort((a, b) => b.checkedAt.localeCompare(a.checkedAt));
 
+  // 신고 한 건을 만드는 도우미. 처리한 신고는 3시간 뒤 데모 관리자가 기각한 것으로 둡니다.
   const report = (
     index: number,
     reporter: number,
@@ -301,6 +312,7 @@ export function createSeed(now = new Date()): DemoData {
       handledBy: open ? null : DEMO_ADMIN_ID,
     };
   };
+  // 25번은 광고 닉네임, 26번은 거슬리는 사진이라 같은 대상에 신고가 쌓여 있습니다.
   const reports: Report[] = [
     report(1, 3, 25, 'nickname', '닉네임에 광고 연락처를 넣었습니다.', 5),
     report(2, 11, 25, 'nickname', '홍보용 계정 같아요.', 9),
@@ -325,5 +337,5 @@ export function createSeed(now = new Date()): DemoData {
   };
 }
 
-/** 신고 처리 함수(admin_handle_report)와 같은 규칙으로 초기화한 닉네임입니다. */
+/** 신고 처리 함수(admin_handle_report)와 같은 규칙으로 초기화한 닉네임입니다(회원 id 끝 4자리). */
 export const resetNickname = (id: string) => `여행자${id.replaceAll('-', '').slice(-4)}`;

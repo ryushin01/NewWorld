@@ -1,3 +1,5 @@
+// 내 여행지 목록. 검색·분류·태그로 거릅니다.
+
 import { FlashList } from '@shopify/flash-list';
 import { useRouter } from 'expo-router';
 import { useMemo, useState } from 'react';
@@ -5,8 +7,17 @@ import { ScrollView } from 'react-native';
 import { View, XStack } from 'tamagui';
 import { isListedPlace, PlaceRow, usePlaces } from '@/entities/place';
 import type { PlaceKind } from '@/shared/api';
-import { toErrorMessage } from '@/shared/lib';
-import { BottomCta, Chip, Divider, Field, Header, LoadingView, MessageView } from '@/shared/ui';
+
+import {
+  BottomCta,
+  Chip,
+  Divider,
+  Field,
+  Header,
+  LoadingView,
+  MessageView,
+  QueryErrorView,
+} from '@/shared/ui';
 
 type Filter = PlaceKind | 'all' | 'wish';
 const FILTERS: { value: Filter; label: string }[] = [
@@ -15,6 +26,8 @@ const FILTERS: { value: Filter; label: string }[] = [
   { value: 'real', label: '실존 유적' },
   { value: 'fantasy', label: '환상 세계' },
 ];
+
+const RowDivider = () => <Divider inset={58} />;
 
 export const PlacesPage = () => {
   const router = useRouter();
@@ -71,6 +84,7 @@ export const PlacesPage = () => {
         <ScrollView
           horizontal
           showsHorizontalScrollIndicator={false}
+          // 가로 스크롤 줄이 남은 세로 공간을 차지하지 않게 합니다.
           style={{ flexGrow: 0 }}
           contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 12 }}
         >
@@ -91,18 +105,14 @@ export const PlacesPage = () => {
       {places.isPending ? (
         <LoadingView />
       ) : places.isError && !places.data ? (
-        <MessageView
-          message={toErrorMessage(places.error)}
-          actionLabel="다시 시도"
-          onAction={() => places.refetch()}
-        />
+        <QueryErrorView error={places.error} onRetry={() => places.refetch()} />
       ) : (
         <FlashList
           data={data}
           keyExtractor={(place) => place.id}
           onRefresh={() => places.refetch()}
           refreshing={places.isRefetching}
-          ItemSeparatorComponent={() => <Divider inset={58} />}
+          ItemSeparatorComponent={RowDivider}
           ListEmptyComponent={
             <MessageView
               message={

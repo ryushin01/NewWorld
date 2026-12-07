@@ -1,8 +1,8 @@
 import dayjs from 'dayjs';
-import { useCallback, useRef, useState } from 'react';
-import { Modal, type View as NativeView } from 'react-native';
+import { useRef, useState } from 'react';
+import { Modal } from 'react-native';
 import { toast } from 'sonner-native';
-import { View, XStack, YStack } from 'tamagui';
+import { View, XStack, YStack, type TamaguiElement } from 'tamagui';
 import { useCaptureShare } from '@/shared/lib';
 import { Button } from '@/shared/ui';
 import type { BadgeStatus } from '../model/badges';
@@ -11,9 +11,9 @@ import { BadgeCard, type BadgeOwner } from './badge-card';
 type BadgeShareContentProps = {
   statuses: BadgeStatus[];
   owner?: BadgeOwner;
-  /** 프로필을 아직 불러오는 중이면 카드가 완성될 때까지 공유를 막습니다. */
+  // 프로필을 아직 불러오는 중이면 카드가 완성될 때까지 공유를 막습니다.
   ownerLoading?: boolean;
-  /** 닫기 버튼의 글자. 축하 창 안에서는 '뒤로'로 씁니다. */
+  // 닫기 버튼의 글자. 축하 창 안에서는 '뒤로'로 씁니다.
   closeLabel?: string;
   onClose: () => void;
 };
@@ -26,13 +26,14 @@ export const BadgeShareContent = ({
   closeLabel = '닫기',
   onClose,
 }: BadgeShareContentProps) => {
-  const card = useRef<NativeView>(null);
+  const card = useRef<TamaguiElement>(null);
   const { share, sharing } = useCaptureShare();
   // 프로필 사진이 뜨기 전에 찍으면 사진이 빠지므로 준비될 때까지 공유를 막습니다.
   // 사진 주소가 바뀌면 새 사진을 기다리도록, 준비된 주소를 기억해 지금 주소와 비교합니다.
   const avatarUrl = owner?.avatarUrl ?? null;
   const [readyUrl, setReadyUrl] = useState<string | null>(null);
-  const markReady = useCallback(() => setReadyUrl(avatarUrl), [avatarUrl]);
+  // ProfileAvatar가 useEffectEvent로 최신 함수를 부르므로 useCallback으로 감싸지 않아도 됩니다.
+  const markReady = () => setReadyUrl(avatarUrl);
   const avatarReady = !ownerLoading && (!avatarUrl || readyUrl === avatarUrl);
   const onShare = async () => {
     if (!(await share(card, { dialogTitle: '기념 뱃지 공유' }))) {
@@ -79,7 +80,7 @@ type BadgeShareProps = {
   onClose: () => void;
 };
 
-/** 뱃지 카드를 미리 보여 주는 모달. */
+/** 뱃지 카드를 미리 보여 주는 모달(여권 화면에서 씀). */
 export const BadgeShare = ({
   statuses,
   owner,

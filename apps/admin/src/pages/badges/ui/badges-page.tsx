@@ -10,6 +10,7 @@ import { HiddenToggle } from '@admin/features/toggle-hidden';
 export function BadgesPage() {
   useDocumentTitle('기념 뱃지');
   const badges = useBadges();
+  // 고치는 중인 뱃지. null이면 대화상자가 닫혀 있습니다.
   const [editing, setEditing] = useState<Badge | null>(null);
   return (
     <>

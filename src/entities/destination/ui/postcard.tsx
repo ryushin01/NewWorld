@@ -1,20 +1,18 @@
 import { Image } from 'expo-image';
-import { forwardRef } from 'react';
-import type { View as NativeView } from 'react-native';
-import { View, XStack, YStack } from 'tamagui';
+import type { Ref } from 'react';
+import { View, XStack, YStack, type TamaguiElement } from 'tamagui';
 import { AppText } from '@/shared/ui';
 import type { Destination } from '../model/types';
 
-type PostcardProps = { destination: Destination; dateLabel: string };
+/** ref는 React 19부터 일반 prop입니다. TamaguiElement는 Tamagui View의 실제 요소 타입입니다. */
+type PostcardProps = { destination: Destination; dateLabel: string; ref?: Ref<TamaguiElement> };
 
-/** 공유용 엽서. 화면 밖에 그려 두고 이미지로 찍어 공유합니다. */
-export const Postcard = forwardRef<NativeView, PostcardProps>(function Postcard(
-  { destination, dateLabel },
-  ref,
-) {
+/** 공유용 엽서. 화면 밖에 그려 두고(destination-detail-page의 숨은 모달) 이미지로 찍어 공유합니다. */
+export const Postcard = ({ destination, dateLabel, ref }: PostcardProps) => {
   return (
     <View
-      ref={ref as never}
+      ref={ref}
+      // Android는 스타일만 있는 View를 그리기 단계에서 없애 버려 찍을 수 없습니다. 없애지 말라고 알려 줍니다.
       collapsable={false}
       width={360}
       backgroundColor="surface"
@@ -47,4 +45,4 @@ export const Postcard = forwardRef<NativeView, PostcardProps>(function Postcard(
       </YStack>
     </View>
   );
-});
+};

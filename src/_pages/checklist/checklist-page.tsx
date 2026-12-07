@@ -1,3 +1,5 @@
+// 여행 체크리스트 화면. 목록을 여러 개 두고(여행마다), 분류별로 항목을 묶어 보여 줍니다.
+
 import * as Crypto from 'expo-crypto';
 import * as Haptics from 'expo-haptics';
 import { useLocalSearchParams } from 'expo-router';
@@ -13,6 +15,7 @@ import {
   copyList,
   DEFAULT_LIST_NAME,
   groupChecklist,
+  LIST_NAME_LIMIT,
   listNames,
   nextPosition,
   useChecklist,
@@ -20,6 +23,7 @@ import {
   useUpsertChecklist,
 } from '@/entities/checklist';
 import type { ChecklistItem } from '@/shared/api';
+import { LIMITS } from '@/shared/config';
 import { toErrorMessage } from '@/shared/lib';
 import {
   AppText,
@@ -30,7 +34,7 @@ import {
   Header,
   HeaderTextButton,
   LoadingView,
-  MessageView,
+  QueryErrorView,
 } from '@/shared/ui';
 
 const newId = () => Crypto.randomUUID();
@@ -42,12 +46,15 @@ export const ChecklistPage = () => {
   const [title, setTitle] = useState('');
   const [category, setCategory] = useState<string>(CHECKLIST_CATEGORIES[0]);
 
+  // 여정 화면에서 ?list=이름으로 열면 그 목록을 먼저 보여 줍니다.
   const params = useLocalSearchParams<{ list?: string }>();
   const [selected, setSelected] = useState<string | null>(params.list ?? null);
+  // null이면 새 목록 입력 칸을 닫은 상태, 글자면 여는 중입니다.
   const [newListName, setNewListName] = useState<string | null>(null);
 
   const allItems = checklist.data ?? [];
   const lists = listNames(allItems);
+  // 고른 목록이 없어졌으면 첫 목록으로, 목록이 하나도 없으면 기본 이름으로 둡니다.
   const listName =
     selected && lists.includes(selected) ? selected : (lists[0] ?? DEFAULT_LIST_NAME);
   const items = allItems.filter((item) => item.listName === listName);
@@ -159,11 +166,7 @@ export const ChecklistPage = () => {
       {checklist.isPending ? (
         <LoadingView />
       ) : checklist.isError && !checklist.data ? (
-        <MessageView
-          message={toErrorMessage(checklist.error)}
-          actionLabel="다시 시도"
-          onAction={() => checklist.refetch()}
-        />
+        <QueryErrorView error={checklist.error} onRetry={() => checklist.refetch()} />
       ) : (
         <ScrollView
           keyboardShouldPersistTaps="handled"
@@ -220,7 +223,8 @@ export const ChecklistPage = () => {
                       onSubmitEditing={createList}
                       submitBehavior="submit"
                       returnKeyType="done"
-                      maxLength={50}
+                      // 여정 화면이 여정 이름으로 목록을 만들 때와 같은 길이 상한입니다.
+                      maxLength={LIST_NAME_LIMIT}
                       autoFocusNative
                     />
                     <XStack gap={8}>
@@ -262,7 +266,7 @@ export const ChecklistPage = () => {
               onSubmitEditing={add}
               submitBehavior="submit"
               returnKeyType="done"
-              maxLength={100}
+              maxLength={LIMITS.title}
             />
             <ScrollView horizontal showsHorizontalScrollIndicator={false}>
               <XStack gap={8} accessibilityRole="radiogroup" accessibilityLabel="항목 분류">

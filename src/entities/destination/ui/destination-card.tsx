@@ -1,3 +1,5 @@
+// 여행지 목록의 카드 하나(사진, 이름, 분류·지역·시대, 한 줄 소개, 가고 싶어요 하트)입니다.
+
 import { Image } from 'expo-image';
 import { View, XStack, YStack } from 'tamagui';
 import { AppIcon, AppText, Touchable, Check, Heart } from '@/shared/ui';
@@ -10,11 +12,11 @@ type DestinationCardProps = {
   visited: boolean;
   onPress: () => void;
   onToggleWish: () => void;
-  /** 가까운 순으로 볼 때 표시하는 거리 */
+  // 가까운 순으로 볼 때 표시하는 거리
   distance?: string;
 };
 
-/** 카드와 하트 버튼은 중첩하지 않고 형제 요소로 둡니다. 스크린리더가 각각 초점을 잡습니다. */
+/** 카드와 하트 버튼은 겹치지 않고 형제 요소로 둡니다. 버튼 안에 버튼을 넣으면 화면 낭독기가 각각 초점을 잡지 못합니다. */
 export const DestinationCard = ({
   destination,
   wishlisted,
@@ -27,6 +29,7 @@ export const DestinationCard = ({
     <Touchable
       testID={`destination-${destination.id}`}
       onPress={onPress}
+      // 화면 낭독기가 카드의 정보를 한 문장으로 읽게 이어 붙입니다.
       accessibilityLabel={`${destination.name}, ${LORE_LABELS[destination.lore]}, ${distance ? `${distance}, ` : ''}${destination.location}, ${destination.tagline}${visited ? ', 다녀옴' : ''}`}
     >
       <YStack gap={10}>
@@ -43,16 +46,18 @@ export const DestinationCard = ({
         </View>
         <YStack gap={2}>
           <XStack alignItems="center" gap={6}>
+            {/* flexShrink로 긴 이름이 줄어들며 말줄임표가 되어, 옆의 "다녀옴" 표시가 밀려나지 않습니다. */}
             <AppText size="title" numberOfLines={1} flexShrink={1}>
               {destination.name}
             </AppText>
+            {/* Fragment(<>…</>)로 아이콘과 글자를 함께 그리거나 함께 뺍니다. 색이 없어도 "다녀옴" 글자로 구분됩니다. */}
             {visited ? (
-              <AppIcon icon={Check} size={18} color="brandText" strokeWidth={2.5} />
-            ) : null}
-            {visited ? (
-              <AppText size="caption" tone="brand">
-                다녀옴
-              </AppText>
+              <>
+                <AppIcon icon={Check} size={18} color="brandText" strokeWidth={2.5} />
+                <AppText size="caption" tone="brand">
+                  다녀옴
+                </AppText>
+              </>
             ) : null}
           </XStack>
           <AppText size="caption" tone="muted" numberOfLines={1}>
@@ -63,12 +68,14 @@ export const DestinationCard = ({
         </YStack>
       </YStack>
     </Touchable>
+    {/* 하트 버튼은 사진 오른쪽 위에 겹쳐 띄웁니다. */}
     <View position="absolute" top={8} right={28}>
       <Touchable
         testID={`wish-${destination.id}`}
         onPress={onToggleWish}
         accessibilityRole="button"
         accessibilityLabel={`${destination.name} 가고 싶어요`}
+        // 하트를 켰는지 끈 상태를 함께 알려 줍니다.
         accessibilityState={{ selected: wishlisted }}
         width={44}
         height={44}

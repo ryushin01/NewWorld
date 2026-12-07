@@ -9,7 +9,7 @@ import { Button, ButtonLink, ErrorState, Field, useAnnounce } from '@admin/share
 import { courseFormSchema, type CourseFormValues } from '../model/schema';
 import { StopsEditor } from './stops-editor';
 
-/** 전설의 현장 코스 추가·수정. 코스를 만들면 앱이 '○○ 완주' 뱃지를 함께 계산합니다. */
+/** 전설의 현장 코스 추가·수정. initial이 있으면 수정입니다. 코스를 만들면 앱이 '○○ 완주' 뱃지를 함께 계산합니다. */
 export function CourseForm({ initial }: { initial?: Course }) {
   const backend = useBackend();
   const client = useQueryClient();
@@ -35,6 +35,7 @@ export function CourseForm({ initial }: { initial?: Course }) {
       const saved = await save.mutateAsync(values);
       announce(`${saved.title} 코스를 저장했습니다.`);
       navigate('/courses');
+      // 같은 ID가 이미 있으면 ID 칸에 오류를 붙이고 그 칸으로 초점을 옮깁니다. 다른 오류는 아래 ErrorState가 보여 줍니다.
     } catch (error) {
       if (error instanceof AdminError && error.code === 'conflict') {
         setError('id', { message: error.message }, { shouldFocus: true });
@@ -50,6 +51,7 @@ export function CourseForm({ initial }: { initial?: Course }) {
       aria-label={initial ? '코스 수정' : '코스 추가'}
     >
       <fieldset className="form__section">
+        {/* 영문 머리글은 장식이라 읽지 않습니다. */}
         <legend className="form__legend">
           <span aria-hidden="true">COURSE</span> 코스
         </legend>
@@ -91,6 +93,7 @@ export function CourseForm({ initial }: { initial?: Course }) {
           hint={`2~${LIMITS.courseStops}곳, 순서대로 들릅니다.`}
         >
           {(props) => (
+            // StopsEditor는 일반 입력칸이 아니라 배열을 다루므로 Controller로 폼 값과 잇습니다.
             <Controller
               control={control}
               name="stops"

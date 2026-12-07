@@ -1,6 +1,8 @@
+// 여행 기록 쓰기·고치기 폼입니다. 실존 유적은 날씨·교통·비용, 환상 세계는 들어간 길·만난 존재 같은 다른 칸을 보여 줍니다.
+
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as Haptics from 'expo-haptics';
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import { Controller, useForm, type Control, type FieldPath } from 'react-hook-form';
 import { KeyboardAwareScrollView } from 'react-native-keyboard-controller';
 import { toast } from 'sonner-native';
@@ -37,6 +39,7 @@ import { DateField } from './date-field';
 import { PhotoPicker } from './photo-picker';
 import { RatingField } from './rating-field';
 
+/** 글자 칸의 이름만 남긴 타입. FieldPath는 폼의 모든 칸 이름이고, Exclude로 글자가 아닌 칸을 뺍니다. */
 type TextName = Exclude<
   FieldPath<RecordFormValues>,
   'members' | 'rating' | 'visitedAt' | 'currency' | `members.${number}`
@@ -51,6 +54,7 @@ type TextFieldProps = {
   numeric?: boolean;
 };
 
+/** 글자 칸 하나. 이름(name)만 넘기면 검사·오류·글자 수 상한이 폼과 이어집니다. */
 const TextField = ({ control, name, label, placeholder, multiline, numeric }: TextFieldProps) => (
   <Controller
     control={control}
@@ -63,7 +67,7 @@ const TextField = ({ control, name, label, placeholder, multiline, numeric }: Te
         multiline={multiline}
         keyboardType={numeric ? 'decimal-pad' : 'default'}
         maxLength={RECORD_TEXT_LIMITS[name]}
-        value={field.value as string}
+        value={field.value}
         onChangeText={field.onChange}
         onBlur={field.onBlur}
         error={fieldState.error?.message}
@@ -72,7 +76,8 @@ const TextField = ({ control, name, label, placeholder, multiline, numeric }: Te
   />
 );
 
-const Section = ({ title, children }: { title: string; children: React.ReactNode }) => (
+/** 제목이 있는 칸 묶음입니다. */
+const Section = ({ title, children }: { title: string; children: ReactNode }) => (
   <YStack gap={16}>
     <AppText size="title" accessibilityRole="header">
       {title}
@@ -82,12 +87,12 @@ const Section = ({ title, children }: { title: string; children: React.ReactNode
 );
 
 type RecordFormProps = {
-  /** 이미 저장된 장소. 없으면 저장하는 순간 resolvePlaceId로 만듭니다. */
+  // 이미 저장된 장소. 없으면 저장하는 순간 resolvePlaceId로 만듭니다.
   placeId?: string;
   resolvePlaceId?: () => Promise<string>;
   kind: PlaceKind;
   record?: TripRecord;
-  /** 날씨를 불러올 장소 좌표 */
+  // 날씨를 불러올 장소 좌표
   coordinate?: { latitude: number; longitude: number };
   onSaved: (record: TripRecord) => void;
 };
@@ -101,8 +106,10 @@ export const RecordForm = ({
   onSaved,
 }: RecordFormProps) => {
   const save = useSaveRecord(record?.id);
+  // 동행 추천을 만들려고 지난 기록을 읽습니다.
   const history = useRecords();
   const [loadingConditions, setLoadingConditions] = useState(false);
+  // 사진은 폼 값이 아니라 따로 상태로 둡니다(파일이라 Zod 검사와 상관없음).
   const [kept, setKept] = useState<Photo[]>(record?.photos ?? []);
   const [added, setAdded] = useState<LocalPhoto[]>([]);
   const {
@@ -122,18 +129,17 @@ export const RecordForm = ({
     () => collectMembers(history.data ?? [], kind),
     [history.data, kind],
   );
-  /** 사용자가 이미 적은 칸은 덮어쓰지 않습니다. */
-  const fillEmpty = (values: Partial<Record<TextName, string>>) => {
-    let filled = 0;
-    for (const [name, value] of Object.entries(values) as [TextName, string][]) {
+  // 사용자가 이미 적은 칸은 덮어쓰지 않습니다. [칸 이름, 값] 목록을 받아 타입 단언 없이 칸 이름을 확인합니다.
+  const fillEmpty = (entries: [TextName, string][]) => {
+    for (const [name, value] of entries) {
       if (value && !String(getValues(name) ?? '').trim()) {
+        // shouldDirty로 "바뀐 폼"으로 표시해 나가기 전 확인 창이 뜨게 합니다.
         setValue(name, value, { shouldDirty: true });
-        filled += 1;
       }
     }
-    return filled;
   };
 
+  // 그날 날씨를 Open-Meteo에서 불러와 빈 칸에만 채웁니다.
   const loadConditions = async () => {
     if (!coordinate || loadingConditions) return;
     const visitedAt = getValues('visitedAt');
@@ -142,10 +148,10 @@ export const RecordForm = ({
     try {
       const conditions = await fetchConditions(latitude, longitude, visitedAt);
       if (!conditions) throw new Error('no data');
-      fillEmpty({
-        weather: conditions.weather,
-        temperature: conditions.temperature?.toString() ?? '',
-      });
+      fillEmpty([
+        ['weather', conditions.weather],
+        ['temperature', conditions.temperature?.toString() ?? ''],
+      ]);
       toast.success('날씨를 채웠습니다. 실제와 다르면 고쳐 주세요.');
     } catch {
       toast.warning('날씨를 불러오지 못했습니다. 연결 후 다시 시도해 주세요.');
@@ -167,6 +173,7 @@ export const RecordForm = ({
     handleSubmit(async (values) => {
       if (!lock.take()) return;
       try {
+        // 장소가 아직 없으면(카탈로그 여행지의 첫 기록) 이때 만듭니다.
         const resolved = placeId ?? (await resolvePlaceId?.());
         if (!resolved) throw new Error('여행지를 찾을 수 없습니다.');
         save.mutate(
@@ -264,6 +271,7 @@ export const RecordForm = ({
                   />
                   <Touchable
                     onPress={() =>
+                      // 열었으면 true라 `||` 오른쪽(오류 토스트)은 실행되지 않습니다.
                       openLink('https://open-meteo.com/').then(
                         (opened) => opened || toast.error('링크를 열지 못했습니다.'),
                       )
@@ -272,6 +280,7 @@ export const RecordForm = ({
                     accessibilityLabel="날씨 정보 제공, Open-Meteo 웹사이트 열기"
                     justifyContent="center"
                   >
+                    {/* 위치 정보가 바깥으로 나간다는 것을 버튼 옆에 알립니다(개인정보 안내). */}
                     <AppText size="caption" tone="muted">
                       날씨 정보 Open-Meteo. 이 버튼을 누르면 장소 좌표가 Open-Meteo로 전송됩니다.
                     </AppText>

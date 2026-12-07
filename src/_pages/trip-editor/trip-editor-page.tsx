@@ -6,6 +6,7 @@ import { TripForm } from '@/features/trip-editor';
 import { toErrorMessage } from '@/shared/lib';
 import { Header, LoadingView, MessageView } from '@/shared/ui';
 
+/** 새 여정 화면. 코스에서 왔으면(?course=…) 코스 이름과 여행지로 채워 시작합니다. */
 export const TripNewPage = () => {
   const router = useRouter();
   const { course: courseId } = useLocalSearchParams<{ course?: string }>();
@@ -16,6 +17,7 @@ export const TripNewPage = () => {
       <TripForm
         initialTitle={course?.title}
         initialStops={course?.stops}
+        // replace는 지금 화면(폼)을 기록에서 지우고 바꿔, 뒤로 가기로 폼에 돌아오지 않게 합니다.
         onSaved={(trip) => router.replace(`/trip/${trip.id}`)}
       />
     </View>

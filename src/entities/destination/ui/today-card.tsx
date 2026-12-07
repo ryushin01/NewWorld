@@ -3,7 +3,7 @@ import { XStack, YStack } from 'tamagui';
 import { AppText, Touchable } from '@/shared/ui';
 import type { Destination } from '../model/types';
 
-/** 실존·환상 탭 위쪽에 하루 한 곳씩 보여 주는 여행지 */
+/** 실존·환상 탭 위쪽에 하루 한 곳씩 보여 주는 여행지 카드입니다. */
 export const TodayCard = ({
   destination,
   onPress,

@@ -6,6 +6,7 @@ import { AppText, Touchable } from '@/shared/ui';
 
 type DateFieldProps = { value: string; onChange: (iso: string) => void };
 
+/** 방문 날짜와 시간 칸. iOS는 화면 안의 작은 선택기, Android는 날짜 → 시간 창을 차례로 엽니다. */
 export const DateField = ({ value, onChange }: DateFieldProps) => {
   const date = new Date(value);
 
@@ -13,6 +14,7 @@ export const DateField = ({ value, onChange }: DateFieldProps) => {
     DateTimePickerAndroid.open({
       value: date,
       mode: 'date',
+      // 날짜를 고르면 이어서 시간 창을 엽니다. 이름 앞 밑줄은 쓰지 않는 매개변수 표시입니다.
       onValueChange: (_event, picked) => {
         DateTimePickerAndroid.open({
           value: picked,

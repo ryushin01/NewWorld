@@ -1,3 +1,7 @@
+// 실제 Supabase 백엔드. 테이블·정책은 supabase/migrations/20261127000000_admin.sql입니다.
+// 쓰기는 관리자(private.admins)만 RLS로 허용되고, 응답은 모두 Zod로 검사합니다.
+// DB 칸 이름은 snake_case라 …Row 스키마로 검사한 뒤 to… 함수로 화면용 camelCase로 바꿉니다.
+
 import { createClient, type PostgrestError } from '@supabase/supabase-js';
 import { z } from 'zod';
 import { env, toAuthEmail } from '../config/env';
@@ -15,10 +19,7 @@ import {
   type Destination,
 } from './types';
 
-/**
- * 실제 Supabase 백엔드. 테이블·정책은 supabase/migrations/20261127000000_admin.sql입니다.
- * 쓰기는 관리자(public.admins)만 RLS로 허용되고, 응답은 모두 zod로 검사합니다.
- */
+/** 앱과 로그인 정보가 섞이지 않게 저장소 키를 따로 씁니다. */
 const client = createClient(env.supabaseUrl, env.supabaseAnonKey, {
   auth: { storageKey: 'newworld-admin.auth', persistSession: true, autoRefreshToken: true },
 });
@@ -33,6 +34,7 @@ const destinationRow = z.object({
   name: z.string(),
   original_name: z.string(),
   tagline: z.string(),
+  // group은 SQL 예약어라 DB에서는 group_name입니다.
   group_name: z.string(),
   location: z.string(),
   era: z.string(),
@@ -69,6 +71,7 @@ const stampRow = z.object({
   checked_at: z.string(),
   latitude: z.number(),
   longitude: z.number(),
+  // numeric 칸은 문자열로 올 수 있어 z.coerce.number()로 숫자로 바꿉니다.
   distance_km: z.coerce.number(),
   method: z.enum(['gps', 'demo']),
   created_at: z.string(),
@@ -129,7 +132,10 @@ const toBadge = (row: z.infer<typeof badgeRow>): Badge => ({
   updatedBy: row.updated_by,
 });
 
-/** Postgres 오류 코드를 화면용 한국어 오류로 바꿉니다. */
+/**
+ * Postgres 오류 코드를 화면용 한국어 오류로 바꿉니다. 반환형 never는 늘 예외를 던진다는 뜻입니다.
+ * 23505 고유 제약 위반, 42501 권한 없음, 23514 CHECK 제약(길이 등) 위반입니다.
+ */
 function fail(error: PostgrestError | Error): never {
   const code = 'code' in error ? error.code : '';
   if (code === '23505') throw new AdminError('같은 ID가 이미 있습니다.', 'conflict');
@@ -138,6 +144,7 @@ function fail(error: PostgrestError | Error): never {
   throw new AdminError('서버 요청에 실패했습니다. 잠시 뒤 다시 시도해 주세요.');
 }
 
+/** 목록 응답을 받아 오류를 바꾸고, 행마다 스키마로 검사합니다. */
 async function rows<T>(
   query: PromiseLike<{ data: unknown; error: PostgrestError | null }>,
   schema: z.ZodType<T>,
@@ -149,6 +156,7 @@ async function rows<T>(
   return parsed.data;
 }
 
+/** 한 행 응답(.single())을 배열로 감싸 rows로 같은 검사를 거칩니다. */
 async function one<T>(
   query: PromiseLike<{ data: unknown; error: PostgrestError | null }>,
   schema: z.ZodType<T>,
@@ -161,6 +169,7 @@ async function one<T>(
   return row;
 }
 
+/** 로그인했어도 관리자가 아니면(is_admin이 false) 바로 로그아웃시킵니다. */
 async function currentSession(): Promise<AdminSession | null> {
   const { data } = await client.auth.getSession();
   if (!data.session) return null;
@@ -183,6 +192,7 @@ export const supabaseBackend: AdminBackend = {
       email: toAuthEmail(credentials.username),
       password: credentials.password,
     });
+    // 아이디가 없는지 비밀번호가 틀렸는지 구분하지 않고 같은 문구로 답합니다.
     if (error) throw new AdminError('아이디 또는 비밀번호가 맞지 않습니다.', 'invalid');
     const session = await currentSession();
     if (!session) throw new AdminError('로그인하지 못했습니다.');
@@ -213,6 +223,7 @@ export const supabaseBackend: AdminBackend = {
       longitude: input.longitude,
       overview: input.overview,
     };
+    // .select().single()로 저장한 행을 바로 돌려받아 화면에 씁니다.
     const query =
       mode === 'create'
         ? client.from('catalog_destinations').insert(row).select().single()
@@ -263,6 +274,7 @@ export const supabaseBackend: AdminBackend = {
           'id, user_id, catalog_id, checked_at, latitude, longitude, distance_km, method, created_at',
         )
         .order('checked_at', { ascending: false })
+        // 최근 5,000건까지만 받습니다. 넘으면 기간 필터가 필요합니다.
         .limit(5000),
       stampRow,
     );
@@ -287,6 +299,7 @@ export const supabaseBackend: AdminBackend = {
       client.from('admin_users').select('*').order('created_at', { ascending: false }),
       userRow,
     );
+    // 사진 버킷은 비공개라 경로를 한꺼번에 서명 주소로 바꿉니다. 실패한 사진은 빈칸으로 둡니다.
     const paths = list.flatMap((row) => (row.avatar_path ? [row.avatar_path] : []));
     const urls = new Map<string, string>();
     if (paths.length) {

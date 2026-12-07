@@ -5,6 +5,7 @@ import { COURSES, findDestination } from '@/entities/destination';
 import { KindIcon } from '@/entities/place';
 import { AppText, Button, Divider, Header, ListRow } from '@/shared/ui';
 
+/** 추천 코스 화면. 코스마다 들를 곳 목록과 "이 코스로 여정 만들기" 버튼이 있습니다. */
 export const CoursesPage = () => {
   const router = useRouter();
   return (

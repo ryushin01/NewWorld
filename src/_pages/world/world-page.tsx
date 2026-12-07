@@ -1,6 +1,8 @@
+// 실존·환상 탭의 여행지 목록 화면입니다. 두 탭은 같은 컴포넌트에 세계(realm)만 바꿔 씁니다.
+
 import { FlashList } from '@shopify/flash-list';
 import { useRouter } from 'expo-router';
-import { useMemo, useState } from 'react';
+import { useDeferredValue, useMemo, useState } from 'react';
 import { ScrollView } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { toast } from 'sonner-native';
@@ -53,16 +55,20 @@ const WorldPage = ({ realm }: { realm: PlaceKind }) => {
 
   const saved = useMemo(() => savedByCatalogId(places.data ?? []), [places.data]);
   const all = useMemo(() => searchDestinations('', realm), [realm]);
+  // 자정이 지나면 새 날짜가 되어 오늘의 여행지도 바뀝니다.
   const date = useToday();
   const today = useMemo(() => pickDaily(DESTINATIONS, realm, date), [realm, date]);
   const visitedCount = all.filter((item) => (saved.get(item.id)?.recordCount ?? 0) > 0).length;
+  // useDeferredValue: 입력 칸은 친 글자를 바로 보여 주고, 무거운 목록 계산은 급한 일이 끝난 뒤 따라옵니다.
+  const deferredKeyword = useDeferredValue(keyword);
   const data = useMemo(() => {
-    const found = searchDestinations(keyword, realm).filter(
+    const found = searchDestinations(deferredKeyword, realm).filter(
       (item) => (!group || item.group === group) && (!lore || item.lore === lore),
     );
     if (!nearby || !position) return found;
-    return [...found].sort((a, b) => distanceKm(position, a) - distanceKm(position, b));
-  }, [group, keyword, lore, nearby, position, realm]);
+    // toSorted는 원래 배열을 건드리지 않고 정렬한 새 배열을 줍니다.
+    return found.toSorted((a, b) => distanceKm(position, a) - distanceKm(position, b));
+  }, [deferredKeyword, group, lore, nearby, position, realm]);
 
   const toggleNearby = async () => {
     if (nearby) {
@@ -78,8 +84,10 @@ const WorldPage = ({ realm }: { realm: PlaceKind }) => {
       <FlashList
         data={data}
         keyExtractor={(item) => item.id}
+        // 키보드가 열린 채로 칩을 눌러도 키보드만 닫히지 않고 누름이 먹힙니다.
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="on-drag"
+        // 목록 위의 제목·검색·필터를 목록의 머리로 넣어 함께 스크롤되게 합니다.
         ListHeaderComponent={
           <YStack paddingTop={top + 16} paddingBottom={16} gap={14}>
             <XStack paddingHorizontal={20} justifyContent="space-between" alignItems="flex-start">
@@ -177,6 +185,7 @@ const WorldPage = ({ realm }: { realm: PlaceKind }) => {
                   selected={group === null}
                   onPress={() => setGroup(null)}
                 />
+                {/* 가까운 순은 현실의 유적에만 있습니다(환상 세계의 좌표는 연고지라 의미가 다름). */}
                 {realm === 'real' ? (
                   <Chip
                     testID="world-nearby"

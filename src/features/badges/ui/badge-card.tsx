@@ -1,6 +1,5 @@
-import { forwardRef } from 'react';
-import type { View as NativeView } from 'react-native';
-import { View, XStack, YStack } from 'tamagui';
+import type { Ref } from 'react';
+import { View, XStack, YStack, type TamaguiElement } from 'tamagui';
 import { ProfileAvatar } from '@/entities/profile';
 import { AppText } from '@/shared/ui';
 import type { BadgeStatus } from '../model/badges';
@@ -16,22 +15,22 @@ type BadgeCardProps = {
   statuses: BadgeStatus[];
   dateLabel: string;
   owner?: BadgeOwner;
-  /** 프로필 사진이 준비되면 부릅니다. 이미지로 찍기 전에 기다릴 때 씁니다. */
+  // 프로필 사진이 준비되면 부릅니다. 이미지로 찍기 전에 기다릴 때 씁니다.
   onAvatarReady?: () => void;
+  // React 19에서는 ref도 일반 prop이라 forwardRef 없이 받습니다. 이 ref로 카드를 이미지로 찍습니다.
+  ref?: Ref<TamaguiElement>;
 };
 
 /** 공유용 뱃지 카드. 받은 뱃지를 최근 순으로 9개까지 보여 줍니다. */
-export const BadgeCard = forwardRef<NativeView, BadgeCardProps>(function BadgeCard(
-  { statuses, dateLabel, owner, onAvatarReady },
-  ref,
-) {
+export const BadgeCard = ({ statuses, dateLabel, owner, onAvatarReady, ref }: BadgeCardProps) => {
   const earned = statuses
     .filter((item) => item.earned)
     .sort((a, b) => (b.earnedAt ?? '').localeCompare(a.earnedAt ?? ''));
   const rest = earned.length - SHOWN;
   return (
     <View
-      ref={ref as never}
+      ref={ref}
+      // Android가 이 View를 그리기 최적화로 없애면 찍을 수 없어 남겨 두라고 알립니다.
       collapsable={false}
       testID="badge-card"
       width={360}
@@ -75,4 +74,4 @@ export const BadgeCard = forwardRef<NativeView, BadgeCardProps>(function BadgeCa
       </AppText>
     </View>
   );
-});
+};

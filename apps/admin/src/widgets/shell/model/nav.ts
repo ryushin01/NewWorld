@@ -1,4 +1,4 @@
-/** 메뉴에 두는 화면. 영문은 레퍼런스처럼 크게, 한국어 이름은 낭독용이자 보조 글자입니다. */
+/** 전체 메뉴에 두는 화면. 영문은 크게 보이는 장식이고, 한국어 이름을 읽습니다. */
 export const NAV_ITEMS = [
   { to: '/dashboard', en: 'Dashboard', ko: '대시보드' },
   { to: '/destinations', en: 'Destinations', ko: '여행지' },

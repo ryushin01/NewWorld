@@ -4,7 +4,10 @@ import { Marquee } from '@admin/shared/ui';
 import { DemoEntry, SignInForm } from '@admin/features/sign-in';
 import { LogoMark } from '@admin/widgets/shell';
 
-/** 입장 화면. 데모 모드면 '관리자로 둘러보기', 아니면 관리자 로그인 폼을 둡니다. */
+/**
+ * 입장 화면. 데모 모드면 '관리자로 둘러보기', 아니면 관리자 로그인 폼을 둡니다.
+ * 로그인 전이라 Shell(메뉴 틀) 없이 같은 모양의 틀을 직접 그립니다.
+ */
 export function LoginPage() {
   const backend = useBackend();
   const demo = backend.mode === 'demo';
@@ -30,6 +33,7 @@ export function LoginPage() {
         </p>
       </header>
       <main id="main" tabIndex={-1} className="main login">
+        {/* 큰 장식 글자. 제목(h1)이 따로 있어 낭독하지 않습니다. */}
         <p className="hero__display login__display" aria-hidden="true">
           New,
           <br />

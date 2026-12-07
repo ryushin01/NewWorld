@@ -31,14 +31,16 @@ const VISIBILITY_LABELS: Record<DestinationFilter['visibility'], string> = {
   visible: '공개',
   hidden: '숨김',
 };
+/** select에서 받은 글자가 공개 필터 값인지 확인하는 타입 가드(as 단언 대신 씀) */
 const isVisibility = (value: string): value is DestinationFilter['visibility'] =>
   value in VISIBILITY_LABELS;
 
-/** 여행지 목록: 검색과 필터를 한 줄에 두고, 레퍼런스 뉴스 목록 모양으로 보여 줍니다. */
+/** 여행지 목록: 검색과 필터를 한 줄에 두고 행 목록으로 보여 줍니다. */
 export function DestinationsPage() {
   useDocumentTitle('여행지');
   const destinations = useDestinations();
   const [filter, setFilter] = useState<DestinationFilter>(EMPTY_FILTER);
+  // 목록이나 필터가 바뀔 때만 다시 거릅니다.
   const list = useMemo(
     () => filterDestinations(destinations.data ?? [], filter),
     [destinations.data, filter],
@@ -50,6 +52,7 @@ export function DestinationsPage() {
         <ButtonLink to="/destinations/new">여행지 추가</ButtonLink>
       </PageHead>
       <div className="section">
+        {/* role="search": 검색 영역이라고 알려, 스크린 리더의 영역 이동으로 바로 올 수 있게 합니다. */}
         <div className="filters" role="search" aria-label="여행지 검색과 필터">
           <div className="filters__field filters__field--grow">
             <label htmlFor="destination-search">검색</label>
@@ -68,6 +71,7 @@ export function DestinationsPage() {
               id="destination-realm"
               className="input"
               value={filter.realm}
+              // 세계를 바꾸면 분류 필터는 전체로 되돌립니다(다른 세계의 분류가 남지 않게).
               onChange={(event) => {
                 const realm = realmSchema.safeParse(event.target.value);
                 setFilter({ ...filter, realm: realm.success ? realm.data : 'all', lore: 'all' });
@@ -119,6 +123,7 @@ export function DestinationsPage() {
             </select>
           </div>
         </div>
+        {/* 거른 결과 수가 바뀌면 화면 전환 없이 읽어 줍니다. */}
         <p className="result-count" role="status">
           {destinations.data
             ? `${formatNumber(list.length)}곳 / 전체 ${formatNumber(destinations.data.length)}곳`

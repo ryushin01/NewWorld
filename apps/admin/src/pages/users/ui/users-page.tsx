@@ -29,6 +29,7 @@ export function UsersPage() {
   const stamps = useStamps();
   const reports = useReports();
   const [keyword, setKeyword] = useState('');
+  // 닉네임이나 회원 id로 찾고 최근 가입 순으로 보여 줍니다.
   const list = useMemo(() => {
     const term = keyword.trim().toLowerCase();
     return [...(users.data ?? [])]
@@ -98,6 +99,7 @@ export function UsersPage() {
   );
 }
 
+/** 회원 상세: 가입일, 모은 스탬프, 받은 신고 */
 export function UserDetailPage() {
   const id = useParam('id');
   const users = useUsers();

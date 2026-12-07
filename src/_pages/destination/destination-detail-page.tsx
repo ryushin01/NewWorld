@@ -1,12 +1,14 @@
+// 여행지 상세 화면. 사진·소개·현장 인증·지도·이어진 전설·내 기록·엽서 공유를 한 화면에 보여 줍니다.
+
 import dayjs from 'dayjs';
 import { Image } from 'expo-image';
 import * as Linking from 'expo-linking';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { useRef, useState } from 'react';
-import { Modal, ScrollView, Share, type View as NativeView } from 'react-native';
+import { useRef, useState, type ReactNode } from 'react';
+import { Modal, ScrollView, Share } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { toast } from 'sonner-native';
-import { View, XStack, YStack } from 'tamagui';
+import { View, XStack, YStack, type TamaguiElement } from 'tamagui';
 import {
   findDestination,
   linksOf,
@@ -28,8 +30,8 @@ import {
   useCaptureShare,
 } from '@/shared/lib';
 import {
+  ActionButton,
   AppIcon,
-  AppMapView,
   AppText,
   BottomCta,
   Button,
@@ -47,15 +49,16 @@ import {
   Share2,
 } from '@/shared/ui';
 import { CheckInPanel } from '@/widgets/check-in-panel';
-import { PlaceMarker } from '@/widgets/place-map';
+import { MiniMap } from '@/widgets/place-map';
 
-/** 한자·그리스 문자 원어명에는 라틴 전용 글꼴을 쓰지 않습니다. */
+/** 한자·그리스 문자 원어명에는 라틴 전용 글꼴을 쓰지 않습니다. \p{Script=Latin}은 유니코드 문자 종류로 찾는 정규식(u 플래그)입니다. */
 const isLatin = (text: string) => /^[\p{Script=Latin}\p{N}\s.,'’-]+$/u.test(text);
 
+/** 사진을 이만큼(px) 지나 스크롤하면 위에 제목 줄을 띄웁니다. */
 const SOLID_AFTER = 230;
 const ON_SITE_KM = 5;
 
-const Section = ({ title, children }: { title: string; children: React.ReactNode }) => (
+const Section = ({ title, children }: { title: string; children: ReactNode }) => (
   <YStack gap={8}>
     <AppText size="row" tone="ink" bold accessibilityRole="header">
       {title}
@@ -88,31 +91,6 @@ const LinkLine = ({ label, url }: { label: string; url: string }) => (
   </Touchable>
 );
 
-const IconAction = ({
-  label,
-  icon,
-  onPress,
-}: {
-  label: string;
-  icon: typeof MapPin;
-  onPress: () => void;
-}) => (
-  <Touchable
-    onPress={onPress}
-    accessibilityLabel={label}
-    flex={1}
-    alignItems="center"
-    justifyContent="center"
-    paddingVertical={8}
-    gap={4}
-  >
-    <AppIcon icon={icon} size={20} color="ink" strokeWidth={1.5} />
-    <AppText size="caption" tone="ink">
-      {label}
-    </AppText>
-  </Touchable>
-);
-
 export const DestinationDetailPage = () => {
   const router = useRouter();
   const { top } = useSafeAreaInsets();
@@ -122,9 +100,10 @@ export const DestinationDetailPage = () => {
   const toggleWish = useToggleWish();
   const saved = savedByCatalogId(places.data ?? []).get(id);
   const records = useRecords(saved?.id);
+  // 아직 저장하지 않은 여행지면 기록도 없습니다(전체 목록을 장소 없이 거르지 않게).
   const myRecords = saved ? (records.data ?? []) : [];
   const [solid, setSolid] = useState(false);
-  const postcard = useRef<NativeView>(null);
+  const postcard = useRef<TamaguiElement>(null);
   const [postcardOpen, setPostcardOpen] = useState(false);
   // 이미지로 찍는 동안 다시 누르면 공유 창이 겹치므로 공통 훅이 ref로 막습니다.
   const { share, sharing } = useCaptureShare();
@@ -134,8 +113,10 @@ export const DestinationDetailPage = () => {
       toast.error('엽서를 만들지 못했습니다.');
     }
   };
+  // 위치 권한을 이미 줬을 때만 읽어 "지금 현장에 있어요"를 띄웁니다.
   const position = useAutoPosition();
 
+  // 훅은 늘 같은 순서로 불러야 하므로, 위의 훅을 모두 부른 뒤에 일찍 돌아갑니다.
   if (!destination) {
     return (
       <View flex={1} backgroundColor="surface">
@@ -160,9 +141,11 @@ export const DestinationDetailPage = () => {
       <ScrollView
         style={{ marginTop: top }}
         contentContainerStyle={{ paddingBottom: 32 }}
+        // 스크롤 이벤트를 64ms마다 한 번만 받아 상태를 덜 바꿉니다.
         scrollEventThrottle={64}
         onScroll={(event) => {
           const next = event.nativeEvent.contentOffset.y > SOLID_AFTER;
+          // 값이 바뀔 때만 상태를 바꿔, 스크롤하는 동안 계속 다시 그리지 않습니다.
           if (next !== solid) setSolid(next);
         }}
       >
@@ -197,7 +180,7 @@ export const DestinationDetailPage = () => {
           ) : null}
         </YStack>
         <XStack paddingHorizontal={20} paddingBottom={12}>
-          <IconAction
+          <ActionButton
             label={fantasy ? '연고지 지도' : '지도 앱'}
             icon={ExternalLink}
             onPress={() =>
@@ -206,8 +189,8 @@ export const DestinationDetailPage = () => {
               )
             }
           />
-          <IconAction label="엽서" icon={Mail} onPress={() => setPostcardOpen(true)} />
-          <IconAction
+          <ActionButton label="엽서" icon={Mail} onPress={() => setPostcardOpen(true)} />
+          <ActionButton
             label="공유"
             icon={Share2}
             onPress={() =>
@@ -243,6 +226,7 @@ export const DestinationDetailPage = () => {
           <Section title={fantasy ? '이곳의 풍경' : '볼거리'}>
             <BulletList items={destination.highlights} />
           </Section>
+          {/* 판별 유니언이라 이 안에서는 bestSeason·tips(실존 전용)를, 아래에서는 origin·gateways(환상 전용)를 읽을 수 있습니다. */}
           {destination.realm === 'real' ? (
             <>
               <Section title="가기 좋은 때">
@@ -289,18 +273,7 @@ export const DestinationDetailPage = () => {
               accessible
               accessibilityLabel={`${destination.name} 위치 지도`}
             >
-              <AppMapView
-                style={{ flex: 1 }}
-                liteMode
-                pointerEvents="none"
-                scrollEnabled={false}
-                zoomEnabled={false}
-                rotateEnabled={false}
-                pitchEnabled={false}
-                region={{ ...coordinate, latitudeDelta: 0.4, longitudeDelta: 0.4 }}
-              >
-                <PlaceMarker coordinate={coordinate} kind={destination.realm} />
-              </AppMapView>
+              <MiniMap coordinate={coordinate} kind={destination.realm} delta={0.4} />
             </View>
           </Section>
         </YStack>

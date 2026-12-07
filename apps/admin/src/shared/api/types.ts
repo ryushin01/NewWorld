@@ -1,3 +1,5 @@
+// 어드민 데이터의 모양. Zod 스키마 하나로 검사(parse)와 타입(z.infer)을 함께 얻습니다.
+
 import { z } from 'zod';
 
 /** 실존 유적(real)인지 환상 세계(fantasy)인지 */
@@ -15,6 +17,7 @@ export const LORE_LABELS: Record<Lore, string> = {
   fact: '사실',
 };
 export const REALM_LABELS: Record<Realm, string> = { real: '실존 유적', fantasy: '환상 세계' };
+/** 세계마다 고를 수 있는 분류 */
 export const LORES_BY_REALM: Record<Realm, readonly Lore[]> = {
   real: ['history', 'fact'],
   fantasy: ['myth', 'legend'],
@@ -37,6 +40,13 @@ export const LIMITS = {
   note: 200,
 } as const;
 
+/** 여행지·코스 ID 형식. 앱 카탈로그와 같이 영문 소문자·숫자를 하이픈(-)으로 잇습니다(예: machu-picchu). */
+export const slugSchema = z
+  .string()
+  .trim()
+  .regex(/^[a-z0-9]+(-[a-z0-9]+)*$/, 'ID는 영문 소문자·숫자와 하이픈(-)으로 적어 주세요.')
+  .max(64, 'ID는 64자 이하입니다.');
+
 const isoDate = z.string().min(1);
 
 export const destinationSchema = z.object({
@@ -54,7 +64,7 @@ export const destinationSchema = z.object({
   overview: z.string(),
   hidden: z.boolean(),
   updatedAt: isoDate,
-  /** 마지막으로 고친 관리자(updated_by). 시드로 넣은 값은 비어 있습니다. */
+  // 마지막으로 고친 관리자(updated_by). 시드로 넣은 값은 비어 있습니다.
   updatedBy: z.string().nullable(),
 });
 export type Destination = z.infer<typeof destinationSchema>;
@@ -75,7 +85,7 @@ export const badgeSchema = z.object({
   name: z.string(),
   description: z.string(),
   tone: realmSchema,
-  /** 획득 조건. 계산 규칙은 앱 코드(features/badges)에 있어 어드민에서는 바꾸지 않습니다. */
+  // 획득 조건. 계산 규칙은 앱 코드(features/badges)에 있어 어드민에서는 바꾸지 않습니다.
   rule: z.string(),
   hidden: z.boolean(),
   updatedAt: isoDate,
@@ -83,12 +93,13 @@ export const badgeSchema = z.object({
 });
 export type Badge = z.infer<typeof badgeSchema>;
 
+/** 현장 인증 스탬프(DB의 checkins 행) */
 export const stampSchema = z.object({
   id: z.string().min(1),
   userId: z.string().min(1),
   destinationId: z.string().min(1),
   checkedAt: isoDate,
-  /** 인증한 기기의 위치(checkins.latitude·longitude) */
+  // 인증한 기기의 위치(checkins.latitude·longitude)
   latitude: z.number(),
   longitude: z.number(),
   distanceKm: z.number(),
@@ -142,7 +153,7 @@ export const reportSchema = z.object({
   resolutionNote: z.string(),
   createdAt: isoDate,
   handledAt: z.string().nullable(),
-  /** 처리한 관리자(handled_by) */
+  // 처리한 관리자(handled_by)
   handledBy: z.string().nullable(),
 });
 export type Report = z.infer<typeof reportSchema>;
@@ -151,21 +162,22 @@ export type Report = z.infer<typeof reportSchema>;
 export const reportActionSchema = z.enum(['reset_nickname', 'remove_avatar', 'dismiss']);
 export type ReportAction = z.infer<typeof reportActionSchema>;
 
+/** 폼에서 보내는 값. 숨김·수정 시각·수정자는 서버가 정합니다. */
 export type DestinationInput = Omit<Destination, 'hidden' | 'updatedAt' | 'updatedBy'>;
 export type CourseInput = Omit<Course, 'hidden' | 'updatedAt' | 'updatedBy'>;
 export type BadgeInput = Pick<Badge, 'name' | 'description'>;
 
 export type AdminSession = { name: string; demo: boolean };
 
-/** 어드민 화면이 쓰는 데이터 입구. 데모(브라우저 저장소)와 Supabase가 같은 모양을 따릅니다. */
+/** 어드민 화면이 쓰는 데이터 입구. 데모(브라우저 저장소)와 Supabase가 같은 모양을 따라, 화면은 어느 쪽인지 모릅니다. */
 export type AdminBackend = {
   mode: 'demo' | 'supabase';
   getSession(): Promise<AdminSession | null>;
-  /** 데모에서는 아이디·비밀번호 없이 관리자로 들어갑니다. */
+  // 데모에서는 아이디·비밀번호 없이 관리자로 들어갑니다.
   signIn(credentials?: { username: string; password: string }): Promise<AdminSession>;
   signOut(): Promise<void>;
   listDestinations(): Promise<Destination[]>;
-  /** id가 이미 있으면 고치고 없으면 새로 만듭니다. */
+  // create는 같은 id가 있으면 conflict 오류, update는 없으면 not_found 오류입니다.
   saveDestination(input: DestinationInput, mode: 'create' | 'update'): Promise<Destination>;
   setDestinationHidden(id: string, hidden: boolean): Promise<void>;
   listCourses(): Promise<Course[]>;
@@ -179,11 +191,11 @@ export type AdminBackend = {
   listUsers(): Promise<AdminUser[]>;
   listReports(): Promise<Report[]>;
   handleReport(id: string, action: ReportAction, note: string): Promise<void>;
-  /** 데모 데이터를 처음 상태로 되돌립니다(데모 모드만). */
+  // 데모 데이터를 처음 상태로 되돌립니다(데모 모드만 있음).
   resetDemo?(): Promise<void>;
 };
 
-/** 사용자에게 보여 줄 수 있는 오류. 메시지는 한국어입니다. */
+/** 사용자에게 보여 줄 수 있는 오류. 메시지는 한국어이고 code로 종류를 나눕니다. */
 export class AdminError extends Error {
   constructor(
     message: string,

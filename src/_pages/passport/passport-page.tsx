@@ -1,10 +1,12 @@
+// 여행 여권 화면. 요약 카드(공유 가능), 기념 뱃지, 실존·환상 도장 칸을 보여 줍니다.
+
 import dayjs from 'dayjs';
 import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
-import { useCallback, useMemo, useRef, useState } from 'react';
-import { ScrollView, type View as NativeView } from 'react-native';
+import { useMemo, useRef, useState } from 'react';
+import { ScrollView } from 'react-native';
 import { toast } from 'sonner-native';
-import { View, XStack, YStack } from 'tamagui';
+import { View, XStack, YStack, type TamaguiElement } from 'tamagui';
 import { useCheckins } from '@/entities/checkin';
 import { DESTINATIONS, Stamp } from '@/entities/destination';
 import { ProfileAvatar, useProfile } from '@/entities/profile';
@@ -33,14 +35,15 @@ export const PassportPage = () => {
   // 사진 주소가 바뀌면 새 사진을 기다리도록, 준비된 주소를 기억해 지금 주소와 비교합니다.
   const avatarUrl = profile?.avatarUrl ?? null;
   const [loadedUrl, setLoadedUrl] = useState<string | null>(null);
-  const markAvatarLoaded = useCallback(() => setLoadedUrl(avatarUrl), [avatarUrl]);
+  const markAvatarLoaded = () => setLoadedUrl(avatarUrl);
   const avatarReady = !profileLoading && (!avatarUrl || loadedUrl === avatarUrl);
-  const card = useRef<NativeView>(null);
+  const card = useRef<TamaguiElement>(null);
   // 상태로만 막으면 다음 렌더 전의 두 번째 누름이 공유 창을 또 엽니다. 공통 훅이 ref로 잠급니다.
   const { share: captureShare, sharing } = useCaptureShare();
   const [badgeShareOpen, setBadgeShareOpen] = useState(false);
 
   const saved = useMemo(() => savedByCatalogId(places.data ?? []), [places.data]);
+  // 기록으로 다녀온 해. 기록이 없으면 null입니다.
   const yearOf = (id: string) => {
     const place = saved.get(id);
     return place && place.recordCount > 0 && place.lastVisitedAt
@@ -65,6 +68,7 @@ export const PassportPage = () => {
     }
   };
 
+  // 도장 구역을 그리는 함수. 실존·환상 두 번 씁니다.
   const section = (realm: 'real' | 'fantasy', title: string) => (
     <YStack gap={12}>
       <AppText size="title" accessibilityRole="header">
@@ -92,13 +96,8 @@ export const PassportPage = () => {
       <Header title="여행 여권" />
       <ScrollView contentContainerStyle={{ padding: GUTTER, gap: 28, paddingBottom: 40 }}>
         <YStack gap={12}>
-          <View
-            ref={card as never}
-            collapsable={false}
-            backgroundColor="ink"
-            borderRadius={16}
-            padding={20}
-          >
+          {/* 이 카드를 PNG로 찍어 공유합니다. */}
+          <View ref={card} collapsable={false} backgroundColor="ink" borderRadius={16} padding={20}>
             <YStack gap={14}>
               <XStack gap={12} alignItems="center">
                 {profile ? (
@@ -162,7 +161,7 @@ export const PassportPage = () => {
           <AppText size="caption" tone="muted">
             여행지 상세에서 현장 인증을 하면 스탬프와 함께 뱃지를 모을 수 있어요.
           </AppText>
-          {/* 3단 그리드. 웹은 #root 너비가 창보다 좁아 창 너비 대신 비율로 칸을 나눠 가운데에 맞춥니다. */}
+          {/* 받은 뱃지를 먼저, 못 받은 뱃지를 뒤에 놓습니다. */}
           <XStack flexWrap="wrap" justifyContent="center" rowGap={12} testID="passport-badges">
             {[...earned, ...badges.filter((item) => !item.earned)].map((status) => (
               <View key={status.badge.id} width={`${100 / COLUMNS}%`} alignItems="center">

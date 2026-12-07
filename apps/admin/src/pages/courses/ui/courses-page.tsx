@@ -14,10 +14,12 @@ import { useDestinations } from '@admin/entities/destination';
 import { CourseForm } from '@admin/features/course-form';
 import { HiddenToggle } from '@admin/features/toggle-hidden';
 
+/** 코스 목록. 들르는 여행지는 이름으로 바꿔 '→'로 잇습니다. */
 export function CoursesPage() {
   useDocumentTitle('전설의 현장 코스');
   const courses = useCourses();
   const destinations = useDestinations();
+  // 여행지가 지워졌거나 아직 불러오지 못했으면 id를 그대로 보여 줍니다.
   const nameOf = (id: string) => destinations.data?.find((item) => item.id === id)?.name ?? id;
   return (
     <>
@@ -80,6 +82,7 @@ export function CourseNewPage() {
   );
 }
 
+/** 주소의 :id로 코스를 찾아 수정 폼을 엽니다. */
 export function CourseEditPage() {
   const id = useParam('id');
   const courses = useCourses();
@@ -94,6 +97,7 @@ export function CourseEditPage() {
         {courses.data && !course ? (
           <ButtonLink to="/courses">코스를 찾을 수 없습니다. 목록으로</ButtonLink>
         ) : null}
+        {/* key가 바뀌면 폼을 새로 만들어, 저장된 새 값으로 기본값을 다시 채웁니다. */}
         {course ? <CourseForm key={course.updatedAt} initial={course} /> : null}
       </div>
     </>

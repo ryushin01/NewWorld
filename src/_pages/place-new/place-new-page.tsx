@@ -3,6 +3,7 @@ import { View } from 'tamagui';
 import { PlaceForm } from '@/features/place-editor';
 import { Header, MessageView } from '@/shared/ui';
 
+/** 새 장소 화면. 검색 결과나 지도에서 고른 좌표를 주소 매개변수로 받습니다. */
 export const PlaceNewPage = () => {
   const router = useRouter();
   const params = useLocalSearchParams<{
@@ -11,6 +12,7 @@ export const PlaceNewPage = () => {
     name?: string;
     address?: string;
   }>();
+  // 주소 매개변수는 늘 문자열이라 숫자로 바꾸고, 숫자가 아니면 폼 대신 안내를 보여 줍니다.
   const latitude = Number(params.lat);
   const longitude = Number(params.lng);
   const valid = Number.isFinite(latitude) && Number.isFinite(longitude);

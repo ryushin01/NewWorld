@@ -1,3 +1,5 @@
+// 로그인·회원가입·비밀번호 화면들. 폼은 features/auth에 있고 여기서는 화면 틀만 씌웁니다.
+
 import { useMutation } from '@tanstack/react-query';
 import { Image } from 'expo-image';
 import { type ReactNode } from 'react';
@@ -16,6 +18,7 @@ import { backend, type DemoBrowseAccount } from '@/shared/api';
 import { toErrorMessage, useSubmitLock } from '@/shared/lib';
 import { AppText, Button, Header, useColors } from '@/shared/ui';
 
+/** 키보드가 입력 칸을 가리지 않게 스크롤하는 공용 틀입니다. */
 const FormScroll = ({ children }: { children: ReactNode }) => {
   const colors = useColors();
   return (
@@ -34,6 +37,7 @@ export const SignInPage = () => {
   const { top } = useSafeAreaInsets();
   // isPending은 다음 렌더에야 바뀌므로 빠른 연속 탭은 ref로 막습니다.
   const browsing = useSubmitLock();
+  // 데모 둘러보기 로그인. 성공하면 세션이 생겨 루트가 알아서 첫 화면으로 보냅니다.
   const browse = useMutation({
     mutationFn: (account: DemoBrowseAccount) => backend.auth.browse(account),
     onError: (error) => {
@@ -59,6 +63,7 @@ export const SignInPage = () => {
           <AppText tone="muted">현실의 유적부터 전설의 땅까지</AppText>
         </YStack>
         <SignInForm />
+        {/* 데모 모드에서만 둘러보기 버튼과 데모 안내를 보여 줍니다. */}
         {backend.mode === 'demo' ? (
           <YStack backgroundColor="brandSoft" padding={12} borderRadius={6} marginTop={24} gap={10}>
             <AppText size="caption" tone="ink">
@@ -67,6 +72,7 @@ export const SignInPage = () => {
             <Button
               testID="demo-browse"
               label="둘러보기"
+              // variables는 지금 보내는 값이라, 누른 버튼에만 돌림표를 보여 줄 수 있습니다.
               loading={browse.isPending && browse.variables === 'guest'}
               disabled={browse.isPending}
               onPress={() => startBrowsing('guest')}

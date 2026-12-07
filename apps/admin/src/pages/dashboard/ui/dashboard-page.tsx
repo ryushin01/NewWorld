@@ -22,19 +22,23 @@ import {
   topDestinations,
 } from '@admin/features/dashboard-stats';
 
+/** 지표와 추이를 보는 기간(일) */
 const DAYS = 30;
 
-/** 대시보드: 레퍼런스 첫 화면(큰 붉은 글자와 겹친 타일), 회사 소개 같은 지표 칸, 연혁 같은 기간 표시. */
+/** 대시보드: 인기 여행지 타일을 겹친 첫 화면, 운영 지표 칸, 기간별 추이, 인기 여행지·회원 순위. */
 export function DashboardPage() {
   useDocumentTitle('대시보드');
   const users = useUsers();
   const stamps = useStamps();
   const reports = useReports();
   const destinations = useDestinations();
+  // 처음 그린 시각으로 고정해, 다시 그려도 기간이 흔들리지 않게 합니다.
   const now = useMemo(() => new Date(), []);
 
   const ready = users.data && stamps.data && reports.data && destinations.data;
+  // 네 목록 중 처음 난 오류 하나만 보여 줍니다.
   const error = users.error ?? stamps.error ?? reports.error ?? destinations.error;
+  // 네 목록이 모두 오면 한 번에 계산하고, 목록이 바뀔 때만 다시 계산합니다.
   const stats = useMemo(() => {
     if (!users.data || !stamps.data || !reports.data || !destinations.data) return null;
     return {
@@ -62,6 +66,7 @@ export function DashboardPage() {
       collectors: topCollectors(stamps.data, users.data, 5),
     };
   }, [users.data, stamps.data, reports.data, destinations.data, now]);
+  // 첫 화면에 겹쳐 놓을 인기 여행지 4곳
   const collage = stats?.top.slice(0, 4) ?? [];
   const since = new Date(now.getTime() - (DAYS - 1) * 24 * 60 * 60 * 1000);
 
@@ -69,6 +74,7 @@ export function DashboardPage() {
     <>
       <section className="hero" aria-labelledby="dashboard-title">
         <p className="hero__tagline">「신화와 전설, 역사를 걷는」 여행 앱 신세계의 운영 현황.</p>
+        {/* 제목은 눈에 보이지 않지만 스크린 리더와 초점 이동(app.tsx)에 씁니다. */}
         <h1 className="visually-hidden" id="dashboard-title" tabIndex={-1} data-page-title>
           대시보드
         </h1>
@@ -90,6 +96,7 @@ export function DashboardPage() {
           <br />
           Admin.
         </p>
+        {/* 원을 따라 글자가 도는 장식(textPath) */}
         <div className="hero__scroll" aria-hidden="true">
           <svg viewBox="0 0 120 120">
             <defs>
@@ -166,6 +173,7 @@ export function DashboardPage() {
             <p className="period">
               <span className="period__edge">({formatDate(since.toISOString())}</span>
               <span className="period__line" aria-hidden="true" />
+              {/* 가운데 선은 장식이라, 읽을 때는 '부터'로 두 날짜를 잇습니다. */}
               <span className="visually-hidden">부터 </span>
               <span className="period__edge">{formatDate(now.toISOString())})</span>
             </p>

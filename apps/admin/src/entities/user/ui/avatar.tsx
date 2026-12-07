@@ -1,6 +1,6 @@
 import type { AdminUser } from '@admin/shared/api';
 
-/** 프로필 사진. 없으면 닉네임 첫 글자를 둡니다. 옆에 닉네임이 있어 alt는 비웁니다. */
+/** 프로필 사진. 없으면 닉네임 첫 글자를 둡니다. 옆에 닉네임이 있어 alt는 비워 장식으로 둡니다. */
 export function Avatar({
   user,
   size = 48,

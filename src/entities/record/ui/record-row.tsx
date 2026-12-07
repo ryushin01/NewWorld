@@ -4,6 +4,10 @@ import type { TripRecord } from '@/shared/api';
 import { formatDate } from '@/shared/lib';
 import { AppIcon, AppText, Touchable, ChevronRight, Landmark, Sparkles } from '@/shared/ui';
 
+/**
+ * 목록에 보여 줄 한 줄 요약. 실존은 볼거리, 환상은 만난 존재·통로를 먼저 보고 없으면 메모를 씁니다.
+ * `||`는 왼쪽이 빈 글자면 오른쪽을 씁니다.
+ */
 const summarize = (record: TripRecord) =>
   record.placeKind === 'real'
     ? record.highlights || record.memo
@@ -12,6 +16,7 @@ const summarize = (record: TripRecord) =>
 export const RecordRow = ({ record, onPress }: { record: TripRecord; onPress: () => void }) => {
   const title = record.title || record.placeName;
   const summary = summarize(record);
+  // 첫 사진을 표지로 씁니다. 사진이 없으면 분류 아이콘을 보여 줍니다.
   const cover = record.photos[0];
   return (
     <Touchable

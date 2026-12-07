@@ -14,6 +14,7 @@ type TripDateFieldProps = {
 
 const toDay = (date: Date) => dayjs(date).format('YYYY-MM-DD');
 
+/** 여정의 출발·귀국 날짜 칸. 날짜를 정하지 않을 수도 있어 "날짜 정하기"와 "지우기" 버튼을 둡니다. */
 export const TripDateField = ({ label, value, error, testID, onChange }: TripDateFieldProps) => {
   const date = value ? dayjs(value).toDate() : new Date();
   const pickAndroid = () =>
@@ -28,6 +29,7 @@ export const TripDateField = ({ label, value, error, testID, onChange }: TripDat
         {label}
       </AppText>
       <XStack gap={8} alignItems="center">
+        {/* iOS는 날짜가 있을 때만 화면 안 선택기를, 없으면 오늘로 정하는 버튼을 보여 줍니다. */}
         {value && Platform.OS === 'ios' ? (
           <DateTimePicker
             testID={testID}

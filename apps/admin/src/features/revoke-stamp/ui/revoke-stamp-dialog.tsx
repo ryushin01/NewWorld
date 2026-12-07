@@ -33,6 +33,7 @@ export function RevokeStampDialog({
         <Button
           variant="danger"
           disabled={revoke.isPending}
+          // mutate의 두 번째 인자로 이 버튼에서만 할 일(알림·닫기)을 넘깁니다.
           onClick={() =>
             stamp &&
             revoke.mutate(stamp.id, {

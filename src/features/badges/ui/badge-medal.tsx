@@ -24,6 +24,7 @@ import {
 } from '@/shared/ui';
 import type { BadgeIcon, BadgeStatus } from '../model/badges';
 
+/** 뱃지 그림 이름 → Lucide 아이콘. Record<BadgeIcon, …>라 그림 이름이 늘면 여기를 빠뜨릴 수 없습니다. */
 const ICONS: Record<BadgeIcon, LucideIcon> = {
   footprints: Footprints,
   medal: Medal,
@@ -65,6 +66,7 @@ export const BadgeMedal = ({ status, size = 72 }: { status: BadgeStatus; size?: 
       width={size + 32}
       alignItems="center"
       gap={6}
+      // 메달 하나를 화면 낭독기가 한 번에 읽도록 묶고, 이름·등급·상태·설명을 한 문장으로 줍니다.
       accessible
       accessibilityLabel={`${badge.name}, ${rarity.label} 등급, ${
         earned ? `획득, ${earnedAt ? formatDay(earnedAt) : ''}` : `미획득, ${current}/${target}`
@@ -77,6 +79,7 @@ export const BadgeMedal = ({ status, size = 72 }: { status: BadgeStatus; size?: 
         alignItems="center"
         justifyContent="center"
         borderWidth={earned ? 3 : 2}
+        // 못 받은 뱃지는 점선과 회색이라 색을 구분하지 못해도 알 수 있습니다.
         borderStyle={earned ? 'solid' : 'dashed'}
         borderColor={earned ? tone.ring : 'muted'}
         backgroundColor={earned ? tone.soft : 'surfaceMuted'}

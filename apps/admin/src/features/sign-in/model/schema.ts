@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-/** 앱과 같은 아이디 규칙(영문 소문자·숫자·밑줄 4~20자). */
+/** 앱과 같은 아이디 규칙(영문 소문자·숫자·밑줄 4~20자)과 비밀번호 8자 이상. */
 export const signInSchema = z.object({
   username: z
     .string()

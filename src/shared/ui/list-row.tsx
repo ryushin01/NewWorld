@@ -1,3 +1,5 @@
+// 설정·목록 화면의 한 줄(제목, 부제목, 왼쪽 아이콘, 오른쪽 화살표)과 줄 사이 구분선입니다.
+
 import type { ReactNode } from 'react';
 import { View, XStack, YStack } from 'tamagui';
 import { Touchable } from './pressable';
@@ -18,9 +20,11 @@ export const ListRow = ({ title, subtitle, icon, chevron, onPress, testID }: Lis
   <Touchable
     testID={testID}
     onPress={onPress}
+    // 화면 낭독기가 제목과 부제목을 한 번에 읽게 합니다.
     accessibilityLabel={subtitle ? `${title}, ${subtitle}` : title}
     paddingHorizontal={20}
     paddingVertical={14}
+    // 누르는 동안 바탕이 살짝 어두워집니다.
     backgroundColor="surface press:surfaceMuted"
   >
     <XStack alignItems="center" gap={14}>
@@ -37,11 +41,13 @@ export const ListRow = ({ title, subtitle, icon, chevron, onPress, testID }: Lis
           </AppText>
         ) : null}
       </YStack>
+      {/* 오른쪽 화살표(>)는 "누르면 다른 화면으로 간다"는 표시입니다. */}
       {chevron ? <AppIcon icon={ChevronRight} size={18} color="muted" strokeWidth={1.75} /> : null}
     </XStack>
   </Touchable>
 );
 
+/** inset만큼 왼쪽을 띄운 1px 구분선입니다. */
 export const Divider = ({ inset = 0 }: { inset?: number }) => (
   <View height={1} backgroundColor="line" marginLeft={inset} />
 );

@@ -11,7 +11,7 @@ import { ProfileAvatar, useProfile, useUpdateProfile } from '@/entities/profile'
 import { FormField, profileSchema } from '@/features/auth';
 import type { LocalPhoto } from '@/shared/api';
 import { toErrorMessage, useSubmitLock, useUnsavedGuard } from '@/shared/lib';
-import { Button, Header, LoadingView, MessageView, useColors } from '@/shared/ui';
+import { Button, Header, LoadingView, useColors, QueryErrorView } from '@/shared/ui';
 
 type ProfileForm = z.infer<typeof profileSchema>;
 
@@ -25,7 +25,7 @@ const ProfileEditForm = ({
   const update = useUpdateProfile();
   // 성공하면 화면을 떠나므로 실패할 때만 잠금을 풉니다.
   const lock = useSubmitLock();
-  /** undefined: 그대로, null: 지움, LocalPhoto: 새 사진 */
+  // undefined: 그대로, null: 지움, LocalPhoto: 새 사진. 세 경우를 한 상태로 나타냅니다.
   const [avatar, setAvatar] = useState<LocalPhoto | null | undefined>(undefined);
   const {
     control,
@@ -38,12 +38,14 @@ const ProfileEditForm = ({
   });
   // 다른 입력 화면처럼, 고친 내용(사진 포함)을 두고 나가려 하면 먼저 묻습니다.
   const allowLeave = useUnsavedGuard(isDirty || avatar !== undefined);
+  // useWatch는 칸 하나의 값만 구독해, 닉네임을 칠 때 미리 보기 글자만 다시 그립니다.
   const typedNickname = useWatch({ control, name: 'nickname' });
   const preview = avatar === undefined ? initial.avatarUrl : (avatar?.uri ?? null);
 
   const pick = async () => {
     const result = await ImagePicker.launchImageLibraryAsync({
       mediaTypes: ['images'],
+      // 정사각형(1:1)으로 잘라 고르게 합니다.
       allowsEditing: true,
       aspect: [1, 1],
       quality: 1,
@@ -119,6 +121,7 @@ const ProfileEditForm = ({
   );
 };
 
+/** 프로필을 받은 뒤에 폼을 그려, 폼의 처음 값이 받은 프로필이 되게 합니다. */
 export const ProfileEditPage = () => {
   const profile = useProfile();
   return (
@@ -127,10 +130,10 @@ export const ProfileEditPage = () => {
       {profile.data ? (
         <ProfileEditForm initial={profile.data} />
       ) : profile.isError ? (
-        <MessageView
-          message={toErrorMessage(profile.error, '프로필을 불러오지 못했습니다.')}
-          actionLabel="다시 시도"
-          onAction={() => profile.refetch()}
+        <QueryErrorView
+          error={profile.error}
+          onRetry={() => profile.refetch()}
+          fallback="프로필을 불러오지 못했습니다."
         />
       ) : (
         <LoadingView />

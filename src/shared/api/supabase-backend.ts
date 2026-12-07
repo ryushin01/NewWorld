@@ -1,7 +1,14 @@
+// Supabase 서버 백엔드. 환경 변수가 있을 때만 index.ts가 require로 불러옵니다.
+// DB 칸 이름은 snake_case(place_id), 앱 타입은 camelCase(placeId)라 행(Row)을 앱 모양으로 바꾸는 to… 함수와
+// 앱 값을 행으로 바꾸는 …Payload 함수를 둡니다. 다른 회원의 행은 DB의 RLS(행 단위 보안)가 막으므로
+// 조회에 user_id 조건을 따로 붙이지 않습니다.
+
+// React Native에는 표준 URL이 완전하지 않아 Supabase 클라이언트가 쓰기 전에 채워 넣습니다(가장 먼저 불러와야 함).
 import 'react-native-url-polyfill/auto';
 import { createClient, type Session as SupabaseSession } from '@supabase/supabase-js';
 import * as Crypto from 'expo-crypto';
 import { AppState } from 'react-native';
+import { z } from 'zod';
 import { env, PHOTO_BUCKET } from '../config';
 import { isTransientError } from '../lib/errors';
 import { compressPhoto } from '../lib/photo';
@@ -27,28 +34,33 @@ import type {
 
 const AUTH_STORAGE_KEY = 'newworld.supabase-auth';
 const SIGN_OUT_TIMEOUT = 5000;
+/** 비공개 버킷 사진의 서명 주소 유효 기간(초, 7일) */
 const SIGNED_URL_TTL = 60 * 60 * 24 * 7;
 /** 서명 주소 만들기와 파일 삭제는 한 번에 보내는 경로 수를 나눕니다. */
 const STORAGE_BATCH = 100;
 
 const client = createClient(env.supabaseUrl, env.supabaseAnonKey, {
   auth: {
+    // 로그인 토큰을 기기 저장소에 둡니다. 앱을 다시 켜도 로그인이 남습니다.
     storage: storageAdapter,
     storageKey: AUTH_STORAGE_KEY,
     autoRefreshToken: true,
     persistSession: true,
+    // 웹 브라우저처럼 주소창에서 토큰을 읽지 않습니다(앱에는 주소창이 없음).
     detectSessionInUrl: false,
   },
 });
 
-// 앱이 앞으로 나올 때만 토큰을 갱신합니다.
+// 앱이 앞에 있을 때만 토큰을 자동 갱신합니다. 뒤로 가면 멈춰 배터리와 요청을 아낍니다.
 AppState.addEventListener('change', (state) => {
   if (state === 'active') client.auth.startAutoRefresh();
   else client.auth.stopAutoRefresh();
 });
 
+/** 마지막 로그인 정보. 오프라인으로 앱을 열어 토큰 갱신이 실패해도 이것으로 로그인 상태를 이어 갑니다. */
 const LAST_SESSION_KEY = 'newworld.last-session';
 
+/** 이 기기에서 직접 로그아웃할 때 알릴 함수들. 끊긴 상태라 Supabase 이벤트가 오지 않을 때를 대비합니다. */
 const localSignOutListeners = new Set<(session: Session | null) => void>();
 
 /**
@@ -61,6 +73,7 @@ const AVATAR_BUCKET = 'avatars';
 const AVATAR_EDGE = 512;
 const AVATAR_URL_TTL = 60 * 60;
 
+/** Supabase 세션에서 앱에 필요한 회원 id와 아이디만 꺼냅니다. */
 const toSession = (session: SupabaseSession | null): Session | null =>
   session ? { userId: session.user.id, username: (session.user.email ?? '').split('@')[0] } : null;
 
@@ -78,6 +91,7 @@ const lastSession = (): Session | null => {
   return { userId: stored.userId, username: username ?? email?.split('@')[0] ?? '' };
 };
 
+/** place_summaries 뷰의 행. 기록 수와 최근 방문일은 뷰가 계산해 붙입니다. */
 type PlaceRow = {
   id: string;
   name: string;
@@ -94,7 +108,7 @@ type PlaceRow = {
   last_visited_at?: string | null;
 };
 
-/** 키 순서로 받은 행을 화면 순서로 맞춥니다(최근 것부터, 오래된 것부터 등). */
+/** 키 순서로 받은 행을 화면 순서로 맞춥니다(최근 것부터, 오래된 것부터 등). direction -1이면 거꾸로입니다. */
 const byText =
   <T>(read: (row: T) => string | null, direction: 1 | -1 = 1) =>
   (a: T, b: T) => {
@@ -153,6 +167,7 @@ type CheckInRow = {
   checked_at: string;
   latitude: number;
   longitude: number;
+  // numeric 칸은 정밀도를 지키려고 문자열로 올 수 있어 Number로 바꿉니다.
   distance_km: number | string;
   method: CheckIn['method'];
 };
@@ -200,9 +215,11 @@ type RecordRow = {
   record_photos: PhotoRow[];
 };
 
+/** 기록과 함께 장소 이름·종류(places)와 사진(record_photos)을 한 번에 가져옵니다(PostgREST 관계 조회). */
 const RECORD_SELECT =
   '*, places(name, kind), record_photos(id, storage_path, width, height, position)';
 
+/** 사진 버킷은 비공개라 기간이 정해진 서명 주소를 받아야 볼 수 있습니다. 경로 → 주소 Map을 돌려줍니다. */
 const signPhotos = async (rows: PhotoRow[]): Promise<Map<string, string>> => {
   const urls = new Map<string, string>();
   for (const paths of chunk(
@@ -243,6 +260,7 @@ const toRecords = async (rows: RecordRow[]): Promise<TripRecord[]> => {
     gateway: row.gateway,
     encounters: row.encounters,
     souvenir: row.souvenir,
+    // sort는 원본 배열을 바꾸므로 복사본([...])을 정렬합니다.
     photos: [...row.record_photos]
       .sort((a, b) => a.position - b.position)
       .map((photo): Photo => ({
@@ -304,12 +322,13 @@ const saveRecoveryCode = async () => {
   return { recoveryCode: error ? null : recoveryCode };
 };
 
-/** Edge Function이 돌려준 오류 문구를 꺼냅니다. 연결 오류는 그대로 둡니다. */
+/** Edge Function이 돌려준 오류 문구를 꺼냅니다. 응답이 없는 연결 오류는 그대로 둡니다. */
 const functionError = async (error: unknown) => {
-  const context = (error as { context?: Response }).context;
-  if (context && typeof context.json === 'function') {
-    const body = (await context.json().catch(() => null)) as { error?: string } | null;
-    if (body?.error) return new Error(body.error);
+  const context = isRecord(error) ? error.context : undefined;
+  if (context instanceof Response) {
+    const body: unknown = await context.json().catch(() => null);
+    if (isRecord(body) && typeof body.error === 'string' && body.error)
+      return new Error(body.error);
   }
   return error;
 };
@@ -332,6 +351,7 @@ const removeFiles = async (paths: string[]) => {
 const removeOrphanFiles = async (userId: string, recordId: string) => {
   try {
     const folder = `${userId}/${recordId}`;
+    // Promise.all로 폴더 목록과 사진 행을 동시에 받습니다.
     const [{ data: files }, { data: rows }] = await Promise.all([
       client.storage.from(PHOTO_BUCKET).list(folder),
       client.from('record_photos').select('storage_path').eq('record_id', recordId),
@@ -346,6 +366,7 @@ const removeOrphanFiles = async (userId: string, recordId: string) => {
   }
 };
 
+/** 기록의 사진을 입력과 맞춥니다: 새 사진 올리기 → 남긴 사진 순서 고치기 → 뺀 사진 지우기. */
 const syncPhotos = async (recordId: string, input: RecordSaveInput) => {
   const userId = await currentUserId();
   const { data: existing, error } = await client
@@ -357,6 +378,7 @@ const syncPhotos = async (recordId: string, input: RecordSaveInput) => {
   const keptIds = new Set(input.keptPhotos.map((photo) => photo.id));
   const removed = (existing ?? []).filter((row) => !keptIds.has(row.id));
 
+  // 올린 파일 경로를 모아 두었다가 중간에 실패하면 지웁니다.
   const uploaded: string[] = [];
   try {
     const rows = await uploadAll(
@@ -371,7 +393,7 @@ const syncPhotos = async (recordId: string, input: RecordSaveInput) => {
       if (insertError) throw insertError;
     }
   } catch (uploadError) {
-    // 일부만 올라간 파일이 저장소에 남지 않게 지웁니다.
+    // 일부만 올라간 파일이 저장소에 남지 않게 지웁니다. 지우기 실패는 무시하고 원래 오류를 던집니다.
     await removeFiles(uploaded).catch(() => undefined);
     throw uploadError;
   }
@@ -383,6 +405,7 @@ const syncPhotos = async (recordId: string, input: RecordSaveInput) => {
   );
   const orderError = orderResults.find((result) => result.error)?.error;
   if (orderError) throw orderError;
+  // 행을 먼저 지우고 파일을 지웁니다. 반대로 하면 실패했을 때 행이 없는 파일을 가리킵니다.
   if (removed.length > 0) {
     const { error: deleteError } = await client
       .from('record_photos')
@@ -397,6 +420,7 @@ const syncPhotos = async (recordId: string, input: RecordSaveInput) => {
   await removeOrphanFiles(userId, recordId);
 };
 
+/** 사진을 한 장씩 줄여 올리고, 사진 표에 넣을 행을 만듭니다. 경로는 "회원 id/기록 id/무작위.jpg"라 버킷 정책이 첫 칸으로 주인을 확인합니다. */
 const uploadAll = async (
   userId: string,
   recordId: string,
@@ -424,6 +448,21 @@ const uploadAll = async (
   return rows;
 };
 
+/** place-search Edge Function의 응답 모양. 외부 입력이라 Zod로 검사한 뒤에 씁니다. */
+const searchResponse = z.object({
+  results: z.array(
+    z.object({
+      id: z.string(),
+      name: z.string(),
+      address: z.string(),
+      latitude: z.number(),
+      longitude: z.number(),
+    }),
+  ),
+});
+
+const reverseResponse = z.object({ address: z.string() });
+
 const getRecord = async (id: string) => {
   const { data, error } = await client.from('records').select(RECORD_SELECT).eq('id', id).single();
   if (error) throw error;
@@ -443,12 +482,12 @@ export const supabaseBackend: Backend = {
     getCachedSession: lastSession,
     async getSession() {
       const { data, error } = await client.auth.getSession();
-      // 토큰이 만료된 채 오프라인이면 갱신에 실패합니다. 이때 로그아웃시키지 않습니다.
+      // 토큰이 만료된 채 오프라인이면 갱신에 실패합니다. 이때 로그아웃시키지 않고 마지막 로그인을 씁니다.
       if (!data.session && error && isTransientError(error)) return lastSession();
       return rememberSession(toSession(data.session));
     },
+    // 서버 요청을 보낼 수 있는 상태인지. 갱신에 실패하면 클라이언트가 anon 키로 요청을 보내, 저장은 거절되고 조회는 빈 목록이 됩니다.
     async isReady() {
-      // 갱신에 실패하면 클라이언트가 anon 키로 요청을 보내, 저장은 거절되고 조회는 빈 목록이 됩니다.
       const { data } = await client.auth.getSession();
       return !!data.session;
     },
@@ -457,7 +496,7 @@ export const supabaseBackend: Backend = {
       const { data } = client.auth.onAuthStateChange((event, session) => {
         if (event === 'SIGNED_OUT') storageAdapter.removeItem(LAST_SESSION_KEY);
         else if (!session) {
-          // 초기 이벤트의 빈 세션은 오프라인 토큰 갱신 실패일 수 있습니다.
+          // 초기 이벤트의 빈 세션은 오프라인 토큰 갱신 실패일 수 있어 마지막 로그인을 알립니다.
           listener(lastSession());
           return;
         }
@@ -476,7 +515,7 @@ export const supabaseBackend: Backend = {
       if (error) throw error;
     },
     async signUp({ username, password, nickname, name }) {
-      // 닉네임과 본명은 가입 메타데이터로 넘기고, DB 트리거가 프로필을 만듭니다.
+      // 닉네임과 본명은 가입 메타데이터로 넘기고, DB 트리거가 프로필 행을 만듭니다.
       const { error } = await client.auth.signUp({
         email: toAuthEmail(username),
         password,
@@ -485,6 +524,7 @@ export const supabaseBackend: Backend = {
       if (error) throw error;
       return saveRecoveryCode();
     },
+    // 복구 코드 확인과 비밀번호 바꾸기는 관리자 권한이 필요해 Edge Function(recover-account)이 합니다.
     async recover({ username, code, password }) {
       const { data, error } = await client.functions.invoke<{ recoveryCode: string | null }>(
         'recover-account',
@@ -508,7 +548,7 @@ export const supabaseBackend: Backend = {
       throw new Error('둘러보기는 데모 모드에서만 쓸 수 있습니다.');
     },
     async signOut() {
-      // 이 기기만 로그아웃합니다. 기본값(global)은 같은 계정의 다른 기기까지 모두 로그아웃시킵니다.
+      // 이 기기만 로그아웃합니다(scope: 'local'). 기본값(global)은 같은 계정의 다른 기기까지 모두 로그아웃시킵니다.
       // local은 요청 전에 이 기기의 세션부터 지우므로 끊겨 있어도 로그아웃되고, 서버 쪽 토큰은 요청이 닿으면 지웁니다.
       // 토큰이 만료된 채 끊겨 있으면 갱신 재시도가 길어지므로 오래 기다리지 않고 기기에서 직접 정리합니다.
       await withTimeout(client.auth.signOut({ scope: 'local' }), SIGN_OUT_TIMEOUT, null).catch(
@@ -525,6 +565,7 @@ export const supabaseBackend: Backend = {
       // 비밀번호를 바꾸면 다른 기기에 남은 로그인을 끊습니다. 실패해도 비밀번호는 이미 바뀌었습니다.
       await client.auth.signOut({ scope: 'others' }).catch(() => undefined);
     },
+    // 회원 삭제는 관리자 권한이 필요해 Edge Function(delete-account)이 데이터·파일과 함께 지웁니다.
     async deleteAccount() {
       const { error } = await client.functions.invoke('delete-account', { method: 'POST' });
       if (error) throw error;
@@ -540,6 +581,7 @@ export const supabaseBackend: Backend = {
       if (error) throw error;
       return toProfile(data as ProfileRow);
     },
+    // avatar가 undefined면 사진을 그대로 두고, null이면 지우고, 값이 있으면 새 사진으로 바꿉니다.
     async update({ nickname, name, avatar }) {
       const userId = await currentUserId();
       const { data: before, error: readError } = await client
@@ -547,7 +589,8 @@ export const supabaseBackend: Backend = {
         .select('avatar_path')
         .single();
       if (readError) throw readError;
-      let avatarPath: string | null = (before as { avatar_path: string | null }).avatar_path;
+      const previous: string | null = before.avatar_path;
+      let avatarPath = previous;
       if (avatar !== undefined) {
         avatarPath = null;
         if (avatar) {
@@ -565,13 +608,13 @@ export const supabaseBackend: Backend = {
         .eq('id', userId)
         .select('nickname, name, avatar_path')
         .single();
+      // 프로필 저장이 실패하면 방금 올린 새 사진을 지웁니다.
       if (error) {
-        if (avatarPath && avatarPath !== (before as { avatar_path: string | null }).avatar_path) {
+        if (avatarPath && avatarPath !== previous) {
           await client.storage.from(AVATAR_BUCKET).remove([avatarPath]);
         }
         throw error;
       }
-      const previous = (before as { avatar_path: string | null }).avatar_path;
       // 새 프로필을 저장한 뒤에 이전 사진을 지웁니다. 실패해도 프로필은 이미 바뀌었습니다.
       if (previous && previous !== avatarPath) {
         await client.storage.from(AVATAR_BUCKET).remove([previous]);
@@ -591,6 +634,7 @@ export const supabaseBackend: Backend = {
       return rows.sort(byText((row) => row.created_at, -1)).map(toPlace);
     },
     get: getPlace,
+    // upsert: 오프라인에서 미리 정한 id로 다시 보내도 중복되지 않습니다.
     async create(input, id) {
       const { data, error } = await client
         .from('places')
@@ -625,6 +669,7 @@ export const supabaseBackend: Backend = {
       const paths = records.flatMap((record) =>
         record.record_photos.map((photo) => photo.storage_path),
       );
+      // 장소를 지우면 DB가 기록과 사진 행을 함께 지웁니다(on delete cascade). 파일은 직접 지웁니다.
       const { error } = await client.from('places').delete().eq('id', id);
       if (error) throw error;
       await removeFiles(paths);
@@ -653,7 +698,7 @@ export const supabaseBackend: Backend = {
       try {
         await syncPhotos(data.id, input);
       } catch (photoError) {
-        // 사진 저장에 실패하면 재시도 시 기록이 중복되지 않도록 되돌립니다.
+        // 사진 저장에 실패하면 다시 보낼 때 기록이 중복되지 않도록 되돌립니다.
         await client.from('records').delete().eq('id', data.id);
         throw photoError;
       }
@@ -747,8 +792,8 @@ export const supabaseBackend: Backend = {
       );
       return rows.sort(byText((row) => row.checked_at)).map(toCheckIn);
     },
+    // 여행지마다 하나만 남기므로 이미 있으면 새로 쓰지 않고(ignoreDuplicates) 기존 행을 다시 읽어 돌려줍니다.
     async create(checkIn) {
-      // 여행지마다 하나만 남기므로 이미 있으면 새로 쓰지 않고 기존 행을 돌려줍니다.
       const { error } = await client.from('checkins').upsert(
         {
           id: checkIn.id,
@@ -775,14 +820,14 @@ export const supabaseBackend: Backend = {
     async places(query) {
       const { data, error } = await client.functions.invoke('place-search', { body: { query } });
       if (error) throw error;
-      return data.results;
+      return searchResponse.parse(data).results;
     },
     async reverseGeocode(latitude, longitude) {
       const { data, error } = await client.functions.invoke('place-search', {
         body: { latitude, longitude },
       });
       if (error) throw error;
-      return data.address;
+      return reverseResponse.parse(data).address;
     },
   },
 };

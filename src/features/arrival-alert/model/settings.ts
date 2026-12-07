@@ -1,9 +1,11 @@
+// 도착 알림을 켜고 끄고, 지켜볼 지역을 다시 등록하는 곳입니다.
+
 import * as Location from 'expo-location';
 import * as Notifications from 'expo-notifications';
 import { AndroidImportance } from 'expo-notifications';
 import { Platform } from 'react-native';
 import { DESTINATIONS } from '@/entities/destination';
-import { parseStoredJson, storageAdapter } from '@/shared/lib';
+import { isRecord, parseStoredJson, storageAdapter } from '@/shared/lib';
 import { ARRIVAL_CHANNEL } from './arrival';
 import { ARRIVAL_TASK, pickRegions } from './regions';
 
@@ -24,27 +26,29 @@ let generation = 0;
 
 export const isArrivalAlertEnabled = () => storageAdapter.getItem(ENABLED_KEY) === '1';
 
+/** 켜기의 결과. 실패 이유마다 다른 안내를 보여 주려고 글자 유니언으로 나눕니다. */
 export type EnableResult =
   | 'enabled'
   | 'location-denied'
   | 'background-denied'
   | 'notification-denied'
-  /** 지역 감시를 지원하지 않는 기기(일부 시뮬레이터 등) */
+  // 지역 감시를 지원하지 않는 기기(일부 시뮬레이터 등)
   | 'unavailable';
 
 const isGeofencingUnavailable = (error: unknown) =>
-  (error as { code?: string } | null)?.code === 'ERR_GEOFENCING_UNAVAILABLE';
+  isRecord(error) && error.code === 'ERR_GEOFENCING_UNAVAILABLE';
 
-/** 위치(사용 중 → 항상)와 알림 권한을 차례로 받고 지역을 등록합니다. */
+/** 위치(사용 중 → 항상)와 알림 권한을 차례로 받고 지역을 등록합니다. 하나라도 거절하면 그 이유를 돌려줍니다. */
 export const enableArrivalAlert = async (
   checkedIds: ReadonlySet<string>,
 ): Promise<EnableResult> => {
+  // '항상 허용'은 '사용 중 허용'을 먼저 받아야 물을 수 있습니다(iOS·Android 규칙).
   const foreground = await Location.requestForegroundPermissionsAsync();
   if (!foreground.granted) return 'location-denied';
   const background = await Location.requestBackgroundPermissionsAsync();
   if (!background.granted) return 'background-denied';
+  // Android 13 이상은 채널이 있어야 알림 권한 창이 뜹니다.
   if (Platform.OS === 'android') {
-    // Android 13 이상은 채널이 있어야 알림 권한 창이 뜹니다.
     await Notifications.setNotificationChannelAsync(ARRIVAL_CHANNEL, {
       name: '여행지 도착',
       importance: AndroidImportance.DEFAULT,
@@ -56,8 +60,8 @@ export const enableArrivalAlert = async (
   storageAdapter.setItem(ENABLED_KEY, '1');
   try {
     await syncArrivalRegions(checkedIds);
-  } catch (error) {
     // 지역을 등록하지 못했으면 다음 실행 때 켜진 것처럼 보이지 않도록 되돌립니다.
+  } catch (error) {
     await disableArrivalAlert().catch(() => undefined);
     if (isGeofencingUnavailable(error)) return 'unavailable';
     throw error;
@@ -65,6 +69,7 @@ export const enableArrivalAlert = async (
   return 'enabled';
 };
 
+/** 등록된 감시가 있을 때만 멈춥니다. 확인이 실패하면 없는 것으로 봅니다. */
 export const stopRegions = async () => {
   if (await Location.hasStartedGeofencingAsync(ARRIVAL_TASK).catch(() => false)) {
     await Location.stopGeofencingAsync(ARRIVAL_TASK);
@@ -81,7 +86,9 @@ export const disableArrivalAlert = async () => {
 /** 켜져 있으면 지금 위치에서 가까운 미인증 여행지로 지역을 다시 고릅니다. '항상' 권한이 사라졌으면 설정도 끕니다. */
 export const syncArrivalRegions = async (checkedIds?: ReadonlySet<string>) => {
   if (!isArrivalAlertEnabled()) return;
+  // 시작할 때의 번호를 기억해, 아래에서 기다리는 사이 바뀌었는지 봅니다.
   const started = generation;
+  // 화면에서 부를 때는 받은 인증 목록을 남기고, 백그라운드에서 부를 때는 남겨 둔 목록을 씁니다.
   if (checkedIds) storageAdapter.setItem(CHECKED_KEY, JSON.stringify([...checkedIds]));
   const checked = checkedIds ?? readChecked();
   const { granted } = await Location.getBackgroundPermissionsAsync();
@@ -89,6 +96,7 @@ export const syncArrivalRegions = async (checkedIds?: ReadonlySet<string>) => {
     await disableArrivalAlert();
     return;
   }
+  // 30분 안의 마지막 위치가 있으면 그것을, 없으면 정확도를 낮춰 빨리 새 위치를 받습니다.
   const position =
     (await Location.getLastKnownPositionAsync({ maxAge: 30 * 60 * 1000 })) ??
     (await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Low }).catch(() => null));

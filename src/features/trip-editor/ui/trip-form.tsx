@@ -1,3 +1,5 @@
+// 여정(여러 여행지를 잇는 계획) 만들기·고치기 폼입니다.
+
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as Crypto from 'expo-crypto';
 import { useMemo, useState } from 'react';
@@ -38,6 +40,7 @@ const IconButton = ({
   onPress,
 }: {
   label: string;
+  // 아이콘 컴포넌트의 타입을 아이콘 하나(X)의 타입으로 대신 적습니다(모두 같은 모양).
   icon: typeof X;
   onPress: () => void;
 }) => (
@@ -55,6 +58,7 @@ export const TripForm = ({ trip, initialTitle, initialStops, onSaved }: TripForm
   const save = useSaveTrip();
   const places = usePlaces();
   const lock = useSubmitLock();
+  // 여행지 추가 검색어. 폼 값이 아니라 화면 상태라 useState에 둡니다.
   const [query, setQuery] = useState('');
   const {
     control,
@@ -72,6 +76,7 @@ export const TripForm = ({ trip, initialTitle, initialStops, onSaved }: TripForm
   });
   const allowLeave = useUnsavedGuard(isDirty);
 
+  // 검색어가 없을 때 보여 줄 "가고 싶어요" 여행지들. 장소 목록이 바뀔 때만 다시 고릅니다.
   const wished = useMemo(
     () =>
       (places.data ?? []).flatMap((place) => {
@@ -85,6 +90,7 @@ export const TripForm = ({ trip, initialTitle, initialStops, onSaved }: TripForm
     handleSubmit((values) => {
       if (!lock.take()) return;
       save.mutate(
+        // 새 여정은 기기에서 id를 만들어, 오프라인에서도 바로 저장하고 나중에 같은 id로 올립니다.
         { ...values, id: trip?.id ?? Crypto.randomUUID() },
         {
           onSuccess: (saved) => {
@@ -153,6 +159,7 @@ export const TripForm = ({ trip, initialTitle, initialStops, onSaved }: TripForm
         <Controller
           control={control}
           name="stops"
+          // 들를 곳 목록은 화면이 복잡해 render 안에서 도우미 함수를 만들어 씁니다.
           render={({ field, fieldState }) => {
             const stops = field.value;
             const add = (id: string) => {
@@ -174,6 +181,7 @@ export const TripForm = ({ trip, initialTitle, initialStops, onSaved }: TripForm
                 ) : null}
                 {stops.map((id, index) => {
                   const stop = findDestination(id);
+                  // 카탈로그에서 빠진 여행지는 그리지 않습니다.
                   if (!stop) return null;
                   return (
                     <XStack key={id} alignItems="center" gap={4}>
@@ -215,6 +223,7 @@ export const TripForm = ({ trip, initialTitle, initialStops, onSaved }: TripForm
                   </AppText>
                 ) : null}
                 {candidates
+                  // 이미 넣은 여행지는 후보에서 뺍니다.
                   .filter((item) => !stops.includes(item.id))
                   .map((item) => (
                     <ListRow

@@ -1,3 +1,5 @@
+// OS가 앱을 깨워 부르는 백그라운드 작업(지역 출입)과 알림 표시 방식을 정의합니다.
+
 import * as Location from 'expo-location';
 import * as Notifications from 'expo-notifications';
 import * as TaskManager from 'expo-task-manager';
@@ -13,25 +15,28 @@ type GeofenceData = {
 };
 
 // 백그라운드에서 앱이 깨어날 때도 등록되도록 모듈을 불러오는 순간 정의합니다(루트 레이아웃에서 불러옴).
+// 개발 중 빠른 새로 고침으로 두 번 불려도 한 번만 정의합니다.
 if (!TaskManager.isTaskDefined(ARRIVAL_TASK)) {
   TaskManager.defineTask<GeofenceData>(ARRIVAL_TASK, async ({ data, error }) => {
-    if (error || !data?.region.identifier) return;
+    const id = data?.region.identifier;
+    // 오류이거나 어느 지역인지 모르면 할 일이 없습니다. 여기서 확인한 뒤로는 id가 문자열로 좁혀집니다.
+    if (error || !data || !id) return;
     // 꺼진 뒤에 남은 지역(멈추기 실패, 꺼지는 중에 등록된 경우)은 알리지 않고 멈춥니다.
     if (!isArrivalAlertEnabled()) {
       await stopRegions().catch(() => undefined);
       return;
     }
-    const { eventType, region } = data;
-    if (region.identifier === REFRESH_REGION_ID) {
+    const { eventType } = data;
+    if (id === REFRESH_REGION_ID) {
       // 멀리 이동했으므로 새 위치에서 가까운 여행지로 다시 고릅니다.
       if (eventType === Location.GeofencingEventType.Exit) await syncArrivalRegions();
       return;
     }
-    if (eventType === Location.GeofencingEventType.Enter) await notifyArrival(region.identifier!);
+    if (eventType === Location.GeofencingEventType.Enter) await notifyArrival(id);
   });
 }
 
-// 앱을 쓰는 중에 들어와도 배너로 보여 줍니다.
+// 앱을 쓰는 중에 알림이 와도 배너로 보여 줍니다(기본값은 앱이 앞에 있으면 보여 주지 않음).
 Notifications.setNotificationHandler({
   handleNotification: async () => ({
     shouldShowBanner: true,

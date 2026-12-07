@@ -11,6 +11,7 @@ const envSchema = z.object({
   VITE_SUPABASE_ANON_KEY: z.string().optional(),
 });
 
+/** safeParse는 실패해도 예외를 던지지 않습니다. 값이 틀리면 빈 값으로 보고 데모 모드로 돕니다. */
 const parsed = envSchema.safeParse(import.meta.env);
 const raw = parsed.success ? parsed.data : {};
 

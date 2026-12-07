@@ -26,6 +26,7 @@ export function ReportsPage() {
   const reports = useReports();
   const users = useUsers();
   const [status, setStatus] = useState<ReportStatus | 'all'>('open');
+  // 처리하려고 고른 신고. null이면 대화상자가 닫혀 있습니다.
   const [handling, setHandling] = useState<Report | null>(null);
   const userOf = (id: string) => users.data?.find((user) => user.id === id);
   const list = useMemo(
@@ -39,6 +40,7 @@ export function ReportsPage() {
     <>
       <PageHead en="Reports" ko="신고 처리" />
       <div className="section">
+        {/* 상태 거르기 버튼 묶음. aria-pressed로 지금 고른 버튼을 알립니다. */}
         <div className="segmented" role="group" aria-label="처리 상태로 거르기">
           {[...reportStatusSchema.options, 'all' as const].map((value) => (
             <button
@@ -63,6 +65,7 @@ export function ReportsPage() {
           {list.map((report) => {
             const target = userOf(report.targetId);
             const reporter = userOf(report.reporterId);
+            // 대상 회원이 탈퇴했으면 이름 대신 '탈퇴한 회원'으로 보여 줍니다.
             const name = target?.nickname ?? '탈퇴한 회원';
             return (
               <ArticleRow
@@ -102,6 +105,7 @@ export function ReportsPage() {
                     ) : null}
                   </>
                 }
+                // 처리 대기인 신고에만 처리 버튼을 둡니다.
                 actions={
                   report.status === 'open' ? (
                     <Button

@@ -1,4 +1,4 @@
-/** 직접 그린 로고: 붉은 칸의 흰 N과 비스듬한 획(레퍼런스 로고의 구성을 따르되 글자는 새로 그림). */
+/** 직접 그린 로고: 붉은 칸의 흰 N과 비스듬한 획. 이름은 옆 링크가 읽으므로 장식입니다. */
 export function LogoMark() {
   return (
     <svg className="logo-mark" viewBox="0 0 48 48" aria-hidden="true" focusable="false">

@@ -4,8 +4,16 @@ import { View, XStack, YStack } from 'tamagui';
 import { DESTINATIONS } from '@/entities/destination';
 import { usePlaces } from '@/entities/place';
 import { computeStats, recordYears, useRecords, type RecordStats } from '@/entities/record';
-import { formatPrice, toErrorMessage } from '@/shared/lib';
-import { AppText, Chip, Divider, Header, LoadingView, MessageView } from '@/shared/ui';
+import { formatPrice } from '@/shared/lib';
+import {
+  AppText,
+  Chip,
+  Divider,
+  Header,
+  LoadingView,
+  MessageView,
+  QueryErrorView,
+} from '@/shared/ui';
 import { MonthlyChart } from './monthly-chart';
 
 const Stat = ({ label, value, testID }: { label: string; value: string; testID?: string }) => (
@@ -53,6 +61,7 @@ export const StatsPage = () => {
   const [year, setYear] = useState(() => new Date().getFullYear());
   const stats = useMemo(() => computeStats(records.data ?? [], year), [records.data, year]);
   const places = usePlaces();
+  // 도감 수집률. 기록이 있는 카탈로그 여행지를 셉니다.
   const collection = useMemo(() => {
     const visited = new Set(
       (places.data ?? []).filter((place) => place.recordCount > 0).map((place) => place.catalogId),
@@ -70,11 +79,7 @@ export const StatsPage = () => {
       {records.isPending ? (
         <LoadingView />
       ) : records.isError && !records.data ? (
-        <MessageView
-          message={toErrorMessage(records.error)}
-          actionLabel="다시 시도"
-          onAction={() => records.refetch()}
-        />
+        <QueryErrorView error={records.error} onRetry={() => records.refetch()} />
       ) : (
         <ScrollView contentContainerStyle={{ padding: 20, gap: 28, paddingBottom: 40 }}>
           <XStack gap={12}>

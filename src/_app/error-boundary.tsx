@@ -13,6 +13,7 @@ import { reportError } from './monitoring';
  */
 export const AppErrorBoundary = ({ error, retry }: ErrorBoundaryProps) => {
   const scheme = useColorScheme() === 'dark' ? 'dark' : 'light';
+  // 오류가 바뀔 때마다 한 번씩 모니터링으로 보내고 콘솔에 남깁니다.
   useEffect(() => {
     SplashScreen.hideAsync().catch(() => undefined);
     reportError(error);
@@ -24,6 +25,7 @@ export const AppErrorBoundary = ({ error, retry }: ErrorBoundaryProps) => {
         <MessageView
           message="화면을 보여 주지 못했습니다. 다시 시도해도 같으면 앱을 껐다가 다시 열어 주세요."
           actionLabel="다시 시도"
+          // retry는 Expo Router가 주는 "그 화면 다시 그리기" 함수입니다.
           onAction={() => void retry()}
         />
       </View>

@@ -12,6 +12,7 @@ export type ExportFormat = 'json' | 'csv';
 const MIME: Record<ExportFormat, string> = { json: 'application/json', csv: 'text/csv' };
 
 const shareFile = async (format: ExportFormat) => {
+  // 다섯 목록을 동시에 받습니다. CSV는 인증 목록이 필요 없어 빈 배열로 대신합니다.
   const [places, records, checklist, trips, checkins] = await Promise.all([
     backend.places.list(),
     backend.records.list(),
@@ -34,6 +35,7 @@ const shareFile = async (format: ExportFormat) => {
     downloadOnWeb(new Blob([content], { type: MIME[format] }), name);
     return;
   }
+  // 캐시 폴더에 잠깐 파일을 만들어 공유 창에 넘깁니다.
   const file = new File(Paths.cache, name);
   file.create({ overwrite: true });
   file.write(content);
@@ -42,10 +44,11 @@ const shareFile = async (format: ExportFormat) => {
       mimeType: MIME[format],
       dialogTitle: '신세계 내보내기',
     });
+    // 공유가 끝나면(성공·취소 모두) 개인 기록 사본을 기기에 남기지 않습니다.
   } finally {
-    // 공유가 끝나면 개인 기록 사본을 기기에 남기지 않습니다.
     if (file.exists) file.delete();
   }
 };
 
+/** useMutation으로 감싸 화면이 isPending으로 버튼에 돌림표를 보여 줄 수 있게 합니다. */
 export const useExportData = () => useMutation({ mutationFn: shareFile });

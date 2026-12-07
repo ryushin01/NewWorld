@@ -1,3 +1,5 @@
+// 여행 기록을 읽고 저장·삭제하는 쿼리 훅입니다.
+
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useCallback } from 'react';
 import { backend, QUERY_ROOTS, type RecordSaveInput, type TripRecord } from '@/shared/api';
@@ -13,6 +15,8 @@ const recordKeys = {
  * 오프라인 계층이 어차피 전체를 받아 거르므로, 장소마다 따로 받으면 같은 목록을 여러 번 내려받습니다.
  */
 export const useRecords = (placeId?: string) => {
+  // select는 캐시의 데이터를 화면에 넘기기 전에 바꾸는 함수입니다. useCallback으로 같은 함수를 유지해야
+  // TanStack Query가 렌더마다 다시 거르지 않습니다.
   const select = useCallback(
     (records: TripRecord[]) => records.filter((record) => record.placeId === placeId),
     [placeId],
@@ -20,6 +24,7 @@ export const useRecords = (placeId?: string) => {
   return useQuery({
     queryKey: recordKeys.list,
     queryFn: () => backend.records.list(),
+    // 장소를 넘기지 않으면 거르지 않고 전체를 줍니다.
     select: placeId ? select : undefined,
   });
 };

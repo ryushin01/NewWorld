@@ -15,6 +15,7 @@ export function DestinationNewPage() {
   );
 }
 
+/** 주소의 :id로 여행지를 찾아 수정 폼을 엽니다. */
 export function DestinationEditPage() {
   const id = useParam('id');
   const destinations = useDestinations();
@@ -29,6 +30,7 @@ export function DestinationEditPage() {
         {destinations.data && !item ? (
           <ButtonLink to="/destinations">여행지를 찾을 수 없습니다. 목록으로</ButtonLink>
         ) : null}
+        {/* key가 바뀌면 폼을 새로 만들어, 저장된 새 값으로 기본값을 다시 채웁니다. */}
         {item ? <DestinationForm key={item.updatedAt} initial={item} /> : null}
       </div>
     </>

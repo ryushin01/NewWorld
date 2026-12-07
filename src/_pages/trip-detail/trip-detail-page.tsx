@@ -1,3 +1,5 @@
+// 여정 상세 화면. 지도에 들를 곳을 선으로 잇고, 여정 이름으로 체크리스트를 만들 수 있습니다.
+
 import * as Crypto from 'expo-crypto';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Alert, ScrollView } from 'react-native';
@@ -7,6 +9,7 @@ import { View, YStack } from 'tamagui';
 import {
   buildDefaultItems,
   buildFantasyItems,
+  LIST_NAME_LIMIT,
   useChecklist,
   useUpsertChecklist,
 } from '@/entities/checklist';
@@ -29,10 +32,11 @@ import {
 } from '@/shared/ui';
 import { PlaceMarker } from '@/widgets/place-map';
 
-const LIST_NAME_LIMIT = 50;
+/** 가까운 곳만 있어도 지도가 너무 확대되지 않게 최소 폭을 둡니다. PADDING은 가장자리 여유(1.5배)입니다. */
 const MIN_DELTA = 2;
 const PADDING = 1.5;
 
+/** 들를 곳이 모두 보이는 지도 영역(가운데와 폭)을 구합니다. */
 const regionOf = (stops: Destination[]) => {
   const latitudes = stops.map((stop) => stop.latitude);
   const longitudes = stops.map((stop) => stop.longitude);
@@ -73,8 +77,10 @@ export const TripDetailPage = () => {
   });
   const saved = savedByCatalogId(places.data ?? []);
   const visited = stops.filter((stop) => (saved.get(stop.id)?.recordCount ?? 0) > 0).length;
+  // 체크리스트 목록 이름의 길이 상한에 맞춰 여정 이름을 자릅니다.
   const listName = data.title.slice(0, LIST_NAME_LIMIT);
 
+  // 이 여정의 목록이 있으면 열고, 없으면 기본 준비물(모두 환상 세계면 환상 준비물)로 만든 뒤 엽니다.
   const openChecklist = () => {
     const go = () => router.push(`/checklist?list=${encodeURIComponent(listName)}`);
     if ((checklist.data ?? []).some((item) => item.listName === listName)) {
@@ -143,6 +149,7 @@ export const TripDetailPage = () => {
               pitchEnabled={false}
               region={regionOf(stops)}
             >
+              {/* geodesic은 지구 곡면을 따라 선을 그려, 먼 곳 사이도 실제 경로에 가깝게 보입니다. */}
               <Polyline
                 coordinates={stops.map(({ latitude, longitude }) => ({ latitude, longitude }))}
                 strokeColor={colors.brandText}

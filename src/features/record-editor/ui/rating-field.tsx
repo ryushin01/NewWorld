@@ -3,6 +3,7 @@ import { AppIcon, AppText, Touchable, Star } from '@/shared/ui';
 
 type RatingFieldProps = { value: number | null; onChange: (next: number | null) => void };
 
+/** 별점 1~5. 같은 별을 다시 누르면 별점을 지웁니다. 별 다섯 개가 라디오 버튼 묶음처럼 동작합니다. */
 export const RatingField = ({ value, onChange }: RatingFieldProps) => (
   <YStack gap={8}>
     <AppText size="caption" tone="muted" bold>
@@ -25,6 +26,7 @@ export const RatingField = ({ value, onChange }: RatingFieldProps) => (
             size={28}
             strokeWidth={1.5}
             color="ink"
+            // 고른 점수까지 별을 채웁니다.
             fill={value && score <= value ? 'brand' : undefined}
           />
         </Touchable>

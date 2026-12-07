@@ -13,15 +13,17 @@ import {
   Header,
   HeaderTextButton,
   LoadingView,
-  MessageView,
   Touchable,
+  QueryErrorView,
 } from '@/shared/ui';
 import { PhotoGallery } from '@/widgets/photo-gallery';
 
+/** 이름 붙은 튜플: [이름표, 값] 두 칸 배열입니다. 이름은 읽기 쉽게 붙인 것이고 실제로는 배열입니다. */
 type Item = [label: string, value: string];
 
 const stars = (rating: number) => `${'★'.repeat(rating)}${'☆'.repeat(5 - rating)} (${rating}점)`;
 
+/** 기록 분류(실존·환상)에 맞는 구역과 줄을 만듭니다. 값이 빈 줄은 아래 Section이 뺍니다. */
 const buildSections = (record: TripRecord): [string, Item[]][] => {
   const common: [string, Item[]][] = [
     [
@@ -64,6 +66,7 @@ const buildSections = (record: TripRecord): [string, Item[]][] => {
 
 const Section = ({ title, items }: { title: string; items: Item[] }) => {
   const filled = items.filter(([, value]) => value);
+  // 채운 칸이 하나도 없으면 구역 제목도 그리지 않습니다.
   if (filled.length === 0) return null;
   return (
     <YStack gap={10}>
@@ -93,11 +96,7 @@ export const RecordDetailPage = () => {
       <View flex={1} backgroundColor="surface">
         <Header title="기록" />
         {record.isError ? (
-          <MessageView
-            message={toErrorMessage(record.error)}
-            actionLabel="다시 시도"
-            onAction={() => record.refetch()}
-          />
+          <QueryErrorView error={record.error} onRetry={() => record.refetch()} />
         ) : (
           <LoadingView />
         )}

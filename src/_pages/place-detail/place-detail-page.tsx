@@ -1,3 +1,5 @@
+// 직접 만든 장소의 상세 화면입니다. 카탈로그 여행지는 여행지 상세로 보냅니다.
+
 import * as Clipboard from 'expo-clipboard';
 import { Redirect, useLocalSearchParams, useRouter } from 'expo-router';
 import { Alert, ScrollView, Share } from 'react-native';
@@ -7,8 +9,8 @@ import { KIND_META, KindBadge, useDeletePlace, usePlace } from '@/entities/place
 import { RecordRow, useRecords } from '@/entities/record';
 import { formatCoordinate, openInMaps, toErrorMessage } from '@/shared/lib';
 import {
+  ActionButton,
   AppIcon,
-  AppMapView,
   AppText,
   BottomCta,
   Button,
@@ -16,40 +18,14 @@ import {
   Header,
   HeaderTextButton,
   LoadingView,
-  MessageView,
   Tag,
-  Touchable,
   Copy,
   ExternalLink,
   MapPin,
   Share2,
+  QueryErrorView,
 } from '@/shared/ui';
-import { PlaceMarker } from '@/widgets/place-map';
-
-const ActionButton = ({
-  label,
-  icon,
-  onPress,
-}: {
-  label: string;
-  icon: React.ReactNode;
-  onPress: () => void;
-}) => (
-  <Touchable
-    onPress={onPress}
-    accessibilityLabel={label}
-    flex={1}
-    alignItems="center"
-    justifyContent="center"
-    paddingVertical={8}
-    gap={4}
-  >
-    {icon}
-    <AppText size="caption" tone="ink">
-      {label}
-    </AppText>
-  </Touchable>
-);
+import { MiniMap } from '@/widgets/place-map';
 
 export const PlaceDetailPage = () => {
   const router = useRouter();
@@ -63,11 +39,7 @@ export const PlaceDetailPage = () => {
       <View flex={1} backgroundColor="surface">
         <Header title="장소" />
         {place.isError ? (
-          <MessageView
-            message={toErrorMessage(place.error)}
-            actionLabel="다시 시도"
-            onAction={() => place.refetch()}
-          />
+          <QueryErrorView error={place.error} onRetry={() => place.refetch()} />
         ) : (
           <LoadingView />
         )}
@@ -93,6 +65,7 @@ export const PlaceDetailPage = () => {
             remove.mutate(id, {
               onSuccess: () => {
                 toast.success('장소를 삭제했습니다.');
+                // 지운 장소의 화면들을 쌓인 기록에서 걷어 내고 첫 화면으로 돌아갑니다.
                 router.dismissTo('/');
               },
               onError: (error) => toast.error(toErrorMessage(error, '삭제하지 못했습니다.')),
@@ -110,18 +83,7 @@ export const PlaceDetailPage = () => {
       />
       <ScrollView contentContainerStyle={{ paddingBottom: 32 }}>
         <View height={180} accessible accessibilityLabel={`${data.name} 위치 지도`}>
-          <AppMapView
-            style={{ flex: 1 }}
-            liteMode
-            pointerEvents="none"
-            scrollEnabled={false}
-            zoomEnabled={false}
-            rotateEnabled={false}
-            pitchEnabled={false}
-            region={{ ...coordinate, latitudeDelta: 0.03, longitudeDelta: 0.03 }}
-          >
-            <PlaceMarker coordinate={coordinate} kind={data.kind} />
-          </AppMapView>
+          <MiniMap coordinate={coordinate} kind={data.kind} delta={0.03} />
         </View>
         <YStack padding={20} gap={10}>
           <KindBadge kind={data.kind} />
@@ -149,14 +111,15 @@ export const PlaceDetailPage = () => {
         <XStack paddingHorizontal={20} paddingBottom={12}>
           <ActionButton
             label="지도 앱"
-            icon={<AppIcon icon={ExternalLink} size={20} color="ink" strokeWidth={1.5} />}
+            icon={ExternalLink}
             onPress={() =>
               openInMaps(data).then((opened) => opened || toast.error('지도 앱을 열지 못했습니다.'))
             }
           />
           <ActionButton
             label="주소 복사"
-            icon={<AppIcon icon={Copy} size={20} color="ink" strokeWidth={1.5} />}
+            icon={Copy}
+            // 주소가 없으면 좌표를 복사합니다.
             onPress={async () => {
               await Clipboard.setStringAsync(
                 data.address || formatCoordinate(data.latitude, data.longitude),
@@ -166,7 +129,7 @@ export const PlaceDetailPage = () => {
           />
           <ActionButton
             label="공유"
-            icon={<AppIcon icon={Share2} size={20} color="ink" strokeWidth={1.5} />}
+            icon={Share2}
             onPress={() =>
               Share.share({
                 message: `${data.name}\n${data.address}\n${formatCoordinate(data.latitude, data.longitude)}`,

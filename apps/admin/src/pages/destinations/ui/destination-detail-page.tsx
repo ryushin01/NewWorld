@@ -6,6 +6,7 @@ import { useDestinations } from '@admin/entities/destination';
 import { useStamps } from '@admin/entities/stamp';
 import { HiddenToggle } from '@admin/features/toggle-hidden';
 
+/** 여행지 상세: 기본 정보, 받은 스탬프 수, 이 여행지를 지나는 코스 */
 export function DestinationDetailPage() {
   const id = useParam('id');
   const destinations = useDestinations();

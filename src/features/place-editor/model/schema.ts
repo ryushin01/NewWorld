@@ -2,6 +2,7 @@ import { z } from 'zod';
 import type { PlaceInput } from '@/shared/api';
 import { LIMITS } from '@/shared/config';
 
+/** 장소 저장 입력 검사. 글자 수 상한은 DB 제약과 같은 LIMITS를 씁니다. */
 export const placeSchema = z.object({
   name: z
     .string()
@@ -10,7 +11,7 @@ export const placeSchema = z.object({
     .max(LIMITS.title, `${LIMITS.title}자 이내로 입력해 주세요.`),
   kind: z.enum(['real', 'fantasy']),
   // 검색·지도에서 받아 오는 값이라 입력 칸이 없으므로 넘치면 잘라 저장합니다.
-  // DB(char_length)처럼 글자(코드 포인트) 단위로 잘라 이모지 같은 글자가 반으로 쪼개지지 않게 합니다.
+  // DB(char_length)처럼 글자(코드 포인트) 단위로 잘라 이모지 같은 글자가 반으로 쪼개지지 않게 합니다(Array.from).
   address: z.string().transform((value) => Array.from(value).slice(0, LIMITS.address).join('')),
   latitude: z.number(),
   longitude: z.number(),
@@ -20,4 +21,5 @@ export const placeSchema = z.object({
     .max(LIMITS.tags, `태그는 ${LIMITS.tags}개까지 넣을 수 있습니다.`),
   catalogId: z.string().nullable(),
   wishlisted: z.boolean(),
+  // satisfies로 이 스키마가 PlaceInput 모양과 맞는지 검사합니다. 칸이 빠지거나 타입이 다르면 여기서 오류가 납니다.
 }) satisfies z.ZodType<PlaceInput>;

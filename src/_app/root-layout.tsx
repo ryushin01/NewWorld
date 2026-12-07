@@ -1,4 +1,6 @@
-// 오류 모니터링은 다른 모듈보다 먼저 시작해 앱을 여는 중의 오류도 잡습니다.
+// 앱의 뿌리 레이아웃. 세션·글꼴을 준비하고, 로그인 여부로 들어갈 수 있는 화면을 나눕니다.
+
+// 오류 모니터링은 다른 모듈보다 먼저 시작해 앱을 여는 중의 오류도 잡습니다(import는 적힌 순서대로 실행됨).
 import { withMonitoring } from './monitoring';
 import { useQueryClient } from '@tanstack/react-query';
 import { Stack } from 'expo-router';
@@ -13,10 +15,11 @@ import { installWebAlert } from '@/shared/lib';
 import { useAppFonts, useColors } from '@/shared/ui';
 import { Providers } from './providers';
 
+// 준비가 끝날 때까지 스플래시를 내리지 않습니다.
 SplashScreen.preventAutoHideAsync();
 installWebAlert();
 
-/** 다른 계정의 데이터가 남지 않도록 로그아웃하면 캐시를 비웁니다. */
+/** 다른 계정의 데이터가 남지 않도록 로그아웃하거나 계정이 바뀌면 쿼리 캐시를 비웁니다. */
 const useClearCacheOnSignOut = () => {
   const client = useQueryClient();
   const userId = useSessionStore((state) => state.session?.userId);
@@ -50,6 +53,7 @@ const Navigator = () => {
       <Stack
         screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.surface } }}
       >
+        {/* Stack.Protected: guard가 false면 이 안의 화면에 들어갈 수 없고 redirectTo로 보냅니다. */}
         {/* 이름순 첫 화면이 아니라 로그인 화면으로 보내도록 돌아갈 곳을 정해 둡니다. */}
         <Stack.Protected guard={!!session} redirectTo="/sign-in">
           <Stack.Screen name="(tabs)" />
@@ -77,6 +81,7 @@ const Navigator = () => {
           <Stack.Screen name="password" />
           <Stack.Screen name="recovery-code" />
         </Stack.Protected>
+        {/* 로그인한 사람은 로그인·가입 화면에 들어가지 않고 첫 화면으로 갑니다. */}
         <Stack.Protected guard={!session} redirectTo="/">
           <Stack.Screen name="sign-in" />
           <Stack.Screen name="sign-up" />

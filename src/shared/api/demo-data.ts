@@ -1,7 +1,9 @@
+// 데모 모드의 예시 데이터(모두 가상). 둘러보기(guest) 계정의 장소·기록, 장소 검색 결과, ryushin0(마스터) 계정의 장소·기록·현장 인증입니다.
+// 마스터 데이터의 원본은 demo-master.ts의 MASTER_VISITS 하나이고, 여기서 앱 모양으로 바꿉니다.
+
 import { MASTER_JOINED_AT, MASTER_VISITS } from './demo-master';
 import type { CheckIn, Place, SearchResult, TripRecord } from './types';
 
-// 저장한 장소와 기록은 모두 가상 데이터입니다.
 const place = (
   id: string,
   name: string,
@@ -154,7 +156,6 @@ export const DEMO_SEARCH: SearchResult[] = [
   { id: 's4', name: '시엠립', address: '캄보디아 시엠립', latitude: 13.361, longitude: 103.86 },
 ];
 
-/** ryushin0(마스터) 계정의 장소·기록·인증. 여행지 55곳을 모두 다녀와 기록하고 현장 인증했습니다. */
 export const MASTER_PLACES: Place[] = MASTER_VISITS.map((visit) => ({
   ...place(
     `master-${visit.catalogId}`,

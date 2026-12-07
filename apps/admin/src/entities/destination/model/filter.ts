@@ -1,5 +1,6 @@
 import { LORE_LABELS, type Destination, type Lore, type Realm } from '@admin/shared/api';
 
+/** 여행지 목록의 검색어와 거르기 값. 'all'은 거르지 않는다는 뜻입니다. */
 export type DestinationFilter = {
   keyword: string;
   realm: Realm | 'all';
@@ -14,7 +15,7 @@ export const EMPTY_FILTER: DestinationFilter = {
   visibility: 'all',
 };
 
-/** 이름·원어·지역·묶음·소개·분류에서 찾고, 세계·분류·공개 여부로 거릅니다. */
+/** 이름·원어·지역·묶음·소개·분류에서 찾고(대소문자 무시), 세계·분류·공개 여부로 거릅니다. */
 export function filterDestinations(list: Destination[], filter: DestinationFilter) {
   const term = filter.keyword.trim().toLowerCase();
   return list.filter((item) => {

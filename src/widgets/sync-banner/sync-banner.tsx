@@ -3,14 +3,17 @@ import { XStack } from 'tamagui';
 import { useSyncState } from '@/shared/api';
 import { AppIcon, AppText, Touchable, CloudOff, RefreshCw, TriangleAlert } from '@/shared/ui';
 
-/** 끊겼거나 올리지 못한 변경이 있을 때만 지도 위에 나타납니다. */
+/** 끊겼거나 서버에 올리지 못한 변경이 있을 때만 지도 위에 나타나는 작은 띠입니다. 누르면 동기화 화면으로 갑니다. */
 export const SyncBanner = () => {
   const router = useRouter();
+  // 오프라인 대기열의 상태(연결 여부, 보낼 작업 목록)를 구독합니다.
   const { online, ops } = useSyncState();
   const failed = ops.filter((op) => op.status === 'failed').length;
   const pending = ops.length - failed;
+  // 연결되어 있고 보낼 것도 없으면 아무것도 그리지 않습니다.
   if (online && ops.length === 0) return null;
 
+  // 실패 → 경고, 연결됨 → 새로 고침, 끊김 → 구름에 빗금.
   const Icon = failed > 0 ? TriangleAlert : online ? RefreshCw : CloudOff;
   const label =
     failed > 0 ? `동기화 실패 ${failed}건` : pending > 0 ? `동기화 대기 ${pending}건` : '오프라인';
@@ -19,6 +22,7 @@ export const SyncBanner = () => {
       testID="sync-banner"
       onPress={() => router.push('/sync')}
       accessibilityLabel={`${label}, 동기화 화면 열기`}
+      // 건수가 바뀌면 화면 낭독기에 알려 줍니다.
       accessibilityLiveRegion="polite"
       paddingHorizontal={14}
       borderRadius={22}

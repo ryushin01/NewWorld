@@ -1,7 +1,9 @@
+// 실존 유적 카탈로그(데이터)입니다. 나무위키와 위키백과에서 확인한 사실을 앱 문체로 새로 쓴 요약입니다.
+// id는 사진(images.ts)·연대표·코스·DB 시드가 함께 쓰는 열쇠라 바꾸지 않습니다.
+
 import { namu, wikipedia } from './source';
 import type { RealDestination } from './types';
 
-// 나무위키와 위키백과에서 확인한 사실을 앱 문체로 새로 쓴 요약입니다.
 export const REAL_DESTINATIONS: RealDestination[] = [
   {
     id: 'giza',

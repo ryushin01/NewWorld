@@ -1,18 +1,23 @@
 // 복구 코드로 비밀번호 재설정: 아이디와 코드를 확인하고 새 비밀번호를 저장한 뒤, 쓴 코드를 새 코드로 바꿉니다.
 // 로그인 전에 부르므로 anon 키로 호출되며, 확인과 변경은 서비스 키로만 합니다.
+
 import { createClient, type SupabaseClient } from 'npm:@supabase/supabase-js@2';
 
+/** 헷갈리는 글자(I·L·O·U·0·1)를 뺀 30글자. 앱의 src/shared/lib/recovery-code.ts와 같아야 합니다. */
 const ALPHABET = 'ABCDEFGHJKMNPQRSTVWXYZ23456789';
 const CODE_LENGTH = 12;
 const USERNAME = /^[a-z0-9_]{4,20}$/;
 
+/** 대소문자와 사이의 하이픈·공백을 무시하고 비교합니다. */
 const normalize = (input: string) => input.toUpperCase().replace(/[^A-Z0-9]/g, '');
 
+/** 서버에는 코드 원문이 아니라 SHA-256 해시(16진수 글자)만 저장합니다. 앱과 같은 방식이라 해시가 맞습니다. */
 const sha256 = async (text: string) => {
   const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
   return [...new Uint8Array(digest)].map((byte) => byte.toString(16).padStart(2, '0')).join('');
 };
 
+/** 무작위 바이트를 글자로 바꿉니다. 240(30의 배수) 이상은 버려, 나머지 연산 때문에 앞 글자가 더 자주 나오지 않게 합니다. */
 const createCode = () => {
   let code = '';
   while (code.length < CODE_LENGTH) {
@@ -50,10 +55,12 @@ const revokeSessions = async (admin: SupabaseClient, userId: string, password: s
 
 Deno.serve(async (request) => {
   if (request.method !== 'POST') return fail('허용하지 않는 요청입니다.', 405);
+  // 본문이 JSON이 아니면 null로 보고, 칸마다 타입을 확인해 꺼냅니다.
   const body = await request.json().catch(() => null);
   const username = typeof body?.username === 'string' ? body.username.trim().toLowerCase() : '';
   const code = typeof body?.code === 'string' ? normalize(body.code) : '';
   const password = typeof body?.password === 'string' ? body.password : '';
+  // 형식이 틀려도 코드가 틀린 것과 같은 문구로 답해, 어떤 아이디가 있는지 알 수 없게 합니다.
   if (!USERNAME.test(username) || code.length !== CODE_LENGTH || password.length < 8) {
     return fail('Invalid recovery code');
   }
@@ -62,6 +69,7 @@ Deno.serve(async (request) => {
     Deno.env.get('SUPABASE_URL')!,
     Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!,
   );
+  // DB 함수가 코드 확인, 실패 횟수 세기, 잠금을 한 번에 합니다. 맞으면 회원 id, 틀리면 null을 돌려줍니다.
   const { data: userId, error: verifyError } = await admin.rpc('verify_recovery_code', {
     p_username: username,
     p_code_hash: await sha256(code),

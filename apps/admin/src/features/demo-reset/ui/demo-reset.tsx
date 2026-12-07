@@ -4,7 +4,7 @@ import { useBackend } from '@admin/shared/api';
 import { sessionKey } from '@admin/entities/session';
 import { Button, Dialog, useAnnounce } from '@admin/shared/ui';
 
-/** 데모 데이터를 처음 상태로 되돌립니다(데모 모드에서만 보임). */
+/** 데모 데이터를 처음 상태로 되돌립니다. 백엔드에 resetDemo가 있을 때(데모 모드)만 보입니다. */
 export function DemoReset() {
   const backend = useBackend();
   const client = useQueryClient();
@@ -30,6 +30,7 @@ export function DemoReset() {
             variant="danger"
             onClick={async () => {
               await reset();
+              // 로그인 상태(세션)는 두고 나머지 목록만 다시 받습니다.
               await client.invalidateQueries({
                 predicate: (query) => query.queryKey[0] !== sessionKey[0],
               });

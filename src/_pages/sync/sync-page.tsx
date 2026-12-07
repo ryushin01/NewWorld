@@ -1,3 +1,5 @@
+// 서버에 올리지 못한 변경(오프라인 대기열)을 보여 주고 다시 시도하거나 버리는 화면입니다.
+
 import { useState } from 'react';
 import { Alert, ScrollView } from 'react-native';
 import { View, XStack, YStack } from 'tamagui';
@@ -20,9 +22,11 @@ const Row = ({ op }: { op: OutboxOp }) => {
           {failed ? '서버가 저장을 거절했습니다.' : '연결되면 자동으로 올립니다.'}
         </AppText>
       </YStack>
+      {/* 서버가 거절한 변경만 다시 시도·버리기를 고를 수 있습니다. 대기 중인 것은 연결되면 저절로 올라갑니다. */}
       {failed ? (
         <XStack gap={8}>
           <View flex={1}>
+            {/* onPress 안의 void는 Promise를 일부러 기다리지 않는다는 표시입니다. */}
             <Button variant="outline" label="다시 시도" onPress={() => void sync.retry(op.id)} />
           </View>
           <View flex={1}>

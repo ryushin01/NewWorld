@@ -4,7 +4,7 @@ import { Button, ErrorState, Field } from '@admin/shared/ui';
 import { signInSchema, type SignInValues } from '../model/schema';
 import { useSignIn } from '../model/use-sign-in';
 
-/** 실제 Supabase 모드의 관리자 로그인. 관리자 표(public.admins)에 있는 계정만 들어갑니다. */
+/** 실제 Supabase 모드의 관리자 로그인. 관리자 표(private.admins)에 있는 계정만 들어갑니다. */
 export function SignInForm() {
   const signIn = useSignIn();
   const {
@@ -23,6 +23,7 @@ export function SignInForm() {
     >
       <Field label="아이디" error={errors.username?.message} required>
         {(props) => (
+          // autoComplete: 비밀번호 관리자가 칸을 알아보고 채울 수 있게 합니다.
           <input className="input" autoComplete="username" {...props} {...register('username')} />
         )}
       </Field>

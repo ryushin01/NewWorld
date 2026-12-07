@@ -1,6 +1,7 @@
 import { useColors, type ColorName } from './colors';
 import { type LucideIcon } from './icons';
 
+/** color·fill은 색 값이 아니라 색 이름(ColorName)을 받아, 라이트·다크에서 알맞은 색이 됩니다. */
 type AppIconProps = {
   icon: LucideIcon;
   color: ColorName;
@@ -9,12 +10,13 @@ type AppIconProps = {
   strokeWidth?: number;
 };
 
-/** 화면 모드를 따르는 아이콘 */
+/** `icon: Icon`은 icon prop을 Icon이라는 이름으로 꺼냅니다. 대문자여야 JSX에서 컴포넌트로 쓸 수 있습니다. */
 export const AppIcon = ({ icon: Icon, color, fill, size, strokeWidth }: AppIconProps) => {
   const colors = useColors();
   return (
     <Icon
       color={colors[color]}
+      // Lucide 아이콘은 선 그림이라 기본은 안을 채우지 않습니다.
       fill={fill ? colors[fill] : 'none'}
       size={size}
       strokeWidth={strokeWidth}

@@ -1,4 +1,7 @@
+// 기록 사진 고르기. 이미 저장한 사진(kept)과 이번에 더한 사진(added)을 함께 보여 주고 지울 수 있습니다.
+
 import { Image } from 'expo-image';
+import type { ReactNode } from 'react';
 import * as ImagePicker from 'expo-image-picker';
 import { Alert, ScrollView } from 'react-native';
 import { View, XStack, YStack } from 'tamagui';
@@ -15,6 +18,7 @@ type PhotoPickerProps = {
 
 const SIZE = 88;
 
+/** 선택기가 주는 값에서 쓰는 칸만 남깁니다. */
 const toLocal = (assets: ImagePicker.ImagePickerAsset[]): LocalPhoto[] =>
   assets.map(({ uri, width, height, assetId }) => ({ uri, width, height, assetId }));
 
@@ -30,6 +34,7 @@ export const PhotoPicker = ({ kept, added, onChangeKept, onChangeAdded }: PhotoP
     const result = await ImagePicker.launchImageLibraryAsync({
       mediaTypes: ['images'],
       allowsMultipleSelection: true,
+      // 남은 칸만큼만 고를 수 있게 합니다. orderedSelection은 고른 순서를 지킵니다.
       selectionLimit: remaining,
       orderedSelection: true,
       quality: 1,
@@ -110,7 +115,7 @@ const AddTile = ({
 }: {
   label: string;
   onPress: () => void;
-  icon: React.ReactNode;
+  icon: ReactNode;
   testID: string;
 }) => (
   <Touchable
@@ -153,6 +158,7 @@ const Thumb = ({
     />
     <Touchable
       onPress={onRemove}
+      // 몇 번째 사진을 지우는지 이름으로 알려 줍니다.
       accessibilityLabel={`사진 ${index} 삭제`}
       position="absolute"
       top={0}

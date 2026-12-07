@@ -1,3 +1,5 @@
+// 장소 만들기·고치기 폼입니다. 위치는 지도에서 정해 오고 여기서는 이름·분류·태그·메모를 적습니다.
+
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as Haptics from 'expo-haptics';
 import { Controller, useForm } from 'react-hook-form';
@@ -28,6 +30,7 @@ export const PlaceForm = ({ placeId, initial, onSaved }: PlaceFormProps) => {
   const {
     control,
     handleSubmit,
+    // isDirty는 처음 값에서 하나라도 바뀌었는지입니다. 나가기 전 확인 창을 띄울지 정합니다.
     formState: { isDirty },
   } = useForm<PlaceInput>({
     resolver: zodResolver(placeSchema),
@@ -40,13 +43,16 @@ export const PlaceForm = ({ placeId, initial, onSaved }: PlaceFormProps) => {
   // isPending은 다음 렌더에야 바뀌어 빠른 두 번 누름을 막지 못하므로 ref로 잠급니다.
   // 저장하면 화면을 떠나므로 실패했을 때만 풉니다.
   const lock = useSubmitLock();
+  // handleSubmit(…)은 검사를 거친 뒤 안의 함수를 부르는 새 함수를 돌려줍니다. 끝의 ()로 바로 실행합니다.
   const submit = () =>
     handleSubmit((data) => {
       if (!lock.take()) return;
       save.mutate(data, {
         onSuccess: (place) => {
+          // 저장 성공을 진동으로도 알립니다.
           Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
           toast.success(savedMessage('장소'));
+          // 확인 창 없이 나가도록 먼저 풀어 줍니다.
           allowLeave();
           onSaved(place);
         },
@@ -59,6 +65,7 @@ export const PlaceForm = ({ placeId, initial, onSaved }: PlaceFormProps) => {
 
   return (
     <View flex={1}>
+      {/* 키보드가 열려도 입력 중인 칸이 가려지지 않게 스크롤합니다. bottomOffset은 아래 버튼 높이만큼입니다. */}
       <KeyboardAwareScrollView
         bottomOffset={96}
         keyboardShouldPersistTaps="handled"
@@ -125,6 +132,7 @@ export const PlaceForm = ({ placeId, initial, onSaved }: PlaceFormProps) => {
               testID="place-tag"
               maxItems={LIMITS.tags}
               maxLength={LIMITS.tagLength}
+              // 태그는 배열 칸이라 오류가 원소마다 들어올 수 있어 공용 도우미로 첫 문구를 꺼냅니다.
               error={fieldErrorMessage(fieldState.error)}
             />
           )}

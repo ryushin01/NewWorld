@@ -6,22 +6,23 @@ import type { Destination } from '../model/types';
 
 type StampProps = {
   destination: Destination;
-  /** 기록으로 처음 다녀온 해. */
+  // 기록으로 처음 다녀온 해.
   year: number | null;
-  /** 현장 인증을 한 날짜(ISO). 있으면 기록이 없어도 찍힌 칸입니다. */
+  // 현장 인증을 한 날짜(ISO). 있으면 기록이 없어도 찍힌 칸입니다.
   verifiedAt?: string | null;
   size: number;
   onPress: () => void;
 };
 
 /**
- * 색이 없어도 구분되도록 상태를 글자로 함께 보여 줍니다.
- * 현장 인증: 사진, 인증 표시, '인증' 날짜 / 기록만: 사진과 연도 / 없음: 빈 도장과 '미방문'.
+ * 여권의 도장 한 칸. 색이 없어도 구분되도록 상태를 글자로 함께 보여 줍니다.
+ * 현장 인증: 사진, 인증 표시, '인증' 날짜 / 기록만: 사진과 연도 / 없음: 점선 빈 도장과 '미방문'.
  */
 export const Stamp = ({ destination, year, verifiedAt = null, size, onPress }: StampProps) => {
   const verified = verifiedAt !== null;
   const stamped = verified || year !== null;
   const accent = destination.realm === 'real' ? 'brandText' : 'fantasyText';
+  // 화면 낭독기가 읽을 상태 문장입니다.
   const state = verified
     ? `현장 인증 ${formatDay(verifiedAt)}`
     : year !== null
@@ -35,12 +36,14 @@ export const Stamp = ({ destination, year, verifiedAt = null, size, onPress }: S
       alignItems="center"
     >
       <YStack width={size} alignItems="center" gap={6}>
+        {/* 인증 표시를 도장 오른쪽 아래에 겹치려고 바깥 View를 기준 상자로 둡니다. */}
         <View width={size} height={size}>
           <View
             width={size}
             height={size}
             borderRadius={size / 2}
             borderWidth={verified ? 4 : 2}
+            // 찍힌 칸은 실선, 빈 칸은 점선이라 색을 구분하지 못해도 알 수 있습니다.
             borderStyle={stamped ? 'solid' : 'dashed'}
             borderColor={stamped ? accent : 'muted'}
             overflow="hidden"

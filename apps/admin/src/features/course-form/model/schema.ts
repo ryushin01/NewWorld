@@ -1,7 +1,7 @@
 import { z } from 'zod';
-import { LIMITS } from '@admin/shared/api';
-import { slugSchema } from '@admin/features/destination-form';
+import { LIMITS, slugSchema } from '@admin/shared/api';
 
+/** 코스 폼 검사. 문구는 그대로 입력칸 아래 오류로 보입니다. */
 export const courseFormSchema = z.object({
   id: slugSchema,
   title: z
@@ -18,6 +18,7 @@ export const courseFormSchema = z.object({
     .array(z.string())
     .min(2, '여행지를 2곳 이상 담아 주세요.')
     .max(LIMITS.courseStops, `여행지는 ${LIMITS.courseStops}곳까지 담습니다.`)
+    // refine: 기본 규칙으로 못 하는 검사를 직접 적습니다. Set으로 줄인 개수가 같으면 중복이 없습니다.
     .refine(
       (stops) => new Set(stops).size === stops.length,
       '같은 여행지를 두 번 담을 수 없습니다.',

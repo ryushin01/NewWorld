@@ -1,6 +1,8 @@
+// 검색 화면. 기기 안의 여행지 도감·내 장소와, 서버의 새 장소 검색 결과를 한 목록에 보여 줍니다.
+
 import { FlashList } from '@shopify/flash-list';
 import { useRouter } from 'expo-router';
-import { useMemo, useState } from 'react';
+import { useDeferredValue, useMemo, useState, type ReactNode } from 'react';
 import { KeyboardStickyView } from 'react-native-keyboard-controller';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Input, View, XStack, YStack } from 'tamagui';
@@ -8,20 +10,37 @@ import { searchDestinations } from '@/entities/destination';
 import { KindIcon, usePlaces } from '@/entities/place';
 import { usePlaceSearch } from '@/features/place-search';
 import { backend, type SearchResult } from '@/shared/api';
-import { matchesSearch, toErrorMessage } from '@/shared/lib';
+import { matchesSearch } from '@/shared/lib';
 import {
   AppIcon,
   AppText,
   Divider,
   ListRow,
-  MessageView,
   Touchable,
   ArrowLeft,
   Map,
   MapPin,
   XCircle,
   webOnly,
+  QueryErrorView,
 } from '@/shared/ui';
+
+const RowDivider = () => <Divider inset={58} />;
+
+/** 목록 안의 구역 제목(여행지 도감, 내 장소, 새 장소로 추가). 같은 모양이 세 번 나와 하나로 묶었습니다. */
+const SectionLabel = ({ children }: { children: ReactNode }) => (
+  <AppText
+    size="caption"
+    tone="muted"
+    bold
+    paddingHorizontal={20}
+    paddingTop={16}
+    paddingBottom={4}
+    accessibilityRole="header"
+  >
+    {children}
+  </AppText>
+);
 
 export const SearchPage = () => {
   const router = useRouter();
@@ -31,23 +50,26 @@ export const SearchPage = () => {
   const places = usePlaces();
 
   const keyword = query.trim();
+  // 기기 안 검색은 한 박자 늦게 따라와도 되어 입력 칸이 먼저 반응합니다. 서버 검색은 이미 300ms 디바운스를 합니다.
+  const deferredKeyword = useDeferredValue(keyword);
   const myPlaces = useMemo(
     () =>
-      keyword
+      deferredKeyword
         ? (places.data ?? []).filter(
             (place) =>
-              matchesSearch(place.name, keyword) ||
-              place.address.includes(keyword) ||
-              place.tags.some((tag) => tag.includes(keyword)),
+              matchesSearch(place.name, deferredKeyword) ||
+              place.address.includes(deferredKeyword) ||
+              place.tags.some((tag) => tag.includes(deferredKeyword)),
           )
         : (places.data ?? []).slice(0, 5),
-    [keyword, places.data],
+    [deferredKeyword, places.data],
   );
 
   const catalog = useMemo(
-    () => (keyword ? searchDestinations(keyword).slice(0, 8) : []),
-    [keyword],
+    () => (deferredKeyword ? searchDestinations(deferredKeyword).slice(0, 8) : []),
+    [deferredKeyword],
   );
+  // 카탈로그 여행지에서 온 장소는 도감에 이미 나오므로 직접 만든 장소만 남깁니다.
   const customPlaces = myPlaces.filter((place) => !place.catalogId);
   // 도감과 내 장소는 기기에서 바로 찾으므로, 서버 검색을 기다리는 동안에도 가리지 않습니다.
   // 입력을 멈추기 전(디바운스)에는 서버 결과가 지난 검색어 것이므로 찾는 중으로 봅니다.
@@ -87,6 +109,7 @@ export const SearchPage = () => {
             borderWidth={0}
             backgroundColor="transparent"
             paddingHorizontal={0}
+            // 화면이 열리면 바로 입력 칸에 초점을 줍니다.
             autoFocusNative
             value={query}
             onChangeText={setQuery}
@@ -113,33 +136,21 @@ export const SearchPage = () => {
       </View>
       <YStack flex={1}>
         {remoteFailed && !hasLocal ? (
-          <MessageView
-            message={toErrorMessage(search.error, '검색하지 못했습니다.')}
-            actionLabel="다시 시도"
-            onAction={() => search.refetch()}
+          <QueryErrorView
+            error={search.error}
+            onRetry={() => search.refetch()}
+            fallback="검색하지 못했습니다."
           />
         ) : (
           <FlashList
             keyboardShouldPersistTaps="handled"
             data={remoteResults}
             keyExtractor={(item) => item.id}
-            ItemSeparatorComponent={() => <Divider inset={58} />}
+            ItemSeparatorComponent={RowDivider}
             ListHeaderComponent={
               hasLocal || searching || remoteFailed || remoteResults.length > 0 ? (
                 <YStack paddingBottom={8}>
-                  {catalog.length > 0 ? (
-                    <AppText
-                      size="caption"
-                      tone="muted"
-                      bold
-                      paddingHorizontal={20}
-                      paddingTop={16}
-                      paddingBottom={4}
-                      accessibilityRole="header"
-                    >
-                      여행지 도감
-                    </AppText>
-                  ) : null}
+                  {catalog.length > 0 ? <SectionLabel>여행지 도감</SectionLabel> : null}
                   {catalog.map((item) => (
                     <ListRow
                       key={item.id}
@@ -150,19 +161,7 @@ export const SearchPage = () => {
                       onPress={() => router.push(`/destination/${item.id}`)}
                     />
                   ))}
-                  {customPlaces.length > 0 ? (
-                    <AppText
-                      size="caption"
-                      tone="muted"
-                      bold
-                      paddingHorizontal={20}
-                      paddingTop={16}
-                      paddingBottom={4}
-                      accessibilityRole="header"
-                    >
-                      내 장소
-                    </AppText>
-                  ) : null}
+                  {customPlaces.length > 0 ? <SectionLabel>내 장소</SectionLabel> : null}
                   {customPlaces.map((place) => (
                     <ListRow
                       key={place.id}
@@ -195,19 +194,7 @@ export const SearchPage = () => {
                       새 장소를 찾는 중입니다.
                     </AppText>
                   ) : null}
-                  {remoteResults.length > 0 ? (
-                    <AppText
-                      size="caption"
-                      tone="muted"
-                      bold
-                      paddingHorizontal={20}
-                      paddingTop={16}
-                      paddingBottom={4}
-                      accessibilityRole="header"
-                    >
-                      새 장소로 추가
-                    </AppText>
-                  ) : null}
+                  {remoteResults.length > 0 ? <SectionLabel>새 장소로 추가</SectionLabel> : null}
                 </YStack>
               ) : null
             }
@@ -235,6 +222,7 @@ export const SearchPage = () => {
           />
         )}
       </YStack>
+      {/* OpenStreetMap 데이터를 쓰므로 저작자 표시를 늘 보여 줍니다. */}
       <AppText size="caption" tone="muted" textAlign="center" paddingBottom={4}>
         {backend.mode === 'demo'
           ? '데이터 © OpenStreetMap 기여자'

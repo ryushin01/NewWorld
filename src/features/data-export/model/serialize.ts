@@ -1,12 +1,17 @@
+// 내보낼 파일의 내용을 만드는 순수 함수입니다(파일 쓰기·공유와 떼어 두어 테스트하기 쉬움).
+
 import type { CheckIn, ChecklistItem, Place, Trip, TripRecord } from '@/shared/api';
 
+/** CSV 칸 하나를 안전한 글자로 바꿉니다. */
 const csvCell = (value: string | number | null) => {
   const text = value === null ? '' : String(value);
-  // 스프레드시트가 수식으로 실행하지 않도록 위험한 시작 문자를 막습니다.
+  // 스프레드시트가 =, +, -, @로 시작하는 칸을 수식으로 실행하지 않도록 앞에 작은따옴표를 붙입니다(CSV 주입 방지).
   const safe = /^[=+\-@\t\r]/.test(text) ? `'${text}` : text;
+  // 쉼표·따옴표·줄바꿈이 든 칸은 큰따옴표로 감싸고, 안의 큰따옴표는 두 번 써서 나타냅니다(CSV 규칙).
   return /[",\n\r]/.test(safe) ? `"${safe.replaceAll('"', '""')}"` : safe;
 };
 
+/** [열 이름, 기록에서 값을 꺼내는 함수] 목록. 열을 더하거나 순서를 바꾸려면 여기만 고칩니다. */
 const COLUMNS: [string, (record: TripRecord) => string | number | null][] = [
   ['날짜', (r) => r.visitedAt],
   ['분류', (r) => (r.placeKind === 'real' ? '실존' : '환상')],
@@ -29,14 +34,18 @@ const COLUMNS: [string, (record: TripRecord) => string | number | null][] = [
   ['메모', (r) => r.memo],
 ];
 
-/** 엑셀에서 한글이 깨지지 않도록 BOM을 붙입니다. */
+/**
+ * 첫 줄은 열 이름, 다음 줄부터 기록 하나씩. 줄바꿈은 엑셀이 기대하는 \r\n입니다.
+ * 맨 앞의 보이지 않는 글자(BOM, U+FEFF)는 엑셀이 UTF-8로 읽어 한글이 깨지지 않게 합니다.
+ */
 export const recordsToCsv = (records: TripRecord[]) =>
   `﻿${[
     COLUMNS.map(([name]) => name).join(','),
+    // `[, read]`는 배열의 첫째 값은 건너뛰고 둘째 값만 꺼내는 구조 분해입니다.
     ...records.map((record) => COLUMNS.map(([, read]) => csvCell(read(record))).join(',')),
   ].join('\r\n')}`;
 
-/** 서명 URL은 만료되고 내용 유출 위험이 있어 내보내지 않습니다. */
+/** 앱 데이터 전체를 다시 불러올 수 있는 JSON 백업입니다. version은 나중에 형식이 바뀔 때를 위한 표시입니다. */
 export const toBackupJson = (
   places: Place[],
   records: TripRecord[],
@@ -53,6 +62,7 @@ export const toBackupJson = (
       places,
       records: records.map((record) => ({
         ...record,
+        // 사진의 서명 URL은 만료되고 내용 유출 위험이 있어 빼고, 저장 경로와 크기만 남깁니다.
         photos: record.photos.map(({ path, width, height }) => ({ path, width, height })),
       })),
       checklist,
@@ -60,6 +70,7 @@ export const toBackupJson = (
       // 계정을 지우면 현장 인증 스탬프도 사라지므로 백업에 함께 넣습니다.
       checkins,
     },
+    // JSON.stringify의 셋째 인자 2는 사람이 읽기 좋게 두 칸 들여쓰기합니다.
     null,
     2,
   );

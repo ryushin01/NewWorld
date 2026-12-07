@@ -1,3 +1,9 @@
+// 서버 백엔드를 감싸 연결이 끊겨도 읽고 쓸 수 있게 하는 오프라인 계층입니다. 이 파일이 어려운 까닭은 "기다림" 때문입니다.
+// - 쓰기는 먼저 보낼함(outbox)에 넣고 한 번에 하나씩 순서대로 보냅니다. 오프라인에 만든 장소에 기록을 붙여도 순서가 지켜집니다.
+// - 읽기는 마지막으로 받은 서버 값(snapshot) 위에 아직 못 보낸 변경을 덮어 보여 줍니다(applyOps).
+// - 보내기는 한 줄 서기(running)로 겹치지 않게 하고, 계정이 바뀌면 그 계정의 보낼함·사본으로 갈아탑니다.
+// 같은 항목을 여러 기기에서 고치면 나중에 도착한 쪽이 남습니다. 동작을 바꿀 때는 offline-backend.test.ts를 먼저 봅니다.
+
 import { isTransientError } from '../lib/errors';
 import { isRecord, parseStoredJson } from '../lib/stored-json';
 import { withTimeout } from '../lib/timeout';
@@ -15,9 +21,11 @@ import type {
   TripRecord,
 } from './types';
 
+/** 보낼함에 둔 사진. 파일은 photoStore에 복사해 두고 이름만 기억합니다(경로는 앱 업데이트로 바뀔 수 있음). */
 type QueuedPhoto = { name: string; width: number; height: number };
 type QueuedRecord = Omit<RecordSaveInput, 'newPhotos'> & { newPhotos: QueuedPhoto[] };
 
+/** 보낼함에 쌓이는 작업의 종류. type 값으로 구분되는 판별 유니언이라 switch에서 경우마다 칸을 안전하게 읽습니다. */
 type OpBody =
   | { type: 'place.create' | 'place.update'; placeId: string; input: PlaceInput }
   | { type: 'place.remove'; placeId: string }
@@ -29,6 +37,7 @@ type OpBody =
   | { type: 'trip.remove'; tripId: string }
   | { type: 'checkin.create'; checkIn: CheckIn };
 
+/** 작업 본문에 id·화면용 이름(label)·상태를 붙인 것. failed는 서버가 거절해 사용자가 고르기를 기다리는 작업입니다. */
 export type OutboxOp = OpBody & {
   id: string;
   label: string;
@@ -36,6 +45,7 @@ export type OutboxOp = OpBody & {
   error?: string;
 };
 
+/** 서버에서 마지막으로 받은 목록. null은 "한 번도 받지 못함"이라 빈 목록([])과 구분합니다. */
 type Snapshot = {
   places: Place[] | null;
   records: TripRecord[] | null;
@@ -43,6 +53,7 @@ type Snapshot = {
   trips: Trip[] | null;
   checkins: CheckIn[] | null;
 };
+/** 화면에 보여 줄 값(사본 + 보내지 못한 변경). */
 type View = {
   places: Place[];
   records: TripRecord[];
@@ -59,10 +70,13 @@ const EMPTY_SNAPSHOT: Snapshot = {
   checkins: null,
 };
 
+/** 아직 올라가지 않은 사진의 id 앞에 붙는 표시입니다. */
 const QUEUED_PREFIX = 'queued:';
+/** 연결 오류처럼 보이게 하는 메시지(errors.ts의 isTransientError가 알아봅니다). */
 const OFFLINE_ERROR = 'Network request failed';
 const READY_TIMEOUT = 5000;
 
+/** 같은 id가 있으면 바꾸고 없으면 맨 앞에 더한 새 배열을 돌려줍니다. */
 const upsertById = <T extends { id: string }>(list: T[], item: T) =>
   list.some((other) => other.id === item.id)
     ? list.map((other) => (other.id === item.id ? item : other))
@@ -76,13 +90,17 @@ const withCurrency = <T extends { currency?: string }>(record: T) => ({
   currency: record.currency ?? 'KRW',
 });
 
+/** 아래 작은 검사 함수들은 기기에 저장된 값(보낼함·사본)이 깨지지 않았는지 확인할 때 씁니다. */
 const isString = (value: unknown): value is string => typeof value === 'string';
 const hasId = (value: unknown): value is Record<string, unknown> & { id: string } =>
   isRecord(value) && isString(value.id);
 const listOf = (value: unknown, check: (item: unknown) => boolean) =>
   Array.isArray(value) && value.every(check);
 
-/** 작업 종류마다 화면 계산(applyOps)과 다시 보내기가 읽는 칸이 있는지 확인합니다. */
+/**
+ * 작업 종류마다 화면 계산(applyOps)과 다시 보내기가 읽는 칸이 있는지 확인합니다.
+ * Record<OpBody['type'], …>라 새 작업 종류를 더하면 여기에 검사를 빠뜨릴 수 없습니다.
+ */
 const OP_BODY_CHECKS: Record<OpBody['type'], (op: Record<string, unknown>) => boolean> = {
   'place.create': (op) => isString(op.placeId) && isRecord(op.input),
   'place.update': (op) => isString(op.placeId) && isRecord(op.input),
@@ -97,7 +115,10 @@ const OP_BODY_CHECKS: Record<OpBody['type'], (op: Record<string, unknown>) => bo
   'checkin.create': (op) => isRecord(op.checkIn) && isString(op.checkIn.catalogId),
 };
 
-/** 화면 계산(toRecord·정렬)과 사진 정리가 읽는 칸: 기록의 장소·방문일, 새 사진의 파일 이름, 남길 사진의 id·주소 */
+/**
+ * 화면 계산(toRecord·정렬)과 사진 정리가 읽는 칸: 기록의 장소·방문일, 새 사진의 파일 이름, 남길 사진의 id·주소.
+ * function 선언은 끌어올려지므로(hoisting) 위의 OP_BODY_CHECKS가 먼저 적혀 있어도 부를 수 있습니다.
+ */
 function isQueuedRecord(input: unknown) {
   return (
     isRecord(input) &&
@@ -112,6 +133,7 @@ function isQueuedRecord(input: unknown) {
 const isOutboxOp = (op: unknown): op is OutboxOp => {
   if (!isRecord(op) || !isString(op.id) || !isString(op.type)) return false;
   if (op.status !== 'pending' && op.status !== 'failed') return false;
+  // 아직 확인 전이라 type을 작업 종류로 단언하고, 바로 다음 줄에서 진짜 열쇠인지(Object.hasOwn) 확인합니다.
   const check = OP_BODY_CHECKS[op.type as OpBody['type']];
   return Object.hasOwn(OP_BODY_CHECKS, op.type) && check(op);
 };
@@ -134,6 +156,7 @@ const SNAPSHOT_ITEM_CHECKS: Record<keyof Snapshot, (item: unknown) => boolean> =
 const readSnapshot = (raw: string | null): Snapshot => {
   const value = parseStoredJson(raw);
   if (!isRecord(value)) return EMPTY_SNAPSHOT;
+  // 위에서 모양을 확인했으므로 그 칸을 원래 타입으로 봅니다.
   const list = <T>(key: keyof Snapshot) =>
     listOf(value[key], SNAPSHOT_ITEM_CHECKS[key]) ? (value[key] as T[]) : null;
   return {
@@ -152,15 +175,17 @@ const withOpCurrency = (op: OutboxOp): OutboxOp =>
 
 /**
  * 서버에서 마지막으로 받은 값 위에 아직 올리지 못한 변경을 순서대로 덮어씁니다.
- * 서버 응답에 이미 반영된 변경이 다시 적용되어도 결과가 같아야 합니다.
+ * 서버 응답에 이미 반영된 변경이 다시 적용되어도 결과가 같아야 합니다(멱등).
  */
 const applyOps = (snapshot: Snapshot, ops: OutboxOp[], uriOf: (name: string) => string): View => {
+  // 배열을 고치지 않고 새 배열로 바꿔 끼우려고 let으로 둡니다.
   let places = snapshot.places ?? [];
   let records = snapshot.records ?? [];
   let checklist = snapshot.checklist ?? [];
   let trips = snapshot.trips ?? [];
   let checkins = snapshot.checkins ?? [];
 
+  // 보낼함의 기록 입력을 화면용 기록으로 만듭니다. 아직 올리지 않은 사진은 기기 파일 주소로 보여 줍니다.
   const toRecord = (id: string, input: QueuedRecord): TripRecord => {
     const place = places.find((item) => item.id === input.record.placeId);
     const queued: Photo[] = input.newPhotos.map((photo) => ({
@@ -181,6 +206,7 @@ const applyOps = (snapshot: Snapshot, ops: OutboxOp[], uriOf: (name: string) => 
 
   for (const op of ops) {
     switch (op.type) {
+      // 이미 있으면(다시 적용) 그 위에 덮어, 서버가 센 기록 수 같은 값을 잃지 않습니다.
       case 'place.create': {
         const existing = places.find((item) => item.id === op.placeId);
         places = upsertById(places, {
@@ -192,6 +218,7 @@ const applyOps = (snapshot: Snapshot, ops: OutboxOp[], uriOf: (name: string) => 
         });
         break;
       }
+      // 장소 이름·분류는 기록에도 들어가므로 함께 바꿉니다.
       case 'place.update':
         places = places.map((item) => (item.id === op.placeId ? { ...item, ...op.input } : item));
         records = records.map((item) =>
@@ -200,6 +227,7 @@ const applyOps = (snapshot: Snapshot, ops: OutboxOp[], uriOf: (name: string) => 
             : item,
         );
         break;
+      // 장소를 지우면 그 기록도 지워집니다(DB의 cascade와 같게).
       case 'place.remove':
         places = places.filter((item) => item.id !== op.placeId);
         records = records.filter((item) => item.placeId !== op.placeId);
@@ -223,6 +251,7 @@ const applyOps = (snapshot: Snapshot, ops: OutboxOp[], uriOf: (name: string) => 
       case 'trip.remove':
         trips = trips.filter((item) => item.id !== op.tripId);
         break;
+      // 여행지마다 인증은 하나라 이미 있으면 더하지 않습니다.
       case 'checkin.create':
         if (!checkins.some((item) => item.catalogId === op.checkIn.catalogId)) {
           checkins = [...checkins, op.checkIn];
@@ -232,6 +261,7 @@ const applyOps = (snapshot: Snapshot, ops: OutboxOp[], uriOf: (name: string) => 
   }
 
   const sortedRecords = [...records].sort((a, b) => b.visitedAt.localeCompare(a.visitedAt));
+  // 기록 목록이 있으면 장소의 기록 수·최근 방문일을 기록에서 다시 셉니다.
   const recountFromRecords = (place: Place) => {
     const own = sortedRecords.filter((record) => record.placeId === place.id);
     return { ...place, recordCount: own.length, lastVisitedAt: own[0]?.visitedAt ?? null };
@@ -251,6 +281,7 @@ const applyOps = (snapshot: Snapshot, ops: OutboxOp[], uriOf: (name: string) => 
       lastVisitedAt: latest || null,
     };
   };
+  // 보낼 것이 없으면 서버 값 그대로가 가장 정확합니다.
   const withStats =
     ops.length === 0
       ? places
@@ -264,6 +295,7 @@ const applyOps = (snapshot: Snapshot, ops: OutboxOp[], uriOf: (name: string) => 
   };
 };
 
+/** 이 작업이 붙잡고 있는 사진 파일 이름들. 작업이 끝나거나 버려지면 지울지 판단합니다. */
 const opPhotos = (op: OutboxOp) =>
   op.type === 'record.create' || op.type === 'record.update'
     ? op.input.newPhotos.map((photo) => photo.name)
@@ -285,29 +317,28 @@ type Deps = {
   newId: () => string;
 };
 
-/**
- * 서버 백엔드를 감싸 연결이 끊겨도 읽고 쓸 수 있게 합니다.
- * 쓰기는 먼저 큐에 넣고 순서대로 보내므로, 오프라인에 만든 장소에 기록을 붙여도 순서가 지켜집니다.
- * 같은 항목을 여러 기기에서 고치면 나중에 도착한 쪽이 남습니다.
- */
 export const createOfflineBackend = (base: Backend, deps: Deps) => {
+  // 아래 let 변수들이 이 계층의 상태입니다(함수가 닫아 두는 클로저 변수라 바깥에서 직접 바꿀 수 없음).
   let userId: string | null = null;
   let online = true;
   let ops: OutboxOp[] = [];
   let snapshot: Snapshot = { ...EMPTY_SNAPSHOT };
   let state: SyncState = { online, ops };
+  // 지금 돌고 있는 보내기. 있으면 다음 보내기는 끝날 때까지 줄을 섭니다.
   let running: Promise<void> | null = null;
-  /** 저장 화면이 결과를 기다리는 작업. 백그라운드로 보낸 작업의 결과는 읽을 곳이 없어 남기지 않습니다. */
+  // 저장 화면이 결과를 기다리는 작업. 백그라운드로 보낸 작업의 결과는 읽을 곳이 없어 남기지 않습니다.
   const waiting = new Set<string>();
   const results = new Map<string, { value?: unknown; error?: unknown }>();
   const stateListeners = new Set<() => void>();
   const syncedListeners = new Set<() => void>();
 
+  // 계정마다 다른 열쇠에 저장해 다른 사람의 변경이 섞이지 않습니다.
   const outboxKeyOf = (id: string | null) => `newworld.outbox.${id}`;
   const snapshotKeyOf = (id: string | null) => `newworld.snapshot.${id}`;
   const outboxKey = () => outboxKeyOf(userId);
   const snapshotKey = () => snapshotKeyOf(userId);
 
+  // 상태 객체를 새로 만들어야 useSyncExternalStore가 바뀐 것을 알아챕니다.
   const publish = () => {
     state = { online, ops };
     stateListeners.forEach((listener) => listener());
@@ -321,6 +352,7 @@ export const createOfflineBackend = (base: Backend, deps: Deps) => {
   };
   const view = () => applyOps(snapshot, ops, deps.photos.uriOf);
 
+  // 계정이 바뀌면 그 계정의 보낼함과 사본을 기기에서 읽어 바꿔 끼우고, 남은 변경을 보냅니다.
   const setUser = (session: Session | null) => {
     const next = session?.userId ?? null;
     if (next === userId) return;
@@ -333,6 +365,7 @@ export const createOfflineBackend = (base: Backend, deps: Deps) => {
     if (userId) void flush();
   };
 
+  // 다른 작업이 아직 쓰는 사진은 남기고 나머지 파일만 지웁니다.
   const removeUnusedPhotos = (names: string[]) => {
     const used = new Set(ops.flatMap(opPhotos));
     for (const name of names) {
@@ -345,6 +378,7 @@ export const createOfflineBackend = (base: Backend, deps: Deps) => {
     }
   };
 
+  // 보낼 때는 저장해 둔 파일 이름을 다시 기기 주소로 바꿔 서버 백엔드가 올릴 수 있게 합니다.
   const toSaveInput = (input: QueuedRecord): RecordSaveInput => ({
     ...input,
     newPhotos: input.newPhotos.map((photo): LocalPhoto => ({
@@ -354,6 +388,7 @@ export const createOfflineBackend = (base: Backend, deps: Deps) => {
     })),
   });
 
+  // 작업 하나를 진짜 백엔드에 보냅니다. switch가 모든 type을 다뤄 빠진 경우가 있으면 타입 오류가 납니다.
   const execute = (op: OutboxOp): Promise<unknown> => {
     switch (op.type) {
       case 'place.create':
@@ -381,9 +416,10 @@ export const createOfflineBackend = (base: Backend, deps: Deps) => {
     }
   };
 
-  /** 보낸 변경을 마지막 서버 값에 합쳐, 다음 조회 전에 끊겨도 내용이 사라지지 않게 합니다. */
+  // 보낸 변경을 마지막 서버 값에 합쳐, 다음 조회 전에 끊겨도 내용이 사라지지 않게 합니다.
   const mergeSent = (op: OutboxOp, value: unknown) => {
     switch (op.type) {
+      // 서버가 돌려준 장소·기록으로 바꿉니다(execute가 unknown을 돌려주므로 작업 종류에 맞는 타입으로 봅니다).
       case 'place.create':
       case 'place.update':
         if (snapshot.places) snapshot.places = upsertById(snapshot.places, value as Place);
@@ -392,6 +428,7 @@ export const createOfflineBackend = (base: Backend, deps: Deps) => {
       case 'record.update':
         if (snapshot.records) snapshot.records = upsertById(snapshot.records, value as TripRecord);
         break;
+      // 그 밖의 작업은 사본에 그 작업 하나를 적용한 결과를 씁니다.
       default: {
         const applied = applyOps(snapshot, [op], deps.photos.uriOf);
         // 기록 목록이 있으면 applyOps가 다시 센 값(기록 삭제 반영)을 쓰고,
@@ -416,13 +453,14 @@ export const createOfflineBackend = (base: Backend, deps: Deps) => {
   const canReachServer = async (force = false) => {
     if (!online && !force) return false;
     try {
-      // 토큰 갱신은 서버에 닿지 않으면 오래 재시도하므로 화면을 기다리게 하지 않습니다.
+      // 토큰 갱신은 서버에 닿지 않으면 오래 재시도하므로 화면을 기다리게 하지 않습니다(5초).
       return await withTimeout(base.auth.isReady(), READY_TIMEOUT, false);
     } catch {
       return false;
     }
   };
 
+  // 보낼함의 대기 작업을 앞에서부터 하나씩 보냅니다. 연결 문제면 멈추고(나중에 다시), 서버 거절이면 실패로 표시합니다.
   const runFlush = async (force: boolean) => {
     let sent = 0;
     while ((online || force) && userId) {
@@ -443,6 +481,7 @@ export const createOfflineBackend = (base: Backend, deps: Deps) => {
         if (isTransientError(error)) break;
         const message = error instanceof Error ? error.message : String(error);
         ops = ops.map((op) =>
+          // 'failed'를 글자 타입 그대로 남기려고 as const를 붙입니다(넓은 string이 되지 않게).
           op.id === next.id ? { ...op, status: 'failed' as const, error: message } : op,
         );
         if (waiting.has(next.id)) results.set(next.id, { error });
@@ -452,12 +491,11 @@ export const createOfflineBackend = (base: Backend, deps: Deps) => {
     if (sent > 0) syncedListeners.forEach((listener) => listener());
   };
 
-  /**
-   * force는 기기의 연결 상태 보고를 믿지 않고 실제로 보내 봅니다.
-   * 보고가 잘못되어 오프라인으로 남으면 연결 변화 이벤트가 올 때까지 동기화가 멈추기 때문입니다.
-   * 실패해도 변경은 대기로 남으므로 손해가 없습니다.
-   */
+  // force는 기기의 연결 상태 보고를 믿지 않고 실제로 보내 봅니다.
+  // 보고가 잘못되어 오프라인으로 남으면 연결 변화 이벤트가 올 때까지 동기화가 멈추기 때문입니다.
+  // 실패해도 변경은 대기로 남으므로 손해가 없습니다.
   const flush = async ({ force = false }: { force?: boolean } = {}) => {
+    // 한 줄 서기: 앞의 보내기가 끝날 때까지 기다린 뒤 차례를 잡습니다(같은 작업을 두 번 보내지 않게).
     while (running) await running;
     running = runFlush(force).finally(() => {
       running = null;
@@ -465,12 +503,11 @@ export const createOfflineBackend = (base: Backend, deps: Deps) => {
     return running;
   };
 
-  /**
-   * 연결되어 있으면 바로 보내 결과를 돌려주고, 끊겨 있으면 큐에 두고 화면용 값을 돌려줍니다.
-   * 서버가 거절한 저장은 입력 화면에서 고칠 수 있도록 큐에서 빼고 오류를 던집니다.
-   */
+  // 연결되어 있으면 바로 보내 결과를 돌려주고, 끊겨 있으면 큐에 두고 화면용 값(local)을 돌려줍니다.
+  // 서버가 거절한 저장은 입력 화면에서 고칠 수 있도록 큐에서 빼고 오류를 던집니다.
   const write = async <T>(body: OpBody, label: string, local: () => T): Promise<T> => {
     const id = deps.newId();
+    // 본문 유니언과 공통 칸을 합친 객체를 OutboxOp로 봅니다(TypeScript가 유니언의 펼침을 하나로 좁히지 못함).
     ops = [...ops, { ...body, id, label, status: 'pending' } as OutboxOp];
     waiting.add(id);
     let result: { value?: unknown; error?: unknown } | undefined;
@@ -478,6 +515,7 @@ export const createOfflineBackend = (base: Backend, deps: Deps) => {
       saveOps();
       await flush();
       result = results.get(id);
+      // 결과를 읽었든 오류가 났든 기다림 표시와 결과를 지웁니다.
     } finally {
       waiting.delete(id);
       results.delete(id);
@@ -492,7 +530,8 @@ export const createOfflineBackend = (base: Backend, deps: Deps) => {
     return result ? (result.value as T) : local();
   };
 
-  /** 서버에서 새 값을 받되, 끊겨 있으면 마지막 값을 그대로 씁니다. */
+  // 서버에서 새 값을 받되, 끊겨 있으면 마지막 값을 그대로 씁니다.
+  // 받은 적도 없고 보낼 변경도 없으면 보여 줄 것이 없으므로 연결 오류를 던져 화면이 다시 시도를 보여 줍니다.
   const refresh = async (key: keyof Snapshot, fetcher: () => Promise<unknown>) => {
     if (await canReachServer()) {
       try {
@@ -509,6 +548,7 @@ export const createOfflineBackend = (base: Backend, deps: Deps) => {
     if (snapshot[key] === null && ops.length === 0) throw new TypeError(OFFLINE_ERROR);
   };
 
+  // 새 사진을 기기 보관소에 복사한 뒤 이름만 보낼함에 둡니다.
   const toQueuedRecord = async (input: RecordSaveInput): Promise<QueuedRecord> => {
     const saved = await Promise.all(
       input.newPhotos.map(async (photo): Promise<QueuedPhoto> => ({
@@ -537,6 +577,7 @@ export const createOfflineBackend = (base: Backend, deps: Deps) => {
   const backend: Backend = {
     mode: base.mode,
     auth: {
+      // 인증은 대부분 그대로 넘기고, 세션을 읽는 곳에서만 계정을 바꿔 끼웁니다.
       ...base.auth,
       getCachedSession() {
         const session = base.auth.getCachedSession();
@@ -553,16 +594,16 @@ export const createOfflineBackend = (base: Backend, deps: Deps) => {
           setUser(session);
           listener(session);
         }),
+      // 서버·데모 백엔드는 로그아웃을 마치기 전에 구독자에게 알려 userId가 먼저 비므로, 떠나는 계정을 잡아 둡니다.
       async signOut() {
-        // 서버·데모 백엔드는 로그아웃을 마치기 전에 구독자에게 알려 userId가 먼저 비므로, 떠나는 계정을 잡아 둡니다.
         const departing = userId;
         await base.auth.signOut();
         // 올리지 못한 변경은 다시 로그인할 때 이어서 보내도록 남기고, 서버 사본만 지웁니다.
         if (departing) deps.storage.removeItem(snapshotKeyOf(departing));
         setUser(null);
       },
+      // 삭제를 마치기 전에 로그아웃 알림으로 userId와 보낼함이 비므로, 지울 키와 사진을 먼저 잡아 둡니다.
       async deleteAccount() {
-        // 삭제를 마치기 전에 로그아웃 알림으로 userId와 보낼함이 비므로, 지울 키와 사진을 먼저 잡아 둡니다.
         const departing = userId;
         const names = ops.flatMap(opPhotos);
         await base.auth.deleteAccount();
@@ -582,6 +623,7 @@ export const createOfflineBackend = (base: Backend, deps: Deps) => {
         await refresh('places', () => base.places.list());
         return view().places;
       },
+      // 보낼 변경이 있으면 기기 값이 더 새것이므로 먼저 씁니다.
       async get(id) {
         const local = () => view().places.find((place) => place.id === id);
         if (ops.length > 0 && local()) return local() as Place;
@@ -600,11 +642,13 @@ export const createOfflineBackend = (base: Backend, deps: Deps) => {
         if (!found) throw notFound('장소');
         return found;
       },
+      // id를 기기에서 만들어, 오프라인에서도 그 id로 바로 화면을 열 수 있습니다.
       create(input) {
         const placeId = deps.newId();
         return write(
           { type: 'place.create', placeId, input },
           `장소 추가: ${input.name}`,
+          // 방금 큐에 넣은 작업이라 화면용 값에 반드시 있습니다.
           () => view().places.find((place) => place.id === placeId) as Place,
         );
       },
@@ -705,6 +749,7 @@ export const createOfflineBackend = (base: Backend, deps: Deps) => {
         await refresh('checkins', () => base.checkins.list());
         return view().checkins;
       },
+      // 이미 인증한 여행지면 새로 보내지 않고 기존 인증을 돌려줍니다.
       create(checkIn) {
         const existing = view().checkins.find((item) => item.catalogId === checkIn.catalogId);
         if (existing) return Promise.resolve(existing);
@@ -716,9 +761,10 @@ export const createOfflineBackend = (base: Backend, deps: Deps) => {
     search: base.search,
   };
 
+  // 화면과 앱 계층이 쓰는 동기화 조작판입니다.
   const sync = {
     getState: () => state,
-    /** 서버에서 전체 목록을 한 번이라도 받아 두었는지. 내보내기가 빠진 자료 없이 만들 수 있는지 확인합니다. */
+    // 서버에서 전체 목록을 한 번이라도 받아 두었는지. 내보내기가 빠진 자료 없이 만들 수 있는지 확인합니다.
     hasSnapshot: (keys: (keyof Snapshot)[]) => keys.every((key) => snapshot[key] !== null),
     subscribe(listener: () => void) {
       stateListeners.add(listener);
@@ -726,7 +772,7 @@ export const createOfflineBackend = (base: Backend, deps: Deps) => {
         stateListeners.delete(listener);
       };
     },
-    /** 큐를 비운 뒤 한 건 이상 올렸으면 호출됩니다. */
+    // 큐를 비운 뒤 한 건 이상 올렸으면 호출됩니다.
     onSynced(listener: () => void) {
       syncedListeners.add(listener);
       return () => {

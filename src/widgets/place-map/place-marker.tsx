@@ -8,13 +8,13 @@ type PlaceMarkerProps = {
   coordinate: LatLng;
   kind: PlaceKind;
   label?: string;
-  /** 현장 인증한 곳이면 체크가 붙은 핀을 씁니다. */
+  // 현장 인증한 곳이면 체크가 붙은 핀을 씁니다.
   verified?: boolean;
   testID?: string;
   onPress?: () => void;
 };
 
-/** 이미지가 로드된 뒤 뷰 추적을 꺼서 지도 성능을 유지합니다. */
+/** 지도 핀 하나. 이미지가 그려진 뒤 뷰 추적을 꺼서 지도 성능을 유지합니다. */
 export const PlaceMarker = ({
   coordinate,
   kind,
@@ -30,6 +30,7 @@ export const PlaceMarker = ({
     <Marker
       testID={testID}
       coordinate={coordinate}
+      // 핀 그림의 아래 가운데(뾰족한 끝)가 좌표에 오게 합니다.
       anchor={{ x: 0.5, y: 1 }}
       tracksViewChanges={loadedSource !== source}
       accessibilityLabel={label}
@@ -39,6 +40,7 @@ export const PlaceMarker = ({
         testID={testID ? `${testID}-image` : undefined}
         source={source}
         style={{ width: 40, height: 50 }}
+        // Android 이미지의 페이드 인을 꺼, 페이드 도중에 추적이 꺼져 흐린 핀이 남는 일을 막습니다.
         fadeDuration={0}
         onLoad={() => setLoadedSource(source)}
       />
