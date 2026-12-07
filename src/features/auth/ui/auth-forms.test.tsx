@@ -2,6 +2,7 @@ import { fireEvent, render, screen } from '@testing-library/react-native';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { TamaguiProvider } from 'tamagui';
 import { tamaguiConfig } from '~/tamagui.config';
+import { toast } from 'sonner-native';
 import { backend } from '@/shared/api';
 import { useRecoveryCodeStore } from '../model/recovery-store';
 import { RecoverForm, SignUpForm } from './auth-forms';
@@ -59,6 +60,21 @@ it('빠르게 두 번 눌러도 한 번만 가입을 요청합니다', async () 
   await fireEvent.press(screen.getByTestId('sign-up-submit'));
   await fireEvent.press(screen.getByTestId('sign-up-submit'));
   expect(backend.auth.signUp).toHaveBeenCalledTimes(1);
+});
+
+it('가입에 실패하면 이유를 알리고 다시 보낼 수 있습니다', async () => {
+  jest
+    .mocked(backend.auth.signUp)
+    .mockClear()
+    .mockRejectedValueOnce(new Error('User already registered'))
+    .mockResolvedValueOnce({ recoveryCode: 'K7MQ2XWD9PTA' });
+  await show();
+  await fill();
+  await fireEvent.press(screen.getByTestId('sign-up-submit'));
+  expect(toast.error).toHaveBeenCalledWith('이미 사용 중인 아이디입니다.');
+  await fireEvent.press(screen.getByTestId('sign-up-submit'));
+  expect(backend.auth.signUp).toHaveBeenCalledTimes(2);
+  expect(useRecoveryCodeStore.getState().code).toBe('K7MQ2XWD9PTA');
 });
 
 const fillRecover = async (code: string) => {

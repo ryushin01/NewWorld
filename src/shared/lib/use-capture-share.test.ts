@@ -14,7 +14,7 @@ it('빠르게 두 번 눌러도 한 번만 찍어 공유합니다', async () => 
   let finish: (uri: string) => void = () => undefined;
   jest.mocked(captureRef).mockReturnValue(new Promise((resolve) => (finish = resolve)));
   const { result } = await renderHook(() => useCaptureShare());
-  const target = { current: {} };
+  const target = { current: { nodeType: 1 } };
   let first: Promise<boolean> = Promise.resolve(false);
   await act(async () => {
     first = result.current.share(target, { dialogTitle: '공유' });
@@ -36,7 +36,7 @@ it('이미지를 만들지 못하면 false를 돌려줍니다', async () => {
   const { result } = await renderHook(() => useCaptureShare());
   let ok = true;
   await act(async () => {
-    ok = await result.current.share({ current: {} }, { dialogTitle: '공유' });
+    ok = await result.current.share({ current: { nodeType: 1 } }, { dialogTitle: '공유' });
   });
   expect(ok).toBe(false);
 });
@@ -52,7 +52,10 @@ describe('웹 데모', () => {
     const { result } = await renderHook(() => useCaptureShare());
     let ok = false;
     await act(async () => {
-      ok = await result.current.share({ current: {} }, { dialogTitle: '공유', format: 'png' });
+      ok = await result.current.share(
+        { current: { nodeType: 1 } },
+        { dialogTitle: '공유', format: 'png' },
+      );
     });
     expect(ok).toBe(true);
     expect(String(fetchMock.mock.calls[0]?.[0])).toBe('data:image/png;base64,AAAA');

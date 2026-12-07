@@ -1,4 +1,4 @@
-/** 레퍼런스의 붉은 화살표. 장식이라 낭독하지 않습니다. */
+/** 붉은 화살표. 장식이라 낭독하지 않습니다(aria-hidden). external은 새 창 링크용 대각선 화살표입니다. */
 export function Arrow({ external = false }: { external?: boolean }) {
   return external ? (
     <svg className="arrow arrow--external" viewBox="0 0 12 12" aria-hidden="true" focusable="false">

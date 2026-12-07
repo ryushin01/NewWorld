@@ -1,6 +1,10 @@
-// scripts로 내려받은 위키미디어 공용 이미지와 저작자 표시입니다.
+// 여행지 사진과 저작자 표시입니다. 사진은 scripts로 내려받은 위키미디어 공용 이미지(webp)입니다.
+// require는 Metro가 사진 파일을 앱 번들에 넣게 해, 오프라인에서도 보입니다.
+// 저작자 표시는 `pnpm run credits`가 docs/credits.md로 모읍니다.
+
 import type { Destination } from './types';
 
+/** Pick<Destination, 'image' | 'imageCredit'>는 Destination에서 두 칸만 골라 만든 타입입니다. */
 export const DESTINATION_IMAGES: Record<string, Pick<Destination, 'image' | 'imageCredit'>> = {
   'abu-simbel': {
     image: require('~/assets/destinations/abu-simbel.webp'),

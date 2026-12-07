@@ -1,10 +1,12 @@
+// 여행 여권 화면. 요약 카드(공유 가능), 기념 뱃지, 실존·환상 도장 칸을 보여 줍니다.
+
 import dayjs from 'dayjs';
 import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
-import { useCallback, useMemo, useRef, useState } from 'react';
-import { ScrollView, type View as NativeView } from 'react-native';
+import { useMemo, useRef, useState } from 'react';
+import { ScrollView } from 'react-native';
 import { toast } from 'sonner-native';
-import { View, XStack, YStack } from 'tamagui';
+import { View, XStack, YStack, type TamaguiElement } from 'tamagui';
 import { useCheckins } from '@/entities/checkin';
 import { DESTINATIONS, Stamp } from '@/entities/destination';
 import { ProfileAvatar, useProfile } from '@/entities/profile';
@@ -14,15 +16,18 @@ import { savedByCatalogId } from '@/features/destination-save';
 import { useCaptureShare } from '@/shared/lib';
 import { AppText, Button, Header } from '@/shared/ui';
 
+/** 도장·뱃지 그리드의 열 수입니다. */
 const COLUMNS = 3;
 const GUTTER = 20;
 /** 도장 지름. 칸은 기념 뱃지처럼 3등분하고 가운데에 맞춥니다. */
 const STAMP_SIZE = 96;
+/** 여권 카드에 미리 보여 줄 도장 사진 개수입니다. */
 const RECENT_LIMIT = 5;
 
 export const PassportPage = () => {
   const router = useRouter();
   const places = usePlaces();
+  // 현장 인증 기록입니다. 도장과 뱃지 계산에 씁니다.
   const checkins = useCheckins();
   const profileQuery = useProfile();
   const profile = profileQuery.data;
@@ -33,27 +38,35 @@ export const PassportPage = () => {
   // 사진 주소가 바뀌면 새 사진을 기다리도록, 준비된 주소를 기억해 지금 주소와 비교합니다.
   const avatarUrl = profile?.avatarUrl ?? null;
   const [loadedUrl, setLoadedUrl] = useState<string | null>(null);
-  const markAvatarLoaded = useCallback(() => setLoadedUrl(avatarUrl), [avatarUrl]);
+  const markAvatarLoaded = () => setLoadedUrl(avatarUrl);
   const avatarReady = !profileLoading && (!avatarUrl || loadedUrl === avatarUrl);
-  const card = useRef<NativeView>(null);
+  // 여권 카드를 이미지로 찍을 때 가리킬 ref입니다.
+  const card = useRef<TamaguiElement>(null);
   // 상태로만 막으면 다음 렌더 전의 두 번째 누름이 공유 창을 또 엽니다. 공통 훅이 ref로 잠급니다.
   const { share: captureShare, sharing } = useCaptureShare();
   const [badgeShareOpen, setBadgeShareOpen] = useState(false);
 
+  // 카탈로그 id로 내가 저장한 여행지를 바로 찾는 표입니다.
   const saved = useMemo(() => savedByCatalogId(places.data ?? []), [places.data]);
+  // 기록으로 다녀온 해. 기록이 없으면 null입니다.
   const yearOf = (id: string) => {
     const place = saved.get(id);
     return place && place.recordCount > 0 && place.lastVisitedAt
       ? dayjs(place.lastVisitedAt).year()
       : null;
   };
+  // 현장 인증한 여행지 id에서 인증 시각을 찾는 표입니다.
   const verified = useMemo(
     () => new Map((checkins.data ?? []).map((item) => [item.catalogId, item.checkedAt])),
     [checkins.data],
   );
+  // 현장 인증 기록으로 기념 뱃지 달성 여부를 계산합니다.
   const badges = useMemo(() => evaluateBadges(checkins.data ?? []), [checkins.data]);
+  // 달성한 뱃지만 모읍니다.
   const earned = badges.filter((item) => item.earned);
+  // 현장 인증을 했거나 기록을 남긴 여행지에 도장이 찍힙니다.
   const stamped = DESTINATIONS.filter((item) => verified.has(item.id) || yearOf(item.id) !== null);
+  // "찍은 도장 수/전체 수" 글자를 만듭니다.
   const count = (realm: 'real' | 'fantasy') =>
     `${stamped.filter((item) => item.realm === realm).length}/${
       DESTINATIONS.filter((item) => item.realm === realm).length
@@ -65,6 +78,7 @@ export const PassportPage = () => {
     }
   };
 
+  // 도장 구역을 그리는 함수. 실존·환상 두 번 씁니다.
   const section = (realm: 'real' | 'fantasy', title: string) => (
     <YStack gap={12}>
       <AppText size="title" accessibilityRole="header">
@@ -92,20 +106,17 @@ export const PassportPage = () => {
       <Header title="여행 여권" />
       <ScrollView contentContainerStyle={{ padding: GUTTER, gap: 28, paddingBottom: 40 }}>
         <YStack gap={12}>
-          <View
-            ref={card as never}
-            collapsable={false}
-            backgroundColor="ink"
-            borderRadius={16}
-            padding={20}
-          >
+          {/* 이 카드를 PNG로 찍어 공유합니다. collapsable={false}는 안드로이드가 최적화로 이 뷰를 없애면 이미지로 찍을 수 없어 막는 설정입니다. */}
+          <View ref={card} collapsable={false} backgroundColor="ink" borderRadius={16} padding={20}>
             <YStack gap={14}>
               <XStack gap={12} alignItems="center">
+                {/* 프로필을 불러온 뒤에만 아바타를 그립니다. */}
                 {profile ? (
                   <ProfileAvatar
                     nickname={profile.nickname}
                     uri={profile.avatarUrl}
                     size={52}
+                    // 프로필 사진이 다 그려지면 공유 버튼을 풀어 줍니다.
                     onReady={markAvatarLoaded}
                   />
                 ) : null}
@@ -126,6 +137,7 @@ export const PassportPage = () => {
                     source={item.image}
                     style={{ width: 48, height: 48, borderRadius: 24 }}
                     contentFit="cover"
+                    // 장식 사진이라 스크린리더가 읽지 않게 비웁니다.
                     accessibilityLabel=""
                     accessibilityIgnoresInvertColors
                   />
@@ -140,6 +152,7 @@ export const PassportPage = () => {
                 variant="outline"
                 label="여권 공유"
                 loading={sharing}
+                // 프로필 사진이 준비되기 전에는 공유를 막습니다(사진이 빠진 카드 방지).
                 disabled={!avatarReady}
                 onPress={share}
               />
@@ -149,6 +162,7 @@ export const PassportPage = () => {
                 testID="passport-badge-share"
                 variant="outline"
                 label="뱃지 공유"
+                // 받은 뱃지가 없으면 공유할 것이 없습니다.
                 disabled={earned.length === 0}
                 onPress={() => setBadgeShareOpen(true)}
               />
@@ -162,7 +176,7 @@ export const PassportPage = () => {
           <AppText size="caption" tone="muted">
             여행지 상세에서 현장 인증을 하면 스탬프와 함께 뱃지를 모을 수 있어요.
           </AppText>
-          {/* 3단 그리드. 웹은 #root 너비가 창보다 좁아 창 너비 대신 비율로 칸을 나눠 가운데에 맞춥니다. */}
+          {/* 받은 뱃지를 먼저, 못 받은 뱃지를 뒤에 놓습니다. */}
           <XStack flexWrap="wrap" justifyContent="center" rowGap={12} testID="passport-badges">
             {[...earned, ...badges.filter((item) => !item.earned)].map((status) => (
               <View key={status.badge.id} width={`${100 / COLUMNS}%`} alignItems="center">

@@ -1,9 +1,9 @@
-/**
- * 앱이 쓰는 아이콘입니다. lucide-react-native를 패키지 입구에서 가져오면 아이콘 4,712개가 모두
- * 번들에 들어가고(Metro는 쓰지 않는 내보내기를 빼지 않음, 약 2.1MB) 앱을 열 때 그 모듈을 모두 실행합니다.
- * 그래서 쓰는 것만 하나씩 가져옵니다. 새 아이콘은 여기에 더하고 '@/shared/ui'에서 가져옵니다.
- * 패키지 입구에서 값으로 가져오면 ESLint가 막습니다(eslint.config.js).
- */
+// 앱이 쓰는 아이콘 목록입니다. lucide-react-native를 패키지 입구에서 가져오면 아이콘 4,712개가 모두
+// 번들에 들어가고(Metro는 쓰지 않는 내보내기를 빼지 않음, 약 2.1MB) 앱을 열 때 그 모듈을 모두 실행합니다.
+// 그래서 쓰는 것만 하나씩 가져옵니다. 새 아이콘은 여기에 더하고 '@/shared/ui'에서 가져옵니다.
+// 패키지 입구에서 값으로 가져오면 ESLint가 막습니다(eslint.config.js).
+
+/** `export { default as 이름 } from`은 그 파일의 기본 내보내기를 이 이름으로 다시 내보냅니다. */
 export { default as ArrowDown } from 'lucide-react-native/icons/arrow-down';
 export { default as ArrowLeft } from 'lucide-react-native/icons/arrow-left';
 export { default as ArrowRight } from 'lucide-react-native/icons/arrow-right';
@@ -48,4 +48,5 @@ export { default as Trophy } from 'lucide-react-native/icons/trophy';
 export { default as UserRound } from 'lucide-react-native/icons/user-round';
 export { default as X } from 'lucide-react-native/icons/x';
 export { default as XCircle } from 'lucide-react-native/icons/x-circle';
+/** 타입만 다시 내보내는 것은 번들에 코드를 남기지 않아 패키지 입구에서 가져와도 됩니다. */
 export type { LucideIcon } from 'lucide-react-native';

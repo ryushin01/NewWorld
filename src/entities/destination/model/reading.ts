@@ -1,11 +1,12 @@
 import type { DestinationSource } from './types';
 
+/** 구텐베르크 프로젝트(저작권이 끝난 책을 무료로 공개하는 곳)의 책 주소를 만듭니다. */
 const gutenberg = (label: string, id: number): DestinationSource => ({
   label,
   url: `https://www.gutenberg.org/ebooks/${id}`,
 });
 
-/** 저작권이 끝난 원전을 읽을 수 있는 곳입니다. 대부분 영어 번역본입니다. */
+/** 여행지 id → 원전을 읽을 수 있는 곳. 저작권이 끝난 원전만 두며 대부분 영어 번역본입니다. */
 export const READING_LINKS: Record<string, DestinationSource[]> = {
   avalon: [gutenberg('맬러리 《아더왕의 죽음》 (영어)', 1251)],
   camelot: [gutenberg('테니슨 《왕의 목가》 (영어)', 610)],

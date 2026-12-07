@@ -1,3 +1,5 @@
+// 여행지 엔티티의 공개 입구입니다. 카탈로그·뱃지·코스·연대표 같은 정적 데이터와 카드 UI를 내보냅니다.
+
 export {
   BADGE_CATALOG,
   BADGE_RARITIES,

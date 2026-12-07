@@ -1,3 +1,8 @@
+// 처음 체크리스트를 만들 때 채워 넣는 기본 준비물입니다.
+
+export const LIST_NAME_LIMIT = 50;
+
+/** 분류는 이 순서대로 화면에 나옵니다. 사용자가 만든 새 분류는 이 뒤에 붙습니다. */
 export const CHECKLIST_CATEGORIES = [
   '서류·예약',
   '복장',
@@ -6,6 +11,7 @@ export const CHECKLIST_CATEGORIES = [
   '개인 물품',
 ] as const;
 
+/** 실존 유적 여행용 기본 준비물. 분류마다 항목 제목만 적어 두고 id·순서는 만들 때 붙입니다. */
 export const DEFAULT_CHECKLIST: { category: string; titles: string[] }[] = [
   {
     category: '서류·예약',
@@ -23,7 +29,7 @@ export const DEFAULT_CHECKLIST: { category: string; titles: string[] }[] = [
   { category: '개인 물품', titles: ['선글라스', '간식', '쓰레기봉투'] },
 ];
 
-/** 환상 세계로 떠나는 상상 여행용 준비물입니다. */
+/** 환상 세계로 떠나는 상상 여행용 준비물입니다. 같은 분류 이름을 써서 화면 묶음이 그대로 맞습니다. */
 export const FANTASY_CHECKLIST: { category: string; titles: string[] }[] = [
   { category: '서류·예약', titles: ['원전 한 권', '옛 지도 사본', '돌아올 날짜 정하기'] },
   { category: '복장', titles: ['여행자의 망토', '물에 젖어도 되는 신발'] },

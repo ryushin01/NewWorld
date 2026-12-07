@@ -3,7 +3,7 @@ import { XStack, YStack } from 'tamagui';
 import { AppText, Touchable } from '@/shared/ui';
 import type { Destination } from '../model/types';
 
-/** 실존·환상 탭 위쪽에 하루 한 곳씩 보여 주는 여행지 */
+/** 실존·환상 탭 위쪽에 하루 한 곳씩 보여 주는 여행지 카드입니다. */
 export const TodayCard = ({
   destination,
   onPress,
@@ -21,6 +21,7 @@ export const TodayCard = ({
     backgroundColor="surfaceMuted"
     padding={12}
   >
+    {/* 사진은 왼쪽, 글은 오른쪽에 두고 글이 남는 너비를 씁니다. */}
     <XStack gap={12} alignItems="center">
       <Image
         source={destination.image}

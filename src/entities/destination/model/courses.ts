@@ -1,6 +1,6 @@
 export type Course = { id: string; title: string; summary: string; stops: string[] };
 
-/** 실존 유적과 전설의 땅을 잇는 추천 코스입니다. */
+/** 실존 유적과 전설의 땅을 잇는 추천 코스입니다. stops는 여행지 id 순서이고, 코스 완주 뱃지도 이 목록으로 만듭니다. */
 export const COURSES: Course[] = [
   {
     id: 'arthur',

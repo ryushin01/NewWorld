@@ -1,4 +1,6 @@
-/** 전설과 실제 장소, 또는 서로 이어지는 전승을 잇습니다. 양쪽 화면에 함께 표시됩니다. */
+// 전설과 실제 장소, 또는 서로 이어지는 전승을 잇는 목록입니다. 양쪽 여행지 화면에 함께 표시됩니다.
+
+/** a·b는 여행지 id, note는 두 곳이 이어지는 까닭입니다. 방향은 없어서 한 번만 적습니다. */
 export type DestinationLink = { a: string; b: string; note: string };
 
 export const DESTINATION_LINKS: DestinationLink[] = [
@@ -69,8 +71,10 @@ export const DESTINATION_LINKS: DestinationLink[] = [
   },
 ];
 
+/** 한 여행지와 이어진 곳들. flatMap에서 빈 배열을 돌려주면 그 항목은 결과에서 빠집니다(filter + map을 한 번에). */
 export const linksOf = (id: string) =>
   DESTINATION_LINKS.flatMap((link) =>
+    // 방향이 없는 목록이라 id가 a쪽이면 b가, b쪽이면 a가 상대입니다.
     link.a === id
       ? [{ id: link.b, note: link.note }]
       : link.b === id

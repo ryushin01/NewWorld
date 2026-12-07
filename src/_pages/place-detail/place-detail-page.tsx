@@ -1,3 +1,5 @@
+// 직접 만든 장소의 상세 화면입니다. 카탈로그 여행지는 여행지 상세로 보냅니다.
+
 import * as Clipboard from 'expo-clipboard';
 import { Redirect, useLocalSearchParams, useRouter } from 'expo-router';
 import { Alert, ScrollView, Share } from 'react-native';
@@ -7,8 +9,8 @@ import { KIND_META, KindBadge, useDeletePlace, usePlace } from '@/entities/place
 import { RecordRow, useRecords } from '@/entities/record';
 import { formatCoordinate, openInMaps, toErrorMessage } from '@/shared/lib';
 import {
+  ActionButton,
   AppIcon,
-  AppMapView,
   AppText,
   BottomCta,
   Button,
@@ -16,58 +18,30 @@ import {
   Header,
   HeaderTextButton,
   LoadingView,
-  MessageView,
   Tag,
-  Touchable,
   Copy,
   ExternalLink,
   MapPin,
   Share2,
+  QueryErrorView,
 } from '@/shared/ui';
-import { PlaceMarker } from '@/widgets/place-map';
-
-const ActionButton = ({
-  label,
-  icon,
-  onPress,
-}: {
-  label: string;
-  icon: React.ReactNode;
-  onPress: () => void;
-}) => (
-  <Touchable
-    onPress={onPress}
-    accessibilityLabel={label}
-    flex={1}
-    alignItems="center"
-    justifyContent="center"
-    paddingVertical={8}
-    gap={4}
-  >
-    {icon}
-    <AppText size="caption" tone="ink">
-      {label}
-    </AppText>
-  </Touchable>
-);
+import { MiniMap } from '@/widgets/place-map';
 
 export const PlaceDetailPage = () => {
   const router = useRouter();
   const { id } = useLocalSearchParams<{ id: string }>();
   const place = usePlace(id);
+  // 이 장소에 남긴 기록 목록입니다.
   const records = useRecords(id);
   const remove = useDeletePlace();
 
+  // 장소를 아직 못 불러왔으면 오류나 로딩 화면을 먼저 보여 줍니다.
   if (!place.data) {
     return (
       <View flex={1} backgroundColor="surface">
         <Header title="장소" />
         {place.isError ? (
-          <MessageView
-            message={toErrorMessage(place.error)}
-            actionLabel="다시 시도"
-            onAction={() => place.refetch()}
-          />
+          <QueryErrorView error={place.error} onRetry={() => place.refetch()} />
         ) : (
           <LoadingView />
         )}
@@ -88,11 +62,13 @@ export const PlaceDetailPage = () => {
         { text: '취소', style: 'cancel' },
         {
           text: '삭제',
+          // destructive는 iOS에서 빨간 글씨로 보여, 되돌릴 수 없는 버튼임을 알립니다.
           style: 'destructive',
           onPress: () =>
             remove.mutate(id, {
               onSuccess: () => {
                 toast.success('장소를 삭제했습니다.');
+                // 지운 장소의 화면들을 쌓인 기록에서 걷어 내고 첫 화면으로 돌아갑니다.
                 router.dismissTo('/');
               },
               onError: (error) => toast.error(toErrorMessage(error, '삭제하지 못했습니다.')),
@@ -105,23 +81,14 @@ export const PlaceDetailPage = () => {
   return (
     <View flex={1} backgroundColor="surface">
       <Header
+        // 헤더 제목은 장소 종류(실존·환상)의 이름입니다.
         title={KIND_META[data.kind].label}
         right={<HeaderTextButton label="편집" onPress={() => router.push(`/place/${id}/edit`)} />}
       />
       <ScrollView contentContainerStyle={{ paddingBottom: 32 }}>
+        {/* 지도를 하나의 요소로 묶고, 스크린리더에는 레이블로 위치를 알려 줍니다. */}
         <View height={180} accessible accessibilityLabel={`${data.name} 위치 지도`}>
-          <AppMapView
-            style={{ flex: 1 }}
-            liteMode
-            pointerEvents="none"
-            scrollEnabled={false}
-            zoomEnabled={false}
-            rotateEnabled={false}
-            pitchEnabled={false}
-            region={{ ...coordinate, latitudeDelta: 0.03, longitudeDelta: 0.03 }}
-          >
-            <PlaceMarker coordinate={coordinate} kind={data.kind} />
-          </AppMapView>
+          <MiniMap coordinate={coordinate} kind={data.kind} delta={0.03} />
         </View>
         <YStack padding={20} gap={10}>
           <KindBadge kind={data.kind} />
@@ -137,6 +104,7 @@ export const PlaceDetailPage = () => {
               </AppText>
             </YStack>
           </XStack>
+          {/* 태그가 있을 때만 보여 줍니다. */}
           {data.tags.length > 0 ? (
             <XStack gap={6} flexWrap="wrap">
               {data.tags.map((tag) => (
@@ -149,14 +117,15 @@ export const PlaceDetailPage = () => {
         <XStack paddingHorizontal={20} paddingBottom={12}>
           <ActionButton
             label="지도 앱"
-            icon={<AppIcon icon={ExternalLink} size={20} color="ink" strokeWidth={1.5} />}
+            icon={ExternalLink}
             onPress={() =>
               openInMaps(data).then((opened) => opened || toast.error('지도 앱을 열지 못했습니다.'))
             }
           />
           <ActionButton
             label="주소 복사"
-            icon={<AppIcon icon={Copy} size={20} color="ink" strokeWidth={1.5} />}
+            icon={Copy}
+            // 주소가 없으면 좌표를 복사합니다.
             onPress={async () => {
               await Clipboard.setStringAsync(
                 data.address || formatCoordinate(data.latitude, data.longitude),
@@ -166,8 +135,9 @@ export const PlaceDetailPage = () => {
           />
           <ActionButton
             label="공유"
-            icon={<AppIcon icon={Share2} size={20} color="ink" strokeWidth={1.5} />}
+            icon={Share2}
             onPress={() =>
+              // 시스템 공유 시트를 엽니다.
               Share.share({
                 message: `${data.name}\n${data.address}\n${formatCoordinate(data.latitude, data.longitude)}`,
               })
@@ -175,9 +145,11 @@ export const PlaceDetailPage = () => {
           />
         </XStack>
         <View height={8} backgroundColor="surfaceMuted" />
+        {/* 기록을 불러오기 전에는 장소에 저장된 기록 수를 먼저 보여 줍니다. */}
         <AppText size="title" padding={20} paddingBottom={6} accessibilityRole="header">
           기록 {records.data?.length ?? data.recordCount}건
         </AppText>
+        {/* 기록 목록은 불러오는 중, 있음, 없음 세 경우로 나눕니다. */}
         {records.isPending ? (
           <View height={120}>
             <LoadingView />

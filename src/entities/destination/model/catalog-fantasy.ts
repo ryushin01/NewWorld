@@ -1,7 +1,9 @@
+// 환상 세계 카탈로그(데이터)입니다. 전설과 문학의 내용을 앱 문체로 새로 쓴 요약이고,
+// 좌표는 전승과 이어진 현실의 장소(연고지)입니다. 현장 인증도 이 좌표로 합니다.
+
 import { namu, wikipedia } from './source';
 import type { FantasyDestination } from './types';
 
-// 전설과 문학의 내용을 앱 문체로 새로 쓴 요약입니다. 좌표는 전승과 이어진 현실의 장소입니다.
 export const FANTASY_DESTINATIONS: FantasyDestination[] = [
   {
     id: 'avalon',
@@ -431,8 +433,8 @@ export const FANTASY_DESTINATIONS: FantasyDestination[] = [
     gateways: ['프레더릭 레밍턴 〈코로나도, 북으로 떠나다〉', '페드로 데 카스타녜다의 원정기'],
     sources: [wikipedia('Seven Cities of Gold')],
   },
-  // 신화 속 공간: 낙원, 저승, 신들의 거처. 위치는 신화와 이어진 현실의 장소입니다.
   {
+    // 여기부터는 신화 속 공간(낙원, 저승, 신들의 거처)입니다. 위치는 신화와 이어진 현실의 장소입니다.
     id: 'eden',
     realm: 'fantasy',
     name: '에덴 동산',

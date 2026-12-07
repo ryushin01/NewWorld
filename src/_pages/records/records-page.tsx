@@ -1,11 +1,21 @@
+// 여행 기록 탭. 검색과 실존·환상 분류로 기록을 거릅니다.
+
 import { FlashList } from '@shopify/flash-list';
 import { useRouter } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { View, XStack } from 'tamagui';
 import { matchesRecord, RecordRow, useRecords } from '@/entities/record';
 import type { PlaceKind } from '@/shared/api';
-import { toErrorMessage } from '@/shared/lib';
-import { Chip, Divider, Field, Header, LoadingView, MessageView } from '@/shared/ui';
+
+import {
+  Chip,
+  Divider,
+  Field,
+  Header,
+  LoadingView,
+  MessageView,
+  QueryErrorView,
+} from '@/shared/ui';
 
 type Filter = PlaceKind | 'all';
 const FILTERS: { value: Filter; label: string }[] = [
@@ -14,11 +24,15 @@ const FILTERS: { value: Filter; label: string }[] = [
   { value: 'fantasy', label: '환상' },
 ];
 
+const RowDivider = () => <Divider inset={20} />;
+
 export const RecordsPage = () => {
   const router = useRouter();
+  // 모든 장소의 기록을 한 번에 불러옵니다.
   const records = useRecords();
   const [filter, setFilter] = useState<Filter>('all');
   const [keyword, setKeyword] = useState('');
+  // 검색어·분류·목록 중 하나가 바뀔 때만 다시 거릅니다.
   const data = useMemo(
     () =>
       (records.data ?? []).filter(
@@ -29,6 +43,7 @@ export const RecordsPage = () => {
   );
   return (
     <View flex={1} backgroundColor="surface">
+      {/* 탭 화면이라 뒤로 가기 버튼을 숨깁니다. */}
       <Header title="여행 기록" hideBack />
       <View paddingHorizontal={20} paddingBottom={12}>
         <Field
@@ -37,6 +52,7 @@ export const RecordsPage = () => {
           placeholder="제목, 장소, 동행, 인상 깊은 곳"
           value={keyword}
           onChangeText={setKeyword}
+          // 키보드의 확인 키를 '검색'으로 보여 줍니다.
           returnKeyType="search"
         />
       </View>
@@ -51,21 +67,20 @@ export const RecordsPage = () => {
         ))}
       </XStack>
       <Divider />
+      {/* 불러오는 중, 처음부터 실패, 정상 세 경우로 나눕니다. 목록은 FlashList로 보이는 줄만 그립니다. */}
       {records.isPending ? (
         <LoadingView />
       ) : records.isError && !records.data ? (
-        <MessageView
-          message={toErrorMessage(records.error)}
-          actionLabel="다시 시도"
-          onAction={() => records.refetch()}
-        />
+        <QueryErrorView error={records.error} onRetry={() => records.refetch()} />
       ) : (
         <FlashList
           data={data}
           keyExtractor={(record) => record.id}
+          // 목록을 아래로 당기면 새로 받습니다.
           onRefresh={() => records.refetch()}
           refreshing={records.isRefetching}
-          ItemSeparatorComponent={() => <Divider inset={20} />}
+          ItemSeparatorComponent={RowDivider}
+          // 검색어가 있으면 "검색 결과 없음", 없으면 첫 기록을 권하는 문구를 보여 줍니다.
           ListEmptyComponent={
             <MessageView
               message={
