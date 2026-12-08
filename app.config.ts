@@ -4,7 +4,7 @@ const config: ExpoConfig = {
   name: '신세계',
   slug: 'newworld',
   scheme: 'newworld',
-  version: '2.21.1',
+  version: '2.21.6',
   orientation: 'portrait',
   icon: './assets/icon.png',
   userInterfaceStyle: 'automatic',
@@ -16,6 +16,7 @@ const config: ExpoConfig = {
   },
   android: {
     package: 'com.ryushin01.newworld',
+    versionCode: 2021006,
     adaptiveIcon: {
       backgroundColor: '#2a2233',
       foregroundImage: './assets/android-icon-foreground.png',
