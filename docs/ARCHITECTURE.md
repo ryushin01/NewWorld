@@ -1,6 +1,6 @@
 # 아키텍처
 
-결정 배경은 `docs/adr/001-expo-fsd-supabase-demo-mode.md`, 개발 절차는 `docs/development.md`, 시퀀스는 `docs/sequence-diagrams.md`에 있습니다.
+결정 배경은 `docs/adr/001-expo-fsd-supabase-demo-mode.md`, 개발 절차는 `docs/DEVELOPMENT.md`, 시퀀스는 `docs/sequence-diagrams.md`에 있습니다.
 
 ## 구성
 
@@ -26,7 +26,7 @@ FSD(`src/_app → src/_pages → widgets → features → entities → shared`).
 
 - 카탈로그·뱃지(`src/entities/destination/model`), 마스터(`src/shared/api/demo-master.ts`), 어드민 목데이터(`apps/admin/src/shared/api/demo/seed.ts`)가 한 원천이고, 바꾸면 `pnpm run db:seed:export`로 `supabase/seed/admin-demo.sql`을 다시 만듭니다
 - 장소 검색·역지오코딩은 Edge Function `place-search`가 OpenStreetMap 기반 Photon을 호출합니다(키 없음)
-- 오프라인: 데모 모드는 서버·CDN 없이 돌고, 웹 데모 E2E가 localhost 밖 요청을 막은 채 모든 화면을 검사합니다(`docs/development.md`의 오프라인 동작)
+- 오프라인: 데모 모드는 서버·CDN 없이 돌고, 웹 데모 E2E가 localhost 밖 요청을 막은 채 모든 화면을 검사합니다(`docs/DEVELOPMENT.md`의 오프라인 동작)
 
 ## 빌드·배포 구성
 

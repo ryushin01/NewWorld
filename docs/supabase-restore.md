@@ -25,7 +25,7 @@ pnpm run test:db                                 # PGlite에 마이그레이션 
 ## 켜는 순서
 
 1. **프로젝트 복원:** Supabase 대시보드에서 `newworld` 프로젝트를 복원(Restore)합니다. 무료 플랜은 활성 프로젝트 수에 한도(2개)가 있어 다른 무료 프로젝트가 이미 켜져 있으면 복원되지 않습니다. 그때는 다른 프로젝트를 멈추거나 조직을 Pro로 올립니다(아래 [요금](#요금)).
-2. **마이그레이션:** `npx supabase link --project-ref <프로젝트 ref>` 뒤 `npx supabase db push --remote`(CLI 3부터 `--remote`가 없으면 로컬 DB에 적용). 무엇이 올라가는지는 [개발 가이드의 서버 적용 현황](development.md#서버-적용-현황)에 있습니다. `npx supabase config push`로 인증 설정(메일 인증 끄기, 비밀번호 8자 이상)도 올립니다.
+2. **마이그레이션:** `npx supabase link --project-ref <프로젝트 ref>` 뒤 `npx supabase db push --remote`(CLI 3부터 `--remote`가 없으면 로컬 DB에 적용). 무엇이 올라가는지는 [개발 가이드의 서버 적용 현황](DEVELOPMENT.md#서버-적용-현황)에 있습니다. `npx supabase config push`로 인증 설정(메일 인증 끄기, 비밀번호 8자 이상)도 올립니다.
 3. **시드 적용:** 대시보드 **Connect**의 연결 문자열로 `psql "<연결 문자열>" -f supabase/seed/admin-demo.sql`을 실행하거나 SQL 편집기에 파일 내용을 붙여 실행합니다. 한 트랜잭션이라 중간에 실패하면 아무것도 남지 않고, 다시 실행해도 됩니다. 프로필 사진은 `pnpm run db:seed:export -- --avatars supabase/.temp/avatars` 뒤 `npx supabase storage cp -r supabase/.temp/avatars ss:///avatars --experimental --linked`로 올립니다(올리기 전에는 어드민에 머리글자만 보임).
 4. **장소 검색 함수 배포:** `npx supabase functions deploy place-search`(계정 삭제·복구까지 한 번에 올리려면 이름 없이 `npx supabase functions deploy`). 따로 넣을 비밀 값은 없습니다.
 5. **관리자 계정 등록:** 시드의 데모 관리자(`demo-admin`)와 회원들은 비밀번호가 없어 로그인할 수 없습니다. 앱에서 본인 아이디로 가입한 뒤 SQL 편집기에서 `insert into private.admins (user_id) select id from auth.users where email = '<아이디>@users.newworld.app';`를 실행합니다. 데모 관리자를 빼려면 `delete from private.admins where user_id = '5eed0001-0000-4000-8000-0000000000ad';`

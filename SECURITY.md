@@ -10,7 +10,7 @@
 
 ## 비밀값
 
-- 비밀값(`SUPABASE_SERVICE_ROLE_KEY`, `GOOGLE_MAPS_ANDROID_API_KEY`, EAS 환경 변수)은 커밋하지 않고 `.env`·Supabase·EAS 환경 변수에만 둡니다. 이름은 `.env.example`과 `docs/development.md`에 있습니다
+- 비밀값(`SUPABASE_SERVICE_ROLE_KEY`, `GOOGLE_MAPS_ANDROID_API_KEY`, EAS 환경 변수)은 커밋하지 않고 `.env`·Supabase·EAS 환경 변수에만 둡니다. 이름은 `.env.example`과 `docs/DEVELOPMENT.md`에 있습니다
 - `EXPO_PUBLIC_*`은 앱 번들에 들어가므로 비밀값을 넣지 않습니다(`EXPO_PUBLIC_SUPABASE_ANON_KEY`는 공개용 키이며 보호는 RLS가 합니다)
 - 웹 데모에는 Supabase 값이나 유료 키를 넣지 않습니다(`scripts/build-web.mjs`가 `.env`를 읽지 않고 지움)
 
@@ -27,7 +27,7 @@
 
 ## 오류 수집
 
-Sentry(`EXPO_PUBLIC_SENTRY_DSN`이 있을 때만)에는 아이디·IP(`sendDefaultPii`), 화면 캡처, 뷰 구조, 실패한 요청을 보내지 않고 요청 주소의 쿼리(서명 토큰)를 지웁니다(`docs/development.md`).
+Sentry(`EXPO_PUBLIC_SENTRY_DSN`이 있을 때만)에는 아이디·IP(`sendDefaultPii`), 화면 캡처, 뷰 구조, 실패한 요청을 보내지 않고 요청 주소의 쿼리(서명 토큰)를 지웁니다(`docs/DEVELOPMENT.md`).
 
 ## 의존성
 

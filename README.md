@@ -192,7 +192,7 @@ pnpm run ios       # 또는 pnpm run android
 | `pnpm run test:admin`         | 운영 어드민 단위·컴포넌트 테스트(Vitest)          |
 | `pnpm run test:admin:e2e`     | 운영 어드민 E2E(Playwright, 오프라인·axe)         |
 
-서버 연결과 배포 방법은 [개발 가이드](docs/development.md)를 참고하세요.
+서버 연결과 배포 방법은 [개발 가이드](docs/DEVELOPMENT.md)를 참고하세요.
 
 ## 프로젝트 구조
 
@@ -217,7 +217,7 @@ src/
 
 | 문서                                              | 내용                                                                                  |
 | ------------------------------------------------- | ------------------------------------------------------------------------------------- |
-| [개발 가이드](docs/development.md)                | 환경 변수, 서버 준비, 테스트, 배포(웹 데모 포함), 백업과 복원, 디자인 토큰, 도감 자료 |
+| [개발 가이드](docs/DEVELOPMENT.md)                | 환경 변수, 서버 준비, 테스트, 배포(웹 데모 포함), 백업과 복원, 디자인 토큰, 도감 자료 |
 | [시퀀스 다이어그램](docs/sequence-diagrams.md)    | 현장 인증 스탬프, 근처 여행지 도착 알림                                               |
 | [Supabase를 다시 켤 때](docs/supabase-restore.md) | 목데이터와 같은 시드 넣기, 복원·배포·관리자 등록 순서, 무료·Pro 요금 조건             |
 | [출시 체크리스트](docs/release-checklist.md)      | 서버·EAS·App Store·Google Play 제출 전에 할 일, 출시 뒤 백업                          |

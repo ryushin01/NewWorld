@@ -1,6 +1,6 @@
 # 배포
 
-세부 절차와 웹 데모 빌드 설명은 `docs/development.md`의 '배포'와 '웹 데모', 스토어 출시 항목은 `docs/release-checklist.md`에 있습니다.
+세부 절차와 웹 데모 빌드 설명은 `docs/DEVELOPMENT.md`의 '배포'와 '웹 데모', 스토어 출시 항목은 `docs/release-checklist.md`에 있습니다.
 
 ## 환경
 
@@ -25,7 +25,7 @@
 - [ ] `pnpm run check`(verify·web·admin·storybook)를 통과했습니다. CI(`ci.yml`)가 같은 묶음을 돌립니다
 - [ ] `package.json`의 `version`, README 버전 배지, `CHANGELOG.md`(스토어 출시 전이라 `미출시`)를 맞췄습니다. 스토어 빌드 버전은 `app.config.ts`의 `version`
 - [ ] 번들 예산(웹 데모 `scripts/size-limit-web/.size-limit.json`, 어드민 JS 175·CSS 70 kB)과 Lighthouse 기준을 낮추지 않았습니다
-- [ ] 새 마이그레이션이 있으면 데이터가 있는 서버는 백업한 뒤 올립니다(`docs/development.md`의 백업과 복원)
+- [ ] 새 마이그레이션이 있으면 데이터가 있는 서버는 백업한 뒤 올립니다(`docs/DEVELOPMENT.md`의 백업과 복원)
 
 ## 릴리스 절차
 
@@ -38,4 +38,4 @@
 
 - 웹 데모·어드민 데모: 문제 커밋을 `git revert`한 PR을 병합하면 `deploy-web.yml`이 다시 배포합니다(`main`에 직접 푸시하지 않음)
 - 앱: 이전 EAS 빌드를 다시 제출하거나 이전 버전으로 새 빌드
-- 서버: 적용한 마이그레이션은 고치거나 지우지 않고 되돌리는 새 마이그레이션을 더합니다. 데이터는 `docs/development.md`의 백업과 복원으로 되돌립니다
+- 서버: 적용한 마이그레이션은 고치거나 지우지 않고 되돌리는 새 마이그레이션을 더합니다. 데이터는 `docs/DEVELOPMENT.md`의 백업과 복원으로 되돌립니다

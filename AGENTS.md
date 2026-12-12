@@ -17,7 +17,7 @@
 - `Link`, `router`, `useLocalSearchParams`는 `expo-router`에서 가져옵니다.
 - 서버 원본: `supabase/`(마이그레이션, RLS, 버킷 정책, Edge Function `place-search`·`delete-account`·`recover-account`, 인증 설정)
 - 운영 어드민: `apps/admin`(Vite + React, 자체 FSD `app`→`pages`→`widgets`→`features`→`entities`→`shared`, 경로 별칭 `@admin/*`, 해시 주소 라우팅). 앱 카탈로그를 `@catalog/*`로 시드에 씁니다. `VITE_DEMO=1`이거나 Supabase 값이 없으면 데모 모드(브라우저 저장소). 루트 `tsconfig.json`·Jest에서는 빠지고 `apps/admin/tsconfig.json`·Vitest로 검사합니다.
-- 자세한 내용: `docs/development.md`, `docs/sequence-diagrams.md`, `docs/ARCHITECTURE.md`, `docs/API.md`, `docs/INTEGRATION.md`, `docs/DESIGN_SYSTEM.md`, `docs/RUNBOOK.md`, `docs/adr/`, `DEPLOYMENT.md`, `ROADMAP.md`, `SECURITY.md`
+- 자세한 내용: `docs/DEVELOPMENT.md`, `docs/sequence-diagrams.md`, `docs/ARCHITECTURE.md`, `docs/API.md`, `docs/INTEGRATION.md`, `docs/DESIGN_SYSTEM.md`, `docs/RUNBOOK.md`, `docs/adr/`, `DEPLOYMENT.md`, `ROADMAP.md`, `SECURITY.md`
 
 ### Expo는 자주 바뀝니다 — 기억에 기대지 않기
 
@@ -72,10 +72,10 @@ pnpm run size:web              # 웹 데모 번들 예산(scripts/size-limit-web
 pnpm run build:storybook && pnpm run test:storybook   # 웹 Storybook 스토리 axe(위반이면 실패)·시각 회귀
 ```
 
-- `test:web`은 웹 데모를 `/` 경로로 빌드해 `scripts/serve-web.mjs`(Pages처럼 404.html로 대체, `pnpm run serve:web`)로 띄우고 localhost 밖 요청을 모두 막은 채 둘러보기 → 모든 탭과 모든 경로가 데모 데이터와 함께 뜨는지, axe(WCAG 2.2 AA) 위반·외부 요청이 없는지 봅니다(`e2e/web/offline.spec.ts`). 처음 한 번은 `pnpm exec playwright install chromium`. 아직 못 고친 접근성 문제는 테스트 파일의 알려진 목록에 있습니다. 데모 모드는 서버·CDN 없이 돌아야 합니다(자세히: `docs/development.md`의 오프라인 동작).
+- `test:web`은 웹 데모를 `/` 경로로 빌드해 `scripts/serve-web.mjs`(Pages처럼 404.html로 대체, `pnpm run serve:web`)로 띄우고 localhost 밖 요청을 모두 막은 채 둘러보기 → 모든 탭과 모든 경로가 데모 데이터와 함께 뜨는지, axe(WCAG 2.2 AA) 위반·외부 요청이 없는지 봅니다(`e2e/web/offline.spec.ts`). 처음 한 번은 `pnpm exec playwright install chromium`. 아직 못 고친 접근성 문제는 테스트 파일의 알려진 목록에 있습니다. 데모 모드는 서버·CDN 없이 돌아야 합니다(자세히: `docs/DEVELOPMENT.md`의 오프라인 동작).
 
 - 서식: `pnpm run format`(Prettier, 커밋 때 lint-staged가 `*.{ts,tsx,js,mjs}`에 Prettier, `*.css`에 Stylelint(--fix)와 Prettier를 돌림). `pnpm exec prettier --check .`는 `check verify`에 들어 있습니다.
-- 시각 회귀(`toHaveScreenshot`, 웹 데모·어드민·Storybook)는 Linux에서만 비교합니다. 기준 이미지(`**/__screenshots__/`)는 CI 실패 기록의 이미지나 Playwright Docker(`docs/development.md`의 시각 회귀)로 다시 만듭니다. 번들 예산 숫자와 Lighthouse 기준은 바꾸지 않습니다.
+- 시각 회귀(`toHaveScreenshot`, 웹 데모·어드민·Storybook)는 Linux에서만 비교합니다. 기준 이미지(`**/__screenshots__/`)는 CI 실패 기록의 이미지나 Playwright Docker(`docs/DEVELOPMENT.md`의 시각 회귀)로 다시 만듭니다. 번들 예산 숫자와 Lighthouse 기준은 바꾸지 않습니다.
 - **Testing Library 원칙:** 구현 세부가 아니라 사용자가 보는 동작을 검사하고, 요소는 역할·이름(`getByRole`)이나 레이블(`getByLabelText`)로 찾습니다. 도구는 단위·컴포넌트 Jest + React Native Testing Library, 앱 화면 흐름 Maestro E2E, 웹 데모 Playwright + axe입니다. 기존 테스트는 `getByTestId`·`getByText`가 많습니다. 버그를 고치면 고치기 전에 실패하는 테스트를 함께 넣습니다.
 - E2E(로컬, Maestro): `pnpm run test:e2e`(전용 시뮬레이터 `NewWorld E2E`, Release 빌드), `pnpm run test:e2e:server`(로컬 Supabase). E2E는 Release 빌드로 돌립니다.
 - 컴포넌트 카탈로그: `EXPO_PUBLIC_STORYBOOK_ENABLED=true pnpm start` 뒤 앱의 `/storybook`
@@ -115,7 +115,7 @@ pnpm run build:storybook && pnpm run test:storybook   # 웹 Storybook 스토리 
 ## 8. 보안·주의사항
 
 - 비밀값과 `.env`는 커밋하지 않습니다. 웹 데모에 Supabase 값이나 유료 키를 넣지 않습니다(`scripts/build-web.mjs`가 지움).
-- Supabase 프로젝트 `newworld`는 일시 중지 상태입니다. 마이그레이션은 자동 적용되지 않고 `npx supabase db push --remote`로 손으로 올립니다(CLI 3부터 `--remote`가 없으면 로컬 DB에 적용). 적용 현황은 `docs/development.md`의 `서버 적용 현황`.
+- Supabase 프로젝트 `newworld`는 일시 중지 상태입니다. 마이그레이션은 자동 적용되지 않고 `npx supabase db push --remote`로 손으로 올립니다(CLI 3부터 `--remote`가 없으면 로컬 DB에 적용). 적용 현황은 `docs/DEVELOPMENT.md`의 `서버 적용 현황`.
 - `20261108000000_ruins_travel.sql`은 되돌릴 수 없게 칸을 지웁니다. 데이터가 있는 서버는 백업한 뒤 올립니다.
 - `patches/`의 패치는 정확한 버전에만 걸립니다. 그 패키지를 올리면 패치를 다시 만들거나 지우고, iOS는 `expo.autolinking.ios.buildFromSource`도 확인합니다.
 - `docs/credits.md`와 `pnpm-lock.yaml`은 Prettier 대상이 아닙니다.

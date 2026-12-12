@@ -17,9 +17,9 @@
 
 ## 다음 후보
 
-- [ ] Supabase 프로젝트 `newworld` 재개와 `20261109000000` 이후 마이그레이션 적용(`docs/development.md`의 서버 적용 현황)
+- [ ] Supabase 프로젝트 `newworld` 재개와 `20261109000000` 이후 마이그레이션 적용(`docs/DEVELOPMENT.md`의 서버 적용 현황)
 - [ ] 장소 검색의 Photon 공개 서버를 자체 서버나 유료 지오코더로 교체(공개 배포 전)
-- [ ] Sentry 소스 맵 업로드(`docs/development.md`)
+- [ ] Sentry 소스 맵 업로드(`docs/DEVELOPMENT.md`)
 - [ ] 스토어 심사 자료와 출시(`docs/release-checklist.md`)
 
 ## 범위 밖
