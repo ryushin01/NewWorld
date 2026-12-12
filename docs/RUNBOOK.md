@@ -26,10 +26,10 @@
 ## 자주 겪는 상황
 
 - **새로고침이나 하위 경로 직접 열기가 404**: `scripts/build-web.mjs`가 `404.html`을 만들었는지 확인합니다(Pages가 없는 경로를 404.html로 받아 앱이 처리)
-- **웹 데모에서 오프라인 E2E 실패**: localhost 밖 요청이 새로 생긴 경우입니다. 외부 의존을 늘렸다면 대체 방식도 함께 둡니다(`docs/development.md`의 오프라인 동작)
+- **웹 데모에서 오프라인 E2E 실패**: localhost 밖 요청이 새로 생긴 경우입니다. 외부 의존을 늘렸다면 대체 방식도 함께 둡니다(`docs/DEVELOPMENT.md`의 오프라인 동작)
 - **번들 예산 초과**: `pnpm run size:web`·`size:admin`. 숫자를 올리는 것은 사용자 결정이 필요합니다(`scripts/size-limit-web/.size-limit.json`)
-- **시각 회귀 실패**: 기준 이미지는 Linux 기준입니다. CI 실패 기록의 이미지나 Playwright Docker로 다시 만듭니다(`docs/development.md`의 시각 회귀)
-- **Supabase 연결 실패**: 프로젝트가 일시 중지 상태입니다(무료 플랜 활성 프로젝트 한도). 앱은 `.env` 없이 데모 모드로 동작합니다. 다시 켜는 순서는 `docs/development.md`의 서버 준비·서버 적용 현황·백업과 복원
+- **시각 회귀 실패**: 기준 이미지는 Linux 기준입니다. CI 실패 기록의 이미지나 Playwright Docker로 다시 만듭니다(`docs/DEVELOPMENT.md`의 시각 회귀)
+- **Supabase 연결 실패**: 프로젝트가 일시 중지 상태입니다(무료 플랜 활성 프로젝트 한도). 앱은 `.env` 없이 데모 모드로 동작합니다. 다시 켜는 순서는 `docs/DEVELOPMENT.md`의 서버 준비·서버 적용 현황·백업과 복원
 - **`pnpm install`에서 새 패키지가 안 받아짐**: 공개된 지 하루가 안 된 패키지는 설치되지 않습니다(`minimumReleaseAge`). 하루 뒤 다시 실행합니다
 - **패치(`patches/`) 적용 실패**: 패치는 정확한 버전에만 걸립니다. 패키지를 올렸으면 패치를 다시 만들거나 지웁니다
 

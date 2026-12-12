@@ -18,4 +18,4 @@ Supabase Auth로 아이디(이메일 인증 끔) 가입·로그인합니다(`sup
 
 ## 출처 표기
 
-여행지 도감의 출처·라이선스는 `docs/credits.md`(`pnpm run credits`로 갱신)와 `docs/development.md`의 '여행지 도감 자료'에 있습니다.
+여행지 도감의 출처·라이선스는 `docs/credits.md`(`pnpm run credits`로 갱신)와 `docs/DEVELOPMENT.md`의 '여행지 도감 자료'에 있습니다.

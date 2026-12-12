@@ -1,6 +1,6 @@
 # 디자인 시스템
 
-토큰은 `tamagui.config.ts`, 공용 컴포넌트는 `src/shared/ui`, 컴포넌트 카탈로그는 Storybook(`EXPO_PUBLIC_STORYBOOK_ENABLED=true pnpm start` 뒤 앱의 `/storybook`, 웹 Storybook은 `pnpm run build:storybook`)에 있습니다. 디자인 기준 요약은 `docs/development.md`의 '디자인 기준'.
+토큰은 `tamagui.config.ts`, 공용 컴포넌트는 `src/shared/ui`, 컴포넌트 카탈로그는 Storybook(`EXPO_PUBLIC_STORYBOOK_ENABLED=true pnpm start` 뒤 앱의 `/storybook`, 웹 Storybook은 `pnpm run build:storybook`)에 있습니다. 디자인 기준 요약은 `docs/DEVELOPMENT.md`의 '디자인 기준'.
 
 ## 색 토큰(`lightPalette`, 어두운 화면용 짝 있음)
 

@@ -5,7 +5,7 @@ const PORT = Number(process.env.STORYBOOK_E2E_PORT ?? 6107);
 /**
  * 웹 Storybook 정적 빌드(storybook-static, `pnpm run build:storybook`)를 띄워
  * 스토리마다 axe(위반이면 실패)와 시각 회귀(toHaveScreenshot)를 봅니다.
- * 기준 이미지는 Linux CI와 같은 환경에서 만듭니다(docs/development.md의 시각 회귀).
+ * 기준 이미지는 Linux CI와 같은 환경에서 만듭니다(docs/DEVELOPMENT.md의 시각 회귀).
  */
 export default defineConfig({
   testDir: '.',
