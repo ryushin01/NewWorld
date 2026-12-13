@@ -9,7 +9,7 @@ import {
   realmSchema,
   type Destination,
 } from '@admin/shared/api';
-import { navigate } from '@admin/shared/lib';
+import { navigate, withParticle } from '@admin/shared/lib';
 import { Button, ButtonLink, ErrorState, Field, useAnnounce } from '@admin/shared/ui';
 import { destinationFormSchema, type DestinationFormValues } from '../model/schema';
 import { useSaveDestination } from '../model/use-save-destination';
@@ -56,7 +56,7 @@ export function DestinationForm({ initial }: { initial?: Destination }) {
     try {
       // 저장 요청이 끝날 때까지 기다리고, 실패하면 아래 catch로 갑니다.
       const saved = await save.mutateAsync(values);
-      announce(`${saved.name}을(를) 저장했습니다.`);
+      announce(`${withParticle(saved.name, '을/를')} 저장했습니다.`);
       // 저장하면 그 여행지 상세로 갑니다. id에 특수문자가 있어도 주소가 깨지지 않게 인코딩합니다.
       navigate(`/destinations/${encodeURIComponent(saved.id)}`);
     } catch (error) {

@@ -16,7 +16,7 @@ export { downloadOnWeb } from './web-download';
 export { withTimeout } from './timeout';
 export { fieldErrorMessage } from './field-error';
 export { openInMaps, openLink } from './open-link';
-export { matchesSearch } from './hangul';
+export { matchesSearch, withParticle } from './hangul';
 export {
   createRecoveryCode,
   formatRecoveryCode,

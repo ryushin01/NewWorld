@@ -5,6 +5,7 @@
 // 같은 항목을 여러 기기에서 고치면 나중에 도착한 쪽이 남습니다. 동작을 바꿀 때는 offline-backend.test.ts를 먼저 봅니다.
 
 import { isTransientError } from '../lib/errors';
+import { withParticle } from '../lib/hangul';
 import { isRecord, parseStoredJson } from '../lib/stored-json';
 import { withTimeout } from '../lib/timeout';
 import type {
@@ -614,7 +615,8 @@ export const createOfflineBackend = (base: Backend, deps: Deps) => {
     };
   };
 
-  const notFound = (subject: string) => new Error(`${subject}을(를) 찾을 수 없습니다.`);
+  const notFound = (subject: string) =>
+    new Error(`${withParticle(subject, '을/를')} 찾을 수 없습니다.`);
 
   const backend: Backend = {
     mode: base.mode,

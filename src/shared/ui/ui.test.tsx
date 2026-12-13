@@ -73,7 +73,7 @@ it('TagInput은 정한 개수가 차면 입력을 막고 더 넣지 않습니다
   const input = screen.getByTestId('tag');
   expect(input.props.maxLength).toBe(30);
   expect(input.props.editable).toBe(false);
-  expect(screen.getByText('태그은(는) 2개까지 넣을 수 있습니다.')).toBeTruthy();
+  expect(screen.getByText('태그는 2개까지 넣을 수 있습니다.')).toBeTruthy();
   expect(screen.queryByTestId('suggestion-마야')).toBeNull();
   await fireEvent(input, 'submitEditing');
   expect(onChange).not.toHaveBeenCalled();

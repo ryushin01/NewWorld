@@ -4,7 +4,7 @@
 import { z } from 'zod';
 import type { PlaceKind, RecordInput, TripRecord } from '@/shared/api';
 import { LIMITS } from '@/shared/config';
-import { parseOptionalNumber } from '@/shared/lib';
+import { parseOptionalNumber, withParticle } from '@/shared/lib';
 
 /** 비어 있으면 통과, 아니면 숫자이고 범위 안이어야 합니다. */
 const optionalNumber = (label: string, min: number, max: number) =>
@@ -16,7 +16,7 @@ const optionalNumber = (label: string, min: number, max: number) =>
       // 숫자가 아니거나 범위 밖이면 아래 message가 오류 문구로 나옵니다.
       return parsed !== null && parsed >= min && parsed <= max;
     },
-    { message: `${label}은(는) ${min}에서 ${max} 사이 숫자로 입력해 주세요.` },
+    { message: `${withParticle(label, '은/는')} ${min}에서 ${max} 사이 숫자로 입력해 주세요.` },
   );
 
 /** 글자 수 상한만 거는 문자열 칸입니다. */

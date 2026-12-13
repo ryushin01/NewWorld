@@ -24,7 +24,7 @@ import {
 } from '@/entities/checklist';
 import type { ChecklistItem } from '@/shared/api';
 import { LIMITS } from '@/shared/config';
-import { toErrorMessage } from '@/shared/lib';
+import { toErrorMessage, withParticle } from '@/shared/lib';
 import {
   AppText,
   Button,
@@ -161,7 +161,7 @@ export const ChecklistPage = () => {
   };
 
   const confirmRemove = (item: ChecklistItem) => {
-    Alert.alert('항목 삭제', `${item.title}을(를) 목록에서 지웁니다.`, [
+    Alert.alert('항목 삭제', `${withParticle(item.title, '을/를')} 목록에서 지웁니다.`, [
       { text: '취소', style: 'cancel' },
       {
         text: '삭제',

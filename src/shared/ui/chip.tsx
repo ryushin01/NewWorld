@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { XStack, YStack } from 'tamagui';
+import { withParticle } from '../lib/hangul';
 import { Field } from './field';
 import { Touchable } from './pressable';
 import { AppText } from './typography';
@@ -121,7 +122,7 @@ export const TagInput = ({
         placeholder={placeholder}
         hint={
           full
-            ? `${label}은(는) ${maxItems}개까지 넣을 수 있습니다.`
+            ? `${withParticle(label, '은/는')} ${maxItems}개까지 넣을 수 있습니다.`
             : '입력 후 완료 키를 누르면 추가됩니다.'
         }
         disabled={full}

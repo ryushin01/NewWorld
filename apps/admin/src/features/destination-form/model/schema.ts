@@ -1,12 +1,16 @@
 import { z } from 'zod';
 import { LIMITS, LORES_BY_REALM, loreSchema, realmSchema, slugSchema } from '@admin/shared/api';
+import { withParticle } from '@admin/shared/lib';
 
 /** 선택 칸: 앞뒤 공백을 지우고 길이만 봅니다. */
 const text = (max: number, label: string) =>
-  z.string().trim().max(max, `${label}은(는) ${max}자 이하로 적어 주세요.`);
+  z
+    .string()
+    .trim()
+    .max(max, `${withParticle(label, '은/는')} ${max}자 이하로 적어 주세요.`);
 /** 필수 칸: 선택 칸 규칙에 빈 값 금지를 더합니다. */
 const required = (max: number, label: string) =>
-  text(max, label).min(1, `${label}을(를) 입력해 주세요.`);
+  text(max, label).min(1, `${withParticle(label, '을/를')} 입력해 주세요.`);
 /** 숫자 입력이 비면 NaN이 되어 error 문구가 나옵니다. */
 const coordinate = (min: number, max: number, label: string) =>
   z

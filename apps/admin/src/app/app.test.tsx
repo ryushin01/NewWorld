@@ -105,7 +105,7 @@ describe('어드민', () => {
     expect(
       await screen.findByRole('heading', { level: 1, name: '샴발라의 문' }),
     ).toBeInTheDocument();
-    expect(await screen.findByText('샴발라의 문을(를) 저장했습니다.')).toBeInTheDocument();
+    expect(await screen.findByText('샴발라의 문을 저장했습니다.')).toBeInTheDocument();
     expect((await backend.listDestinations())[0]).toMatchObject({
       id: 'shambhala-gate',
       realm: 'fantasy',
