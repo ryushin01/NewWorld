@@ -696,8 +696,8 @@ export const demoBackend: Backend = {
   checklist: {
     async list() {
       await wait();
-      // toSorted는 원본을 바꾸지 않고 정렬한 새 배열을 돌려줍니다. position이 화면 순서입니다.
-      return myChecklist().toSorted((a, b) => a.position - b.position);
+      // 저장된 배열을 바꾸지 않도록 복사본([...])을 정렬합니다. position이 화면 순서입니다.
+      return [...myChecklist()].sort((a, b) => a.position - b.position);
     },
     // upsert: 같은 id는 바꾸고 없으면 더합니다.
     async upsert(items) {

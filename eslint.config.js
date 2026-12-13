@@ -45,4 +45,18 @@ module.exports = defineConfig([
       ],
     },
   },
+  {
+    // 앱(iOS·Android)은 Hermes 엔진에서 돌고, Hermes에는 ES2023의 toSorted가 없어 화면이 오류로 멈춥니다(2.21.7).
+    // Jest(Node)와 웹 데모에서는 문제없이 돌아 테스트로 잡히지 않으므로 린트로 막습니다.
+    files: ['src/**/*.{ts,tsx}'],
+    rules: {
+      'no-restricted-syntax': [
+        'error',
+        {
+          selector: "CallExpression[callee.property.name='toSorted']",
+          message: 'Hermes에는 toSorted가 없습니다. [...배열].sort()로 복사한 뒤 정렬합니다.',
+        },
+      ],
+    },
+  },
 ]);
