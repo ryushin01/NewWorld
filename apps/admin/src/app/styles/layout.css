@@ -326,4 +326,10 @@
     align-items: flex-start;
     padding-top: 48px;
   }
+
+  /* 최소 48px이면 'NEWWORLD'(자간 포함 약 7.1em)가 좁은 휴대폰의 본문 너비보다 넓어 화면 전체가 가로로 넘칩니다
+     (390px에서 17px). 화면 너비를 따라 줄여 320px에서도 한 줄에 들어가게 합니다. */
+  .footer__brand {
+    font-size: min(48px, 10vw);
+  }
 }
