@@ -41,6 +41,8 @@ export const Button = ({
       // `!!`는 값을 true·false로 바꾸는 짧은 쓰임입니다(undefined → false).
       accessibilityState={{ disabled: !!inactive, busy: !!loading }}
       minHeight={52}
+      // 가운데 놓인 짧은 버튼("다시 시도" 등)도 글자가 테두리에 붙지 않게 좌우 여백을 둡니다.
+      paddingHorizontal={24}
       borderRadius={6}
       alignItems="center"
       justifyContent="center"

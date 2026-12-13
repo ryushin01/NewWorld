@@ -170,9 +170,9 @@ const byId = new Map(DESTINATIONS.map((item) => [item.id, item]));
 
 /** 인증을 날짜순으로 정렬하고 여행지 정보를 붙입니다. 카탈로그에서 빠진 여행지의 인증은 뺍니다. */
 const toStamped = (checkins: CheckIn[]): StampedDestination[] =>
-  checkins
-    // toSorted(ES2023)는 원래 배열을 바꾸지 않고 정렬한 새 배열을 돌려줍니다. 받은 목록(쿼리 캐시)을 건드리지 않습니다.
-    .toSorted((a, b) => a.checkedAt.localeCompare(b.checkedAt))
+  // 복사본([...])을 정렬해 받은 목록(쿼리 캐시)을 건드리지 않습니다. 앱의 Hermes에는 toSorted가 없습니다.
+  [...checkins]
+    .sort((a, b) => a.checkedAt.localeCompare(b.checkedAt))
     .flatMap((checkin) => {
       // 카탈로그에서 빠진 여행지면 undefined입니다.
       const destination = byId.get(checkin.catalogId);

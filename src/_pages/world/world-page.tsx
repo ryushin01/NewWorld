@@ -75,8 +75,8 @@ const WorldPage = ({ realm }: { realm: PlaceKind }) => {
     );
     // "가까운 순"이 켜져 있고 현재 위치를 알 때만 거리순으로 정렬합니다.
     if (!nearby || !position) return found;
-    // toSorted는 원래 배열을 건드리지 않고 정렬한 새 배열을 줍니다.
-    return found.toSorted((a, b) => distanceKm(position, a) - distanceKm(position, b));
+    // found는 filter가 만든 새 배열이라 그대로 정렬해도 카탈로그 원본은 바뀌지 않습니다.
+    return found.sort((a, b) => distanceKm(position, a) - distanceKm(position, b));
   }, [deferredKeyword, group, lore, nearby, position, realm]);
 
   const toggleNearby = async () => {
