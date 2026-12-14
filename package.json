@@ -1,6 +1,6 @@
 {
   "name": "newworld",
-  "version": "2.21.7",
+  "version": "2.21.8",
   "main": "expo-router/entry",
   "expo": {
     "autolinking": {
@@ -145,6 +145,7 @@
     "size:admin": "size-limit",
     "lhci:admin": "node apps/admin/scripts/lighthouse.mjs",
     "screenshots": "zsh scripts/screenshots.sh",
+    "screenshots:web": "pnpm run build:admin && EXPO_WEB_BASE_URL= node scripts/build-web.mjs && node scripts/screenshots-web.mjs",
     "format": "prettier --write .",
     "prepare": "husky",
     "test:db": "node --test supabase/tests/rls.test.mjs supabase/tests/seed.test.mjs",
