@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useState, type ReactNode } from 'react';
+import { createContext, use, useCallback, useState, type ReactNode } from 'react';
 
 /** 화면 전환 없이 바뀐 결과(저장했습니다 등)를 스크린 리더에 알리는 role="status" 영역. */
 const AnnounceContext = createContext<(message: string) => void>(() => {});
@@ -24,4 +24,4 @@ export function AnnouncerProvider({ children }: { children: ReactNode }) {
   );
 }
 
-export const useAnnounce = () => useContext(AnnounceContext);
+export const useAnnounce = () => use(AnnounceContext);
