@@ -23,6 +23,18 @@ export const initialOf = (char: string) => {
   return index === null ? char : INITIALS[Math.floor(index / PER_INITIAL)];
 };
 
+/**
+ * 받침에 따라 조사를 골라 붙입니다. '여정' + '을/를' → '여정을', '장소' + '을/를' → '장소를'.
+ * 음절 번호를 28로 나눈 나머지가 종성 번호(0이면 받침 없음)입니다.
+ * 한글로 끝나지 않는 말(영문·숫자)은 읽는 법을 알 수 없어 '을(를)'처럼 둘 다 적습니다.
+ */
+export const withParticle = (word: string, pair: '을/를' | '은/는') => {
+  const [closed, open] = pair.split('/');
+  const index = syllableIndex(word.slice(-1));
+  if (index === null) return `${word}${closed}(${open})`;
+  return `${word}${index % PER_MEDIAL ? closed : open}`;
+};
+
 const charMatches = (textChar: string, termChar: string, typing: boolean) => {
   // 같은 글자면 당연히 맞습니다.
   if (textChar === termChar) return true;

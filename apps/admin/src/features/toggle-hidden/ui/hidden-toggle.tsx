@@ -1,3 +1,4 @@
+import { withParticle } from '@admin/shared/lib';
 import { Button, useAnnounce } from '@admin/shared/ui';
 import { useToggleHidden, type HideableKind } from '../model/use-toggle-hidden';
 
@@ -30,7 +31,9 @@ export function HiddenToggle({
           {
             // 바뀐 결과를 낭독기에 알립니다.
             onSuccess: () =>
-              announce(`${name}을(를) ${hidden ? '다시 보이게 했습니다' : '숨겼습니다'}.`),
+              announce(
+                `${withParticle(name, '을/를')} ${hidden ? '다시 보이게 했습니다' : '숨겼습니다'}.`,
+              ),
             // 실패도 화면 전환 없이 알립니다.
             onError: (error) => announce(error.message),
           },

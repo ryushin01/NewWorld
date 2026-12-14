@@ -79,7 +79,7 @@ pnpm run build:storybook && pnpm run test:storybook   # 웹 Storybook 스토리 
 - **Testing Library 원칙:** 구현 세부가 아니라 사용자가 보는 동작을 검사하고, 요소는 역할·이름(`getByRole`)이나 레이블(`getByLabelText`)로 찾습니다. 도구는 단위·컴포넌트 Jest + React Native Testing Library, 앱 화면 흐름 Maestro E2E, 웹 데모 Playwright + axe입니다. 기존 테스트는 `getByTestId`·`getByText`가 많습니다. 버그를 고치면 고치기 전에 실패하는 테스트를 함께 넣습니다.
 - E2E(로컬, Maestro): `pnpm run test:e2e`(전용 시뮬레이터 `NewWorld E2E`, Release 빌드), `pnpm run test:e2e:server`(로컬 Supabase). E2E는 Release 빌드로 돌립니다.
 - 컴포넌트 카탈로그: `EXPO_PUBLIC_STORYBOOK_ENABLED=true pnpm start` 뒤 앱의 `/storybook`
-- 그 밖: `pnpm run credits`(출처 문서 갱신), `pnpm run assets`(지도 핀 생성), `pnpm run screenshots`(README iOS 화면)
+- 그 밖: `pnpm run credits`(출처 문서 갱신), `pnpm run assets`(지도 핀 생성), `pnpm run screenshots`(README iOS 화면), `pnpm run screenshots:web`(README 웹 데모·어드민 화면)
 
 ## 5. 코드 스타일
 

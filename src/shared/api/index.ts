@@ -3,6 +3,7 @@
 import * as Crypto from 'expo-crypto';
 import { useSyncExternalStore } from 'react';
 import { isSupabaseConfigured } from '../config';
+import { withParticle } from '../lib/hangul';
 import { photoStore } from '../lib/photo';
 import { storageAdapter } from '../lib/storage';
 import { demoBackend } from './demo-backend';
@@ -37,5 +38,5 @@ export const useSyncState = () => useSyncExternalStore(sync.subscribe, sync.getS
 /** 서버까지 올라갔는지에 따라 저장 완료 문구를 나눕니다. */
 export const savedMessage = (subject: string) =>
   sync.getState().ops.some((op) => op.status === 'pending')
-    ? `${subject}을(를) 기기에 저장했습니다. 연결되면 자동으로 올립니다.`
-    : `${subject}을(를) 저장했습니다.`;
+    ? `${withParticle(subject, '을/를')} 기기에 저장했습니다. 연결되면 자동으로 올립니다.`
+    : `${withParticle(subject, '을/를')} 저장했습니다.`;

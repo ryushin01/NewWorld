@@ -28,6 +28,7 @@ import {
   openLink,
   toErrorMessage,
   useCaptureShare,
+  withParticle,
 } from '@/shared/lib';
 import {
   ActionButton,
@@ -171,7 +172,7 @@ export const DestinationDetailPage = () => {
             // 비율을 유지한 채 영역을 꽉 채우고 넘치는 부분은 잘라 냅니다.
             contentFit="cover"
             accessible
-            accessibilityLabel={`${destination.name}을(를) 담은 사진`}
+            accessibilityLabel={`${withParticle(destination.name, '을/를')} 담은 사진`}
             // 색 반전 모드에서도 사진 색을 뒤집지 않게 합니다.
             accessibilityIgnoresInvertColors
           />

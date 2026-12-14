@@ -42,6 +42,18 @@ export const persistOptions: Omit<PersistQueryClientOptions, 'queryClient'> = {
   },
 };
 
+/**
+ * 서버 데이터 목록(장소·기록·인증 등)을 다시 받게 합니다. 프로필·장소 검색은 동기화와 무관해 빼 둡니다.
+ * 기기에 남겨 둔 캐시를 되살린 직후에도 부릅니다: 캐시는 1초에 한 번만 기기에 쓰므로, 저장 직후 화면을 새로 열면
+ * 되살린 캐시가 저장 전 값일 수 있고, 30초(staleTime) 동안은 새로 받지 않아 방금 저장한 것이 안 보였습니다.
+ * 조회 함수(offline-backend)는 끊겨 있어도 기기의 마지막 값과 대기 중인 변경을 돌려주므로 오프라인에서도 안전합니다.
+ */
+export const refetchServerData = () => {
+  for (const root of Object.values(QUERY_ROOTS)) {
+    void queryClient.invalidateQueries({ queryKey: [root] });
+  }
+};
+
 /** 앱이 앞으로 나오거나 네트워크가 돌아오면 서버와 다시 동기화합니다. 해제 함수를 돌려줍니다. */
 export const connectQueryManagers = () => {
   // 웹은 인터넷 확인으로 사이트 맨 위(/)를 요청하는데, Pages의 /NewWorld 밖이라 404가 납니다.
@@ -65,12 +77,8 @@ export const connectQueryManagers = () => {
   const subscription = AppState.addEventListener('change', onAppState);
   // 일시적인 서버 오류나 잘못된 연결 상태 보고로 멈춘 전송을 1분마다 다시 시도합니다.
   const timer = setInterval(() => void sync.flush({ force: true }), RETRY_INTERVAL);
-  // 밀린 변경을 올린 뒤에는 서버 데이터 목록만 다시 받습니다(프로필·장소 검색은 동기화와 무관).
-  const unsubscribeSynced = sync.onSynced(() => {
-    for (const root of Object.values(QUERY_ROOTS)) {
-      void queryClient.invalidateQueries({ queryKey: [root] });
-    }
-  });
+  // 밀린 변경을 올린 뒤에는 서버 데이터 목록만 다시 받습니다.
+  const unsubscribeSynced = sync.onSynced(refetchServerData);
   // effect의 정리 함수로 쓰이므로 위에서 연결한 것을 모두 풉니다.
   return () => {
     subscription.remove();

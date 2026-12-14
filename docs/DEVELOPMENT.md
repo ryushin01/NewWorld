@@ -198,7 +198,7 @@ npx serve -s dist                       # / 경로로 만든 dist를 열어 보�
 | 도착 알림            | 지역 감시가 없어 권한을 묻기 전에 앱에서만 된다고 알림                                                                       | `arrival-alert-switch.tsx`                                                  |
 | 인터넷 확인(NetInfo) | 사이트 맨 위(`/`)를 요청해 Pages에서 404가 나므로 끄고 브라우저의 온라인 상태만 씀                                           | `src/_app/query-client.ts`                                                  |
 
-README의 [웹 데모 화면](../README.md#웹-데모-화면)(`docs/images/web-*.jpg`)은 배포된 데모를 브라우저 402×874, 픽셀 배율 2로 찍어 iOS 화면과 같은 506×1100 JPG로 줄인 것입니다. `pnpm run screenshots`는 iOS 화면만 다시 찍으므로, 웹 화면이 바뀌면 같은 크기로 직접 다시 찍습니다.
+README의 [웹 데모 화면](../README.md#웹-데모-화면)(`docs/images/web-*.jpg`)과 어드민 화면(`docs/images/admin-*.jpg`)은 `pnpm run screenshots:web`(`scripts/screenshots-web.mjs`)으로 다시 찍습니다. 어드민 데모와 웹 데모를 빌드해 빈 포트에 띄우고 헤드리스 Chromium으로 찍으므로 배포된 데모나 외부 연결이 필요 없고, 날짜를 고정해 다시 찍어도 같은 화면이 나옵니다. 웹 데모는 402×874, 픽셀 배율 2로 찍어 iOS 화면과 같은 506×1100 JPG로 줄이고(`sips`, macOS), 어드민은 1440×900(휴대폰 화면은 390×844, 배율 2)입니다. 이미 빌드해 두었으면 `node scripts/screenshots-web.mjs admin`(또는 `web`)으로 한쪽만 찍습니다. `pnpm run screenshots`는 iOS 화면만 다시 찍습니다.
 
 ## 구조 규칙
 

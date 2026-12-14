@@ -235,3 +235,26 @@ test('데모 데이터 초기화로 처음 상태로 돌아간다', async ({ pag
     .click();
   await expect(page.getByRole('list', { name: '신고 목록' }).getByRole('listitem')).toHaveCount(5);
 });
+
+test('좁은 휴대폰(390px·320px)에서도 화면이 가로로 넘치지 않는다(WCAG 1.4.10)', async ({
+  page,
+}) => {
+  await enterDemo(page);
+  // 넘침은 모든 화면에 있는 바닥글의 큰 'NEWWORLD' 글자에서 났습니다. 넘치면 고정된 위쪽 막대도 같이 늘어나 메뉴 단추가 잘립니다.
+  for (const width of [390, 320]) {
+    await page.setViewportSize({ width, height: 844 });
+    for (const title of ['대시보드', '여행지', '신고 처리']) {
+      await openMenu(page, title);
+      await expect(page).toHaveTitle(`${title} | 신세계 운영 어드민`);
+      await expect(page.getByRole('dialog', { name: '전체 메뉴' })).toBeHidden();
+      // 문서 전체 너비가 보이는 너비보다 넓으면 가로 스크롤이 생깁니다.
+      const overflow = await page.evaluate(
+        () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      );
+      expect(overflow, `${width}px ${title} 화면의 가로 넘침(px)`).toBe(0);
+      // 전체 메뉴 단추가 화면 오른쪽 끝을 넘지 않습니다.
+      const box = await page.getByRole('button', { name: /전체 메뉴 열기/ }).boundingBox();
+      expect(box && box.x + box.width).toBeLessThanOrEqual(width);
+    }
+  }
+});
