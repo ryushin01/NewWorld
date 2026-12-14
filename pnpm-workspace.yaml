@@ -10,6 +10,8 @@ patchedDependencies:
 # 개발 도구(Jest·Metro·Expo CLI)의 간접 의존성 보안 패치 (Dependabot 알림). 앱 묶음에는 들어가지 않습니다.
 overrides:
   'cross-spawn@>=7 <7.1.0': ^7.1.0
+  # css-what 6.x에는 패치판이 없습니다(react-native-svg → css-select). 앱은 react-native-svg/css를 쓰지 않습니다.
+  'css-what@<8.1.0': ^8.1.0
   'glob@>=9 <14.0.6': ^14.0.6
   'minimatch@>=7 <11.0.10': ^11.0.10
   'node-forge@<1.4.4': ^1.4.4

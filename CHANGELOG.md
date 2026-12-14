@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.22.1 - 2026-12-14
+
+- 보안: 간접 의존성 `css-what`을 6.2.2에서 8.1.0으로 올림(Dependabot 경고 3건, 선택자 파서). 6.x에는 패치판이 없어 `pnpm-workspace.yaml`의 `overrides`로 고정함. `react-native-svg`의 `css-select`가 쓰는 것으로, 앱은 그 경로(`react-native-svg/css`)를 쓰지 않음
+
 ## 2.22.0 - 2026-12-14
 
 - 추가: 어드민 사용자·스탬프 목록의 "CSV 내려받기". 검색 결과 그대로(스탬프는 '더 보기'로 아직 안 보인 것까지) `newworld-users.csv`·`newworld-stamps.csv`로 내려받음. 엑셀이 한글을 읽도록 UTF-8 BOM을 붙이고, `=`·`+`·`-`·`@`로 시작하는 글자 칸은 수식으로 실행되지 않게 작은따옴표를 앞에 둠. 서버 없이 브라우저 안에서 만들어 데모·오프라인에서도 됨. 결과는 `role="status"`로 알림
