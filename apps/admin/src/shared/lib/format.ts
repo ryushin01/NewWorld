@@ -23,6 +23,7 @@ export const formatDate = (iso: string) =>
 export const formatDateTime = (iso: string) => dateTimeFormat.format(new Date(iso));
 export const formatNumber = (value: number) => numberFormat.format(value);
 
+const dayKeyFormat = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Seoul' });
+
 /** 서울 기준 날짜 열쇠(YYYY-MM-DD). en-CA 형식이 이 순서라 빌려 씁니다. 일별 집계에 씁니다. */
-export const dayKey = (date: Date) =>
-  new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Seoul' }).format(date);
+export const dayKey = (date: Date) => dayKeyFormat.format(date);
