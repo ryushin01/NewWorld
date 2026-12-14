@@ -157,7 +157,7 @@ describe('어드민', () => {
     await user.type(await screen.findByRole('searchbox', { name: '닉네임 검색' }), 'ryushin0');
     await user.click(screen.getByRole('button', { name: 'CSV 내려받기' }));
 
-    expect(click).toHaveBeenCalledOnce();
+    expect(click).toHaveBeenCalledTimes(1);
     const lines = (await blobs[0]!.text()).split('\r\n');
     expect(lines[0]).toContain('회원 ID,닉네임,가입일,스탬프 수,대기 신고 수');
     expect(lines).toHaveLength(2);
