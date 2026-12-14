@@ -65,7 +65,8 @@ describe('어드민', () => {
   it('여행지를 이름으로 찾고 분류로 거른다', async () => {
     const { user } = await enterDemo();
     window.location.hash = '#/destinations';
-    const search = await screen.findByRole('searchbox', { name: '검색' });
+    // 여행지 화면 조각을 처음 받는 자리라 느린 기기(CI)에서는 기본 1초를 넘깁니다. 화면이 뜰 때까지 넉넉히 기다립니다.
+    const search = await screen.findByRole('searchbox', { name: '검색' }, { timeout: 5000 });
     await user.type(search, '스톤');
     const list = screen.getByRole('list', { name: '여행지 목록' });
     await waitFor(() => expect(within(list).getAllByRole('listitem')).toHaveLength(1));
