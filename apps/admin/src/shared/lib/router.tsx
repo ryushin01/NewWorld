@@ -1,6 +1,6 @@
 import {
   createContext,
-  useContext,
+  use,
   useSyncExternalStore,
   type AnchorHTMLAttributes,
   type ReactNode,
@@ -57,8 +57,14 @@ export function matchPath(pattern: string, path: string): Record<string, string>
     // 같은 자리의 실제 주소 조각입니다.
     const value = pathParts[index] ?? '';
     // ':id' 자리는 매개변수로 담고(%20 같은 인코딩은 풀어서), 나머지는 글자가 같아야 합니다.
-    if (part.startsWith(':')) params[part.slice(1)] = decodeURIComponent(value);
-    else if (part !== value) return null;
+    if (part.startsWith(':')) {
+      try {
+        params[part.slice(1)] = decodeURIComponent(value);
+      } catch {
+        // '%E0%A4%A'처럼 풀 수 없는 인코딩은 URIError가 납니다. 화면이 죽지 않게 없는 주소로 봅니다.
+        return null;
+      }
+    } else if (part !== value) return null;
   }
   return params;
 }
@@ -74,7 +80,7 @@ export const ParamsProvider = ({
 
 export function useParam(name: string) {
   // 없는 매개변수는 빈 문자열입니다.
-  return useContext(ParamsContext)[name] ?? '';
+  return use(ParamsContext)[name] ?? '';
 }
 
 type LinkProps = Omit<AnchorHTMLAttributes<HTMLAnchorElement>, 'href'> & { to: string };
