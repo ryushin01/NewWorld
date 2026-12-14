@@ -210,3 +210,27 @@ test('외부 요청을 모두 막아도 둘러보기로 들어가 모든 탭이 
   expect(external).toEqual([]);
   expect(errors).toEqual([]);
 });
+
+test('현장 인증(데모) 직후 여권을 열면, 기기에 남은 조회 캐시가 인증 전 값이어도 방금 한 인증이 보인다', async ({
+  page,
+}) => {
+  await enterDemo(page);
+  await page.goto('/destination/giza');
+  const demoButton = page.getByRole('button', { name: /데모: 현장에 있는 것으로 인증/ });
+  await expect(demoButton).toBeVisible();
+  // 조회 캐시는 1초에 한 번만 기기에 씁니다. 인증 전 목록(빈 목록)이 기기에 쓰일 때까지 기다렸다가 그 값을 잡아 둡니다.
+  const findCache = () =>
+    page.evaluate(() => {
+      const key = Object.keys(localStorage).find((name) => name.includes('newworld.query-cache'));
+      const value = key ? localStorage.getItem(key) : null;
+      return key && value?.includes('"checkins"') ? { key, value } : null;
+    });
+  await expect.poll(findCache).not.toBeNull();
+  const before = await findCache();
+  await demoButton.click();
+  await expect(page.getByText('스탬프를 찍었어요').first()).toBeVisible();
+  // 인증 뒤의 캐시가 기기에 쓰이기 전에 화면을 옮긴 상황: 기기의 캐시를 인증 전 값으로 되돌리고 곧바로 여권을 엽니다.
+  await page.evaluate((cache) => cache && localStorage.setItem(cache.key, cache.value), before);
+  await page.goto('/passport');
+  await expect(page.getByText('현장 인증 1 ·').first()).toBeVisible();
+});

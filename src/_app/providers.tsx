@@ -9,7 +9,12 @@ import { KeyboardProvider } from 'react-native-keyboard-controller';
 import { Toaster } from 'sonner-native';
 import { TamaguiProvider } from 'tamagui';
 import { tamaguiConfig } from '../../tamagui.config';
-import { connectQueryManagers, persistOptions, queryClient } from './query-client';
+import {
+  connectQueryManagers,
+  persistOptions,
+  queryClient,
+  refetchServerData,
+} from './query-client';
 
 export const Providers = ({ children }: { children: ReactNode }) => {
   // 기기의 라이트·다크 설정을 따릅니다.
@@ -23,7 +28,12 @@ export const Providers = ({ children }: { children: ReactNode }) => {
       <KeyboardProvider>
         <TamaguiProvider config={tamaguiConfig} defaultTheme={scheme}>
           {/* 쿼리 캐시를 기기에 저장했다가 다음 실행 때 먼저 보여 줍니다(오프라인에서도 마지막 화면이 뜸). */}
-          <PersistQueryClientProvider client={queryClient} persistOptions={persistOptions}>
+          {/* onSuccess: 되살린 캐시는 먼저 보여 주기만 하고, 곧바로 기기의 최신 값(대기 중인 변경 포함)으로 다시 받습니다. */}
+          <PersistQueryClientProvider
+            client={queryClient}
+            persistOptions={persistOptions}
+            onSuccess={refetchServerData}
+          >
             {children}
             {/* 토스트 알림은 모든 화면 위에 보이도록 한 번만 둡니다. */}
             <Toaster position="top-center" theme={scheme} />
