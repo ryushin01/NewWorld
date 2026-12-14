@@ -1,6 +1,12 @@
 import { useMemo, useState } from 'react';
 import type { Stamp } from '@admin/shared/api';
-import { formatDateTime, formatNumber, Link, useDocumentTitle } from '@admin/shared/lib';
+import {
+  downloadCsv,
+  formatDateTime,
+  formatNumber,
+  Link,
+  useDocumentTitle,
+} from '@admin/shared/lib';
 import {
   ArticleList,
   ArticleRow,
@@ -9,6 +15,7 @@ import {
   ErrorState,
   Loading,
   PageHead,
+  useAnnounce,
 } from '@admin/shared/ui';
 import { useDestinations } from '@admin/entities/destination';
 import { useStamps } from '@admin/entities/stamp';
@@ -27,30 +34,52 @@ export function StampsPage() {
   const users = useUsers();
   const destinations = useDestinations();
   const [keyword, setKeyword] = useState('');
+  const announce = useAnnounce();
   // 지금 화면에 보여 주는 스탬프 개수(더 보기를 누르면 늘어납니다).
   const [limit, setLimit] = useState(PAGE);
   // 취소하려고 고른 스탬프. null이면 확인 대화상자가 닫혀 있습니다.
   const [target, setTarget] = useState<Stamp | null>(null);
 
+  // id → 이름 조회표. 행마다 전체 목록을 찾지 않게 한 번만 만듭니다.
+  const userNames = useMemo(
+    () => new Map((users.data ?? []).map((user) => [user.id, user.nickname])),
+    [users.data],
+  );
+  const placeNames = useMemo(
+    () => new Map((destinations.data ?? []).map((item) => [item.id, item.name])),
+    [destinations.data],
+  );
   // 회원 id를 닉네임으로 바꿉니다. 탈퇴해 목록에 없으면 '탈퇴한 회원'입니다.
-  const userName = (id: string) =>
-    users.data?.find((user) => user.id === id)?.nickname ?? '탈퇴한 회원';
+  const userName = (id: string) => userNames.get(id) ?? '탈퇴한 회원';
   // 스탬프에는 여행지 id만 있어 이름은 여행지 목록에서 찾고, 없으면 id를 보여 줍니다.
-  const placeName = (id: string) => destinations.data?.find((item) => item.id === id)?.name ?? id;
+  const placeName = (id: string) => placeNames.get(id) ?? id;
   // 회원 닉네임이나 여행지 이름으로 찾습니다.
   const list = useMemo(() => {
     const term = keyword.trim().toLowerCase();
     return (stamps.data ?? []).filter((stamp) => {
       // 검색어가 없으면 모두 남깁니다.
       if (!term) return true;
-      const user = users.data?.find((item) => item.id === stamp.userId)?.nickname ?? '';
-      const place =
-        destinations.data?.find((item) => item.id === stamp.destinationId)?.name ??
-        stamp.destinationId;
+      const user = userNames.get(stamp.userId) ?? '';
+      const place = placeNames.get(stamp.destinationId) ?? stamp.destinationId;
       // 회원 닉네임이나 여행지 이름 중 하나만 맞아도 남깁니다.
       return user.toLowerCase().includes(term) || place.toLowerCase().includes(term);
     });
-  }, [stamps.data, users.data, destinations.data, keyword]);
+  }, [stamps.data, userNames, placeNames, keyword]);
+  // 검색 결과 전체('더 보기'로 아직 안 보인 것까지)를 CSV로 내려받습니다.
+  const exportCsv = () => {
+    downloadCsv(
+      'newworld-stamps.csv',
+      ['인증 시각', '회원', '여행지', '인증 방식', '거리(km)'],
+      list.map((stamp) => [
+        formatDateTime(stamp.checkedAt),
+        userName(stamp.userId),
+        placeName(stamp.destinationId),
+        METHOD_LABELS[stamp.method],
+        stamp.distanceKm.toFixed(2),
+      ]),
+    );
+    announce(`스탬프 ${formatNumber(list.length)}개를 CSV로 내려받았습니다.`);
+  };
 
   return (
     <>
@@ -72,6 +101,9 @@ export function StampsPage() {
               }}
             />
           </div>
+          <Button variant="line" onClick={exportCsv} disabled={!list.length}>
+            CSV 내려받기
+          </Button>
         </div>
         <p className="result-count" role="status">
           {stamps.data ? `${formatNumber(list.length)}개` : ''}

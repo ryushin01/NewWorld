@@ -145,4 +145,32 @@ describe('어드민', () => {
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
     expect(menu).toHaveFocus();
   });
+
+  it('사용자 목록을 검색 결과 그대로 CSV로 내려받고 결과를 알린다', async () => {
+    const blobs: Blob[] = [];
+    // jsdom에는 blob 주소 만들기가 없어 넘겨받은 내용만 모아 둡니다.
+    URL.createObjectURL = (blob: Blob) => (blobs.push(blob), 'blob:test');
+    URL.revokeObjectURL = () => {};
+    const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
+    const { user } = await enterDemo();
+    window.location.hash = '#/users';
+    await user.type(await screen.findByRole('searchbox', { name: '닉네임 검색' }), 'ryushin0');
+    await user.click(screen.getByRole('button', { name: 'CSV 내려받기' }));
+
+    expect(click).toHaveBeenCalledOnce();
+    const lines = (await blobs[0]!.text()).split('\r\n');
+    expect(lines[0]).toContain('회원 ID,닉네임,가입일,스탬프 수,대기 신고 수');
+    expect(lines).toHaveLength(2);
+    expect(lines[1]).toContain('ryushin0');
+    expect(await screen.findByText('사용자 1명을 CSV로 내려받았습니다.')).toBeInTheDocument();
+    click.mockRestore();
+  });
+
+  it('풀 수 없는 주소(%E0%A4%A)로 들어와도 죽지 않고 없는 화면을 안내한다', async () => {
+    await enterDemo();
+    window.location.hash = '#/users/%E0%A4%A';
+    expect(
+      await screen.findByRole('heading', { level: 1, name: '없는 화면입니다' }),
+    ).toBeInTheDocument();
+  });
 });

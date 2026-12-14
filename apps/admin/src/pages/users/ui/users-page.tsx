@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { REPORT_STATUS_LABELS, REPORT_TARGET_LABELS } from '@admin/shared/api';
 import {
+  downloadCsv,
   formatDate,
   formatDateTime,
   formatNumber,
@@ -11,11 +12,13 @@ import {
 import {
   ArticleList,
   ArticleRow,
+  Button,
   ButtonLink,
   Empty,
   ErrorState,
   Loading,
   PageHead,
+  useAnnounce,
 } from '@admin/shared/ui';
 import { useDestinations } from '@admin/entities/destination';
 import { useReports } from '@admin/entities/report';
@@ -29,6 +32,7 @@ export function UsersPage() {
   const stamps = useStamps();
   const reports = useReports();
   const [keyword, setKeyword] = useState('');
+  const announce = useAnnounce();
   // 닉네임이나 회원 id로 찾고 최근 가입 순으로 보여 줍니다.
   const list = useMemo(() => {
     const term = keyword.trim().toLowerCase();
@@ -38,12 +42,37 @@ export function UsersPage() {
       )
       .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
   }, [users.data, keyword]);
-  // 회원별 스탬프 수와 처리 대기 신고 수. 행마다 목록을 거르며 셉니다.
-  const stampCount = (id: string) =>
-    stamps.data?.filter((stamp) => stamp.userId === id).length ?? 0;
-  const openReports = (id: string) =>
-    reports.data?.filter((report) => report.targetId === id && report.status === 'open').length ??
-    0;
+  // 회원별 스탬프 수와 처리 대기 신고 수. 행마다 전체 목록을 거르지 않게 한 번만 세어 Map에 둡니다.
+  const stampCounts = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const stamp of stamps.data ?? [])
+      counts.set(stamp.userId, (counts.get(stamp.userId) ?? 0) + 1);
+    return counts;
+  }, [stamps.data]);
+  const openCounts = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const report of reports.data ?? [])
+      if (report.status === 'open')
+        counts.set(report.targetId, (counts.get(report.targetId) ?? 0) + 1);
+    return counts;
+  }, [reports.data]);
+  const stampCount = (id: string) => stampCounts.get(id) ?? 0;
+  const openReports = (id: string) => openCounts.get(id) ?? 0;
+  // 지금 보이는 목록(검색 결과) 그대로 CSV로 내려받습니다. 본명·이메일은 어드민에도 없어 들어가지 않습니다.
+  const exportCsv = () => {
+    downloadCsv(
+      'newworld-users.csv',
+      ['회원 ID', '닉네임', '가입일', '스탬프 수', '대기 신고 수'],
+      list.map((user) => [
+        user.id,
+        user.nickname,
+        formatDate(user.createdAt),
+        stampCount(user.id),
+        openReports(user.id),
+      ]),
+    );
+    announce(`사용자 ${formatNumber(list.length)}명을 CSV로 내려받았습니다.`);
+  };
 
   return (
     <>
@@ -60,6 +89,9 @@ export function UsersPage() {
               onChange={(event) => setKeyword(event.target.value)}
             />
           </div>
+          <Button variant="line" onClick={exportCsv} disabled={!list.length}>
+            CSV 내려받기
+          </Button>
         </div>
         <p className="result-count" role="status">
           {users.data ? `${formatNumber(list.length)}명` : ''}
