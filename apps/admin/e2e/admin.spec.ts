@@ -28,6 +28,20 @@ async function expectNoA11yViolations(page: Page) {
   ).toEqual([]);
 }
 
+/**
+ * GitHub Pages는 응답 헤더를 정할 수 없어 CSP·Referrer-Policy를 HTML meta로 넣습니다.
+ * Chromium은 CSP에 막힌 요청·스크립트·스타일을 콘솔 오류로 알리므로 그것을 모읍니다.
+ */
+function watchCsp(page: Page): string[] {
+  const violations: string[] = [];
+  page.on('console', (message) => {
+    if (message.type() === 'error' && message.text().includes('Content Security Policy')) {
+      violations.push(`${page.url()}: ${message.text()}`);
+    }
+  });
+  return violations;
+}
+
 async function enterDemo(page: Page) {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/');
@@ -48,9 +62,15 @@ test('외부 요청을 모두 막아도 데모로 들어가 모든 화면이 시
   page,
 }) => {
   const external = await blockExternal(page);
+  const cspViolations = watchCsp(page);
   const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(error.message));
   await enterDemo(page);
+  await expect(page.locator('meta[http-equiv="Content-Security-Policy"]')).toHaveCount(1);
+  await expect(page.locator('meta[name="referrer"]')).toHaveAttribute(
+    'content',
+    'strict-origin-when-cross-origin',
+  );
   await expect(page.getByText('처리 대기 신고')).toBeVisible();
   await expectNoA11yViolations(page);
 
@@ -78,6 +98,7 @@ test('외부 요청을 모두 막아도 데모로 들어가 모든 화면이 시
   await page.context().setOffline(false);
 
   expect(external).toEqual([]);
+  expect(cspViolations).toEqual([]);
   expect(errors).toEqual([]);
 });
 

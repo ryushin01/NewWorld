@@ -29,6 +29,22 @@
 
 Sentry(`EXPO_PUBLIC_SENTRY_DSN`이 있을 때만)에는 아이디·IP(`sendDefaultPii`), 화면 캡처, 뷰 구조, 실패한 요청을 보내지 않고 요청 주소의 쿼리(서명 토큰)를 지웁니다(`docs/DEVELOPMENT.md`).
 
+## 웹 보안 헤더
+
+웹 데모(`/NewWorld/`)와 운영 어드민 데모(`/NewWorld/admin/`)는 GitHub Pages에 있어 응답 헤더를 정할 수 없습니다. 그래서 HTML `<meta>`로 넣을 수 있는 두 가지만 넣습니다(2026-12-19 대표 결정, 호스팅은 옮기지 않음).
+
+- `Content-Security-Policy`: 웹 데모는 `scripts/build-web.mjs`, 어드민은 `apps/admin/index.html`. 스크립트는 같은 출처 번들만 허용하고, 요청은 같은 출처와 웹 데모의 날씨(Open-Meteo), 어드민 운영 모드의 Supabase만 허용합니다. 웹 데모는 React Native Web이 `<style>`을 만들어 넣어 스타일만 인라인을 허용합니다. 어드민 개발 서버는 React Refresh의 인라인 스크립트 때문에 CSP를 빼고 띄웁니다(`apps/admin/vite.config.mts`). E2E(`e2e/web/offline.spec.ts`, `apps/admin/e2e/admin.spec.ts`)가 meta가 있는지와 CSP 위반이 없는지 봅니다.
+- `Referrer-Policy`: `<meta name="referrer" content="strict-origin-when-cross-origin">`
+
+한계(응답 헤더로만 되어 Pages에서는 넣지 못함):
+
+- `X-Content-Type-Options: nosniff`
+- `X-Frame-Options`, 그리고 meta CSP가 무시하는 `frame-ancestors`(다른 사이트가 iframe으로 싣는 것을 막지 못함)
+- `Permissions-Policy`
+- 그 밖에 meta로 안 되는 CSP 기능(`report-uri`·`report-to`, `sandbox`)
+
+이 헤더가 필요해지면 응답 헤더를 정할 수 있는 호스팅으로 옮기는 일을 따로 정합니다.
+
 ## 의존성
 
 - 공개된 지 하루가 안 된 패키지는 설치되지 않습니다(pnpm 기본 `minimumReleaseAge`)
