@@ -11,7 +11,17 @@ const here = (path: string) => fileURLToPath(new URL(path, import.meta.url));
 export default defineConfig({
   root: here('.'),
   base: './',
-  plugins: [react()],
+  plugins: [
+    react(),
+    {
+      // 개발 서버만: React Refresh가 넣는 인라인 스크립트를 index.html의 CSP(script-src 'self')가 막으므로 뺍니다.
+      // 빌드 결과물(Pages·E2E·Lighthouse)에는 CSP가 그대로 남습니다.
+      name: 'newworld-dev-without-csp',
+      apply: 'serve',
+      transformIndexHtml: (html) =>
+        html.replace(/\s*<meta\s+http-equiv="Content-Security-Policy"[^>]*>/, ''),
+    },
+  ],
   resolve: {
     alias: [
       { find: /^@admin\//, replacement: `${here('./src')}/` },

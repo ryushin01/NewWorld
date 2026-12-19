@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.22.2 - 2026-12-19
+
+- 보안: 웹 데모와 운영 어드민 데모에 `Content-Security-Policy`·`Referrer-Policy`(`strict-origin-when-cross-origin`)를 HTML meta로 넣음. GitHub Pages는 응답 헤더를 정할 수 없어 `X-Content-Type-Options`·`X-Frame-Options`·`Permissions-Policy`는 넣지 못하는 한계로 `SECURITY.md`에 적음. 웹 데모·어드민 E2E가 meta 유무와 CSP 위반을 검사함
+- 변경: 어드민 개발 서버는 React Refresh의 인라인 스크립트 때문에 CSP를 빼고 띄움(빌드 결과물에는 그대로)
+- 문서: README 크레딧의 회사명(`LIPPS Inc. (립스 주식회사)`)과 출처 문서의 작가명(`Utagawa Kunisada (우타가와 구니사다)`)을 한국어·영어 표기로 바꿈
+- 테스트: 시각 회귀 두 파일(웹 데모·어드민)의 Linux 전용 건너뜀 위에 사유 주석을 담
+
 ## 2.22.1 - 2026-12-14
 
 - 보안: 간접 의존성 `css-what`을 6.2.2에서 8.1.0으로 올림(Dependabot 경고 3건, 선택자 파서). 6.x에는 패치판이 없어 `pnpm-workspace.yaml`의 `overrides`로 고정함. `react-native-svg`의 `css-select`가 쓰는 것으로, 앱은 그 경로(`react-native-svg/css`)를 쓰지 않음

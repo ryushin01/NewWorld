@@ -71,14 +71,36 @@ const seoHead = `<title>${siteTitle}</title>
 const noscript =
   '<noscript>신세계 웹 데모를 보려면 브라우저에서 JavaScript를 켜 주세요. 신세계는 역사와 신화·전설 속 여행지를 탐험하고 기록하는 모바일 앱입니다.</noscript>';
 
+// GitHub Pages는 응답 헤더를 정할 수 없어 CSP·Referrer-Policy만 meta로 넣습니다(나머지 헤더는 SECURITY.md의 한계).
+// 스크립트는 번들 파일만 허용합니다. React Native Web·Expo가 <style>을 만들어 넣으므로 스타일만 인라인을 허용하고,
+// 데모에서 밖으로 나가는 요청은 사용자가 누른 날씨(Open-Meteo)뿐입니다.
+const csp = [
+  "default-src 'self'",
+  "script-src 'self'",
+  "style-src 'self' 'unsafe-inline'",
+  "img-src 'self' data: blob:",
+  "font-src 'self' data:",
+  "connect-src 'self' https://api.open-meteo.com https://archive-api.open-meteo.com",
+  "object-src 'none'",
+  "base-uri 'self'",
+  "form-action 'self'",
+].join('; ');
+const securityHead = `<meta charset="utf-8" />
+    <meta http-equiv="Content-Security-Policy" content="${csp}" />
+    <meta name="referrer" content="strict-origin-when-cross-origin" />`;
+
 const indexPath = join(outDir, 'index.html');
 const html = readFileSync(indexPath, 'utf8')
   .replace('<html lang="en">', '<html lang="ko">')
+  // CSP는 그 뒤에 오는 요소에만 걸리므로 head 맨 앞(charset 바로 뒤)에 둡니다.
+  .replace('<meta charset="utf-8" />', securityHead)
   .replace('</head>', desktopFrame)
   .replace('<title>신세계</title>', seoHead)
   .replace(/<noscript>[\s\S]*?<\/noscript>/, '')
   .replace(/(<div id="root">)/, `${noscript}\n    $1`);
 if (!html.includes('lang="ko"')) throw new Error('index.html의 lang을 바꾸지 못했습니다.');
+if (!html.includes('http-equiv="Content-Security-Policy"'))
+  throw new Error('index.html에 CSP를 넣지 못했습니다.');
 if (!html.includes('rel="canonical"')) throw new Error('index.html에 SEO 정보를 넣지 못했습니다.');
 writeFileSync(indexPath, html);
 

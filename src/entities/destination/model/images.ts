@@ -313,7 +313,7 @@ export const DESTINATION_IMAGES: Record<string, Pick<Destination, 'image' | 'ima
   takamagahara: {
     image: require('~/assets/destinations/takamagahara.webp'),
     imageCredit: {
-      author: 'Utagawa Kunisada (歌川国貞)',
+      author: 'Utagawa Kunisada (우타가와 구니사다)',
       license: 'Public domain',
       url: 'https://commons.wikimedia.org/wiki/File:Amaterasu_cave_wide.jpg',
     },
