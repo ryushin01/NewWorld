@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.24.1 - 2026-12-23
+
+- 의존성: Dependabot #84의 부·수 버전 묶음 26개 중 25개를 ryushin01 커밋으로 다시 만듦 — `@hookform/resolvers` 7.0.22, `@react-navigation/native` 7.5.4, `@supabase/supabase-js` 2.120.1, `@tanstack/react-query`·`query-async-storage-persister`·`react-query-persist-client` 5.108.8, `html2canvas-pro` 2.6.7, `lucide-react-native` 1.94.0, `react-hook-form` 7.93.0, `@axe-core/playwright` 4.14.1, `@electric-sql/pglite` 0.6.3, `@fontsource/assistant`·`jost` 5.3.1, `@fontsource/noto-sans-kr` 5.3.2, `@lhci/cli` 0.18.0, `@playwright/test` 1.66.1, `@testing-library/react-native` 14.1.1, `@testing-library/user-event` 14.6.15, `@vitejs/plugin-react` 6.3.1, `eslint-config-prettier` 10.2.0, `jsdom` 31.3.0, `lint-staged` 17.7.0, `prettier` 3.10.3, `sharp` 0.35.6, `vite` 8.4.4
+- 의존성: `sonner-native`는 0.27.0에 둠. 0.28.0은 웹 빌드에서 스와이프 모듈이 초기화 전에 값을 읽어(`ReferenceError: Cannot access '_' before initialization`) 웹 데모가 첫 화면부터 뜨지 않음(웹 오프라인 E2E 8건 실패로 확인). Dependabot 설정에서 0.28.0을 뺌
+- 보안: 간접 의존성 `parse5`를 8.1.1(높음, 잘못된 low surrogate로 서비스 거부, jest-environment-jsdom → jsdom 26, 테스트 전용)로, `plist`를 5.2.2(높음, 바이너리 plist 파서의 끝없는 재귀, Expo config-plugins → xcode → simple-plist, prebuild 전용)로 `overrides`에서 올림. 둘 다 앱 묶음에는 들어가지 않고, Jest 전체와 iOS `expo prebuild`가 그대로 동작함을 확인
+- 문서: 시각 회귀 Docker 이미지를 `playwright:v1.66.1-noble`로
+
 ## 2.24.0 - 2026-12-22
 
 - 추가: 웹 데모(휴대폰 브라우저)에서도 터치로 당겨서 새로 고침. react-native-web의 `RefreshControl`은 당김을 처리하지 않아 버튼으로만 되던 것을, 새로 고침 버튼이 있는 화면 전부에서 맨 위일 때 아래로 당겼다 놓으면(64px 넘게) 버튼과 같은 조회를 다시 부르게 함. 당기는 동안 위에서 둥근 진행 표시가 내려오고, 진행·결과는 버튼과 같은 `role="status"` 영역이 알림
