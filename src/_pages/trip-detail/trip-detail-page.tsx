@@ -5,7 +5,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Alert, ScrollView } from 'react-native';
 import { Polyline } from 'react-native-maps';
 import { toast } from 'sonner-native';
-import { View, YStack } from 'tamagui';
+import { View, XStack, YStack } from 'tamagui';
 import {
   buildDefaultItems,
   buildFantasyItems,
@@ -29,6 +29,9 @@ import {
   LoadingView,
   MessageView,
   useColors,
+  pullToRefresh,
+  RefreshButton,
+  useRefresh,
 } from '@/shared/ui';
 import { PlaceMarker } from '@/widgets/place-map';
 
@@ -60,6 +63,8 @@ export const TripDetailPage = () => {
   const places = usePlaces();
   // 이 여정 이름의 목록이 이미 있는지 확인하는 데 씁니다.
   const checklist = useChecklist();
+  // 여정과 다녀옴 표시(장소), 체크리스트 유무를 함께 다시 불러옵니다.
+  const refresh = useRefresh(trip, places, checklist);
   const upsert = useUpsertChecklist();
   const remove = useDeleteTrip();
   // 체크리스트 만들기를 빠르게 두 번 눌러도 한 번만 만들게 막습니다.
@@ -132,9 +137,18 @@ export const TripDetailPage = () => {
     <View flex={1} backgroundColor="surface">
       <Header
         title="여정"
-        right={<HeaderTextButton label="편집" onPress={() => router.push(`/trip/${id}/edit`)} />}
+        right={
+          <XStack alignItems="center">
+            <HeaderTextButton label="편집" onPress={() => router.push(`/trip/${id}/edit`)} />
+            <RefreshButton {...refresh} />
+          </XStack>
+        }
       />
-      <ScrollView contentContainerStyle={{ paddingBottom: 40 }}>
+      <ScrollView
+        contentContainerStyle={{ paddingBottom: 40 }}
+        // 아래로 당기면 새로 받습니다.
+        refreshControl={pullToRefresh(refresh)}
+      >
         <YStack padding={20} gap={6}>
           <AppText size="headline" accessibilityRole="header" testID="trip-detail-title">
             {data.title}

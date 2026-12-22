@@ -23,6 +23,8 @@ import {
   XCircle,
   webOnly,
   QueryErrorView,
+  RefreshButton,
+  useRefresh,
 } from '@/shared/ui';
 
 const RowDivider = () => <Divider inset={58} />;
@@ -50,6 +52,8 @@ export const SearchPage = () => {
   // 서버의 새 장소 검색입니다(입력을 멈춘 뒤 300ms 지나야 요청합니다).
   const search = usePlaceSearch(query);
   const places = usePlaces();
+  // 내 장소와, 검색어가 있을 때만 서버 검색을 다시 불러옵니다(빈 검색어로는 서버에 묻지 않음).
+  const refresh = useRefresh(places, !!search.term && search);
 
   const keyword = query.trim();
   // 기기 안 검색은 한 박자 늦게 따라와도 되어 입력 칸이 먼저 반응합니다. 서버 검색은 이미 300ms 디바운스를 합니다.
@@ -142,6 +146,8 @@ export const SearchPage = () => {
               <AppIcon icon={XCircle} size={18} color="muted" strokeWidth={1.75} />
             </Touchable>
           ) : null}
+          {/* 당길 수 없는 환경을 위한 새로 고침 버튼입니다. */}
+          <RefreshButton {...refresh} />
         </XStack>
       </View>
       <YStack flex={1}>
@@ -159,6 +165,9 @@ export const SearchPage = () => {
             // 목록 본문은 서버 검색 결과이고, 도감·내 장소는 머리(ListHeaderComponent)에 얹습니다.
             data={remoteResults}
             keyExtractor={(item) => item.id}
+            // 목록을 아래로 당기면 새로 받습니다.
+            onRefresh={refresh.refresh}
+            refreshing={refresh.refreshing}
             ItemSeparatorComponent={RowDivider}
             ListHeaderComponent={
               hasLocal || searching || remoteFailed || remoteResults.length > 0 ? (

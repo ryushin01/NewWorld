@@ -17,6 +17,8 @@ import {
   LoadingView,
   MessageView,
   QueryErrorView,
+  RefreshButton,
+  useRefresh,
 } from '@/shared/ui';
 
 type Filter = PlaceKind | 'all' | 'wish';
@@ -33,6 +35,8 @@ const RowDivider = () => <Divider inset={58} />;
 export const PlacesPage = () => {
   const router = useRouter();
   const places = usePlaces();
+  // 당김과 제목 줄의 새로 고침 버튼이 같은 동작을 씁니다.
+  const refresh = useRefresh(places);
   const [filter, setFilter] = useState<Filter>('all');
   const [keyword, setKeyword] = useState('');
   const [tag, setTag] = useState<string | null>(null);
@@ -55,7 +59,7 @@ export const PlacesPage = () => {
 
   return (
     <View flex={1} backgroundColor="surface">
-      <Header title="내 여행지" />
+      <Header title="내 여행지" right={<RefreshButton {...refresh} />} />
       <View paddingHorizontal={20} paddingBottom={12}>
         <Field
           testID="places-search"
@@ -119,7 +123,7 @@ export const PlacesPage = () => {
           data={data}
           keyExtractor={(place) => place.id}
           // 아래로 당겨 새로고침합니다.
-          onRefresh={() => places.refetch()}
+          onRefresh={refresh.refresh}
           refreshing={places.isRefetching}
           ItemSeparatorComponent={RowDivider}
           // 목록이 비었을 때, 검색·태그 조건이 있으면 그에 맞는 문구를 보여 줍니다.

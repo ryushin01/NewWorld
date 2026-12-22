@@ -263,3 +263,35 @@ test('현장 인증(데모) 직후 여권을 열면, 기기에 남은 조회 캐
   await page.goto('/passport');
   await expect(page.getByText('현장 인증 1 ·').first()).toBeVisible();
 });
+
+/**
+ * 웹에서는 당기는 제스처 대신 '새로 고침' 버튼이 같은 일을 합니다(키보드로도 누를 수 있어야 함).
+ * 데모 데이터는 브라우저 안에 있어 외부 연결 없이도 다시 불러와집니다.
+ */
+test('외부 요청을 모두 막아도 새로 고침 버튼이 데이터를 다시 불러오고 결과를 status로 알린다', async ({
+  page,
+}) => {
+  const external = await blockExternal(page);
+  await enterDemo(page);
+
+  for (const [path, content] of [
+    ['/records', '구름이 걷히던 아침'],
+    ['/passport', '기념 뱃지'],
+    ['/destination/giza', '고대 7대 불가사의 중 유일하게 남은 곳'],
+  ] as const) {
+    await test.step(path, async () => {
+      await page.goto(path);
+      await expect(page.getByText(content).first()).toBeVisible({ timeout: 20_000 });
+      const button = page.getByRole('button', { name: '새로 고침' });
+      // 키보드 초점을 받고 Enter로 눌립니다.
+      await button.focus();
+      await page.keyboard.press('Enter');
+      await expect(page.getByRole('status').filter({ hasText: '새로 고쳤습니다.' })).toBeAttached();
+      // 새로 고친 뒤에도 내용이 그대로 보이고 버튼을 다시 누를 수 있습니다.
+      await expect(page.getByText(content).first()).toBeVisible();
+      await expect(button).not.toHaveAttribute('aria-busy', 'true');
+      await expectNoA11yViolations(page);
+    });
+  }
+  expect(external).toEqual([]);
+});

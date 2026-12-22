@@ -15,6 +15,8 @@ import {
   LoadingView,
   MessageView,
   QueryErrorView,
+  RefreshButton,
+  useRefresh,
 } from '@/shared/ui';
 
 type Filter = PlaceKind | 'all';
@@ -30,6 +32,8 @@ export const RecordsPage = () => {
   const router = useRouter();
   // 모든 장소의 기록을 한 번에 불러옵니다.
   const records = useRecords();
+  // 당김과 제목 줄의 새로 고침 버튼이 같은 동작을 씁니다.
+  const refresh = useRefresh(records);
   const [filter, setFilter] = useState<Filter>('all');
   const [keyword, setKeyword] = useState('');
   // 검색어·분류·목록 중 하나가 바뀔 때만 다시 거릅니다.
@@ -44,7 +48,7 @@ export const RecordsPage = () => {
   return (
     <View flex={1} backgroundColor="surface">
       {/* 탭 화면이라 뒤로 가기 버튼을 숨깁니다. */}
-      <Header title="여행 기록" hideBack />
+      <Header title="여행 기록" hideBack right={<RefreshButton {...refresh} />} />
       <View paddingHorizontal={20} paddingBottom={12}>
         <Field
           testID="records-search"
@@ -77,7 +81,7 @@ export const RecordsPage = () => {
           data={data}
           keyExtractor={(record) => record.id}
           // 목록을 아래로 당기면 새로 받습니다.
-          onRefresh={() => records.refetch()}
+          onRefresh={refresh.refresh}
           refreshing={records.isRefetching}
           ItemSeparatorComponent={RowDivider}
           // 검색어가 있으면 "검색 결과 없음", 없으면 첫 기록을 권하는 문구를 보여 줍니다.

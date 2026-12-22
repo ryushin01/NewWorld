@@ -35,6 +35,9 @@ import {
   HeaderTextButton,
   LoadingView,
   QueryErrorView,
+  pullToRefresh,
+  RefreshButton,
+  useRefresh,
 } from '@/shared/ui';
 
 /** 새 항목·목록 복사본에 붙일 고유 id(UUID)를 만듭니다. */
@@ -43,6 +46,8 @@ const newId = () => Crypto.randomUUID();
 export const ChecklistPage = () => {
   // 서버·기기에 저장된 체크리스트 항목 전체입니다(모든 목록 포함).
   const checklist = useChecklist();
+  // 당김과 제목 줄의 새로 고침 버튼이 같은 동작을 씁니다.
+  const refresh = useRefresh(checklist);
   // 항목 추가·체크 변경·목록 복사에 함께 쓰는 저장 요청입니다.
   const upsert = useUpsertChecklist();
   // 항목·목록 삭제 요청입니다.
@@ -177,9 +182,12 @@ export const ChecklistPage = () => {
         title="여행 체크리스트"
         // 체크한 항목이 있을 때만 '모두 해제' 버튼을 보여 줍니다.
         right={
-          checkedItems.length > 0 ? (
-            <HeaderTextButton label="모두 해제" onPress={confirmReset} />
-          ) : undefined
+          <XStack alignItems="center">
+            {checkedItems.length > 0 ? (
+              <HeaderTextButton label="모두 해제" onPress={confirmReset} />
+            ) : null}
+            <RefreshButton {...refresh} />
+          </XStack>
         }
       />
       {/* 불러오는 중, 처음부터 실패, 정상 세 경우로 나눕니다. 캐시가 있으면 새로고침 실패여도 목록을 보여 줍니다. */}
@@ -194,6 +202,8 @@ export const ChecklistPage = () => {
           // 목록을 끌면 키보드가 내려갑니다.
           keyboardDismissMode="on-drag"
           contentContainerStyle={{ paddingBottom: 40 }}
+          // 아래로 당기면 새로 받습니다.
+          refreshControl={pullToRefresh(refresh)}
         >
           <YStack padding={20} gap={12}>
             {/* 목록이 하나라도 있으면 목록 고르기 줄을 보여 줍니다. */}
