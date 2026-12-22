@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.24.0 - 2026-12-22
+
+- 추가: 웹 데모(휴대폰 브라우저)에서도 터치로 당겨서 새로 고침. react-native-web의 `RefreshControl`은 당김을 처리하지 않아 버튼으로만 되던 것을, 새로 고침 버튼이 있는 화면 전부에서 맨 위일 때 아래로 당겼다 놓으면(64px 넘게) 버튼과 같은 조회를 다시 부르게 함. 당기는 동안 위에서 둥근 진행 표시가 내려오고, 진행·결과는 버튼과 같은 `role="status"` 영역이 알림
+- 추가: 터치 입력만 당김으로 봄(마우스 휠·트랙패드는 그대로 스크롤). 스크롤이 맨 위가 아니거나 두 손가락·가로 넘김이면 무시하고, 탭·스택에 남아 있는 다른 화면은 반응하지 않음. 브라우저 기본 당김(페이지 다시 읽기)은 `overscroll-behavior-y: contain`으로 끔. 움직임 줄이기 설정이면 표시가 돌거나 미끄러지지 않음
+- 테스트: 당김 거리·맨 위 판정 단위 테스트(`src/shared/lib/pull.test.ts`), 웹 E2E에 터치 당김(목록·스크롤 화면·사진 위 버튼 화면·탭 전환 뒤)과 휠·맨 위가 아닐 때 무시, axe
+
 ## 2.23.1 - 2026-12-22
 
 - 보안: 웹 데모와 운영 어드민 데모에 `Content-Security-Policy`·`Referrer-Policy`(`strict-origin-when-cross-origin`)를 HTML meta로 넣음. GitHub Pages는 응답 헤더를 정할 수 없어 `X-Content-Type-Options`·`X-Frame-Options`·`Permissions-Policy`는 넣지 못하는 한계로 `SECURITY.md`에 적음. 웹 데모·어드민 E2E가 meta 유무와 CSP 위반을 검사함
