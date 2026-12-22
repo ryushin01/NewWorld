@@ -1,5 +1,6 @@
 import { act, renderHook } from '@testing-library/react-native';
 import * as Notifications from 'expo-notifications';
+import { Platform } from 'react-native';
 import { useNotificationLink } from './use-notification-link';
 
 const mockPush = jest.fn();
@@ -9,10 +10,10 @@ jest.mock('expo-notifications', () => ({
   DEFAULT_ACTION_IDENTIFIER: 'default',
   getLastNotificationResponseAsync: jest.fn(async () => null),
   clearLastNotificationResponseAsync: jest.fn(async () => undefined),
-  addNotificationResponseReceivedListener: (listener: (response: unknown) => void) => {
+  addNotificationResponseReceivedListener: jest.fn((listener: (response: unknown) => void) => {
     mockListener = listener;
     return { remove: () => undefined };
-  },
+  }),
 }));
 
 const response = (url: unknown, actionIdentifier = 'default') => ({
@@ -50,4 +51,15 @@ it('꺼진 앱이 알림으로 열렸으면 그 주소로 갑니다', async () =
   await act(async () => undefined);
   expect(mockPush).toHaveBeenCalledWith('/destination/petra');
   expect(Notifications.clearLastNotificationResponseAsync).toHaveBeenCalled();
+});
+
+it('웹에서는 알림을 구독하지 않습니다(도착 알림이 없고, 구독하면 expo-notifications가 콘솔 경고를 냄)', async () => {
+  jest.mocked(Notifications.addNotificationResponseReceivedListener).mockClear();
+  jest.mocked(Notifications.getLastNotificationResponseAsync).mockClear();
+  const os = jest.replaceProperty(Platform, 'OS', 'web');
+  await renderHook(() => useNotificationLink(true));
+  await act(async () => undefined);
+  expect(Notifications.addNotificationResponseReceivedListener).not.toHaveBeenCalled();
+  expect(Notifications.getLastNotificationResponseAsync).not.toHaveBeenCalled();
+  os.restore();
 });

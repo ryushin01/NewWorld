@@ -1,6 +1,7 @@
 import * as Notifications from 'expo-notifications';
 import { useRouter } from 'expo-router';
 import { useEffect, useEffectEvent, useRef } from 'react';
+import { Platform } from 'react-native';
 
 /** 앱이 만든 여행지 주소(/destination/아이디)만 엽니다. 괄호 안이 아이디로 꺼내집니다. */
 const DESTINATION_URL = /^\/destination\/([\w-]+)$/;
@@ -29,6 +30,8 @@ export const useNotificationLink = (navigatorReady: boolean) => {
   });
 
   useEffect(() => {
+    // 웹(데모)에는 도착 알림이 없고, 구독하면 expo-notifications가 "지원하지 않음" 경고만 내므로 건너뜁니다.
+    if (Platform.OS === 'web') return;
     // 꺼진 앱이 알림으로 열렸으면 그 알림이 여기 남아 있습니다. 한 번 처리하면 지워 다시 열지 않습니다.
     Notifications.getLastNotificationResponseAsync()
       .then((response) => {

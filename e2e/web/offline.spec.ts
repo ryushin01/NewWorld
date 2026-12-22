@@ -219,6 +219,15 @@ test('외부 요청을 모두 막아도 둘러보기로 들어가 모든 탭이 
   const external = await blockExternal(page);
   const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(error.message));
+  // 웹에는 도착 알림이 없으므로 expo-notifications를 쓰지 않아야 합니다(쓰면 "지원하지 않음" 경고가 남).
+  // 예외 하나: 푸시 토큰 경고는 라이브러리가 불러오는 순간 스스로 등록하는 모듈
+  // (expo-notifications/build/DevicePushTokenAutoRegistration.fx.js)이 내므로 앱 코드로 막을 수 없습니다(2026-12-23).
+  const notificationWarnings: string[] = [];
+  page.on('console', (message) => {
+    const text = message.text();
+    if (text.includes('[expo-notifications]') && !text.includes('Listening to push token changes'))
+      notificationWarnings.push(text);
+  });
 
   await enterDemo(page);
   await expectNoA11yViolations(page);
@@ -238,6 +247,7 @@ test('외부 요청을 모두 막아도 둘러보기로 들어가 모든 탭이 
   expect(await page.evaluate(() => document.fonts.status)).toBe('loaded');
   expect(external).toEqual([]);
   expect(errors).toEqual([]);
+  expect(notificationWarnings).toEqual([]);
 });
 
 test('현장 인증(데모) 직후 여권을 열면, 기기에 남은 조회 캐시가 인증 전 값이어도 방금 한 인증이 보인다', async ({
