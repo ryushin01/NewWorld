@@ -5,6 +5,7 @@ import { expect, type Page, test } from '@playwright/test';
  * 글꼴 렌더링이 다른 macOS에서는 비교하지 않습니다. 날짜를 고정해 "오늘의 여행지" 같은 값이 바뀌지 않게 합니다.
  * 다시 만들기: docs/DEVELOPMENT.md의 시각 회귀
  */
+// 의도한 조건부 건너뜀: macOS 등은 글꼴 렌더링이 달라 기준 이미지와 어긋나므로 CI(Linux)에서만 비교합니다.
 test.skip(process.platform !== 'linux', '시각 회귀 기준 이미지는 Linux에서만 비교합니다.');
 
 const NOW = new Date('2026-11-27T03:00:00.000Z');

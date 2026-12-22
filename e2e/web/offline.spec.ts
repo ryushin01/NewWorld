@@ -21,6 +21,29 @@ async function blockExternal(page: Page): Promise<string[]> {
 }
 
 /**
+ * GitHub Pages는 응답 헤더를 정할 수 없어 CSP·Referrer-Policy를 HTML meta로 넣습니다.
+ * meta가 있는지, 그리고 데모를 돌아다니는 동안 CSP에 막힌 것이 없는지 봅니다.
+ */
+async function watchCsp(page: Page): Promise<string[]> {
+  const violations: string[] = [];
+  // Chromium은 CSP에 막힌 요청·스크립트·스타일을 콘솔 오류로 알립니다.
+  page.on('console', (message) => {
+    if (message.type() === 'error' && message.text().includes('Content Security Policy')) {
+      violations.push(`${page.url()}: ${message.text()}`);
+    }
+  });
+  return violations;
+}
+
+async function expectSecurityMeta(page: Page) {
+  await expect(page.locator('meta[http-equiv="Content-Security-Policy"]')).toHaveCount(1);
+  await expect(page.locator('meta[name="referrer"]')).toHaveAttribute(
+    'content',
+    'strict-origin-when-cross-origin',
+  );
+}
+
+/**
  * 알고 있지만 이 테스트에서 고치지 않은 접근성 문제입니다. 고치면 여기서 지웁니다.
  * 새로 생긴 위반은 이 목록에 넣어 넘기지 말고 먼저 고칩니다.
  * - @gorhom/bottom-sheet가 지도 화면의 시트·손잡이에 role="slider"를 aria-valuenow 없이 붙임
@@ -88,9 +111,11 @@ test('외부 요청을 모두 막아도 모든 경로를 바로 열면 데모 �
 }) => {
   test.setTimeout(ROUTES.length * 15_000);
   const external = await blockExternal(page);
+  const cspViolations = await watchCsp(page);
   const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(`${page.url()}: ${error.message}`));
   await enterDemo(page);
+  await expectSecurityMeta(page);
 
   for (const [path, content] of ROUTES) {
     await test.step(path, async () => {
@@ -101,6 +126,7 @@ test('외부 요청을 모두 막아도 모든 경로를 바로 열면 데모 �
   }
 
   expect(external).toEqual([]);
+  expect(cspViolations).toEqual([]);
   expect(errors).toEqual([]);
 });
 
@@ -108,6 +134,8 @@ test('오프라인에서 날씨는 불러올 수 없다고 알리고, 장소 검
   page,
 }) => {
   const external = await blockExternal(page);
+  // 날씨 요청(connect-src)·엽서 이미지(img-src)도 CSP에 막히지 않아야 합니다.
+  const cspViolations = await watchCsp(page);
   const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(error.message));
   await enterDemo(page);
@@ -154,6 +182,7 @@ test('오프라인에서 날씨는 불러올 수 없다고 알리고, 장소 검
   const isWeather = (url: string) => new URL(url).hostname.endsWith('open-meteo.com');
   expect(external.filter(isWeather).length).toBeGreaterThan(0);
   expect(external.filter((url) => !isWeather(url))).toEqual([]);
+  expect(cspViolations).toEqual([]);
   expect(errors).toEqual([]);
 });
 

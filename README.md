@@ -1,7 +1,7 @@
 # NewWorld - 신세계
 
 [![CI](https://github.com/ryushin01/NewWorld/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/ryushin01/NewWorld/actions/workflows/ci.yml)
-![version](https://img.shields.io/badge/version-2.23.0-c2792b)
+![version](https://img.shields.io/badge/version-2.23.1-c2792b)
 
 피라미드와 잉카 유적부터 아발론과 에덴 동산까지, 역사와 신화·전설 속 여행지를 탐험하고 기록하는 모바일 앱입니다.
 
@@ -251,7 +251,7 @@ src/
 | Assistant 글꼴 (어드민 영문·숫자)                            | Ben Nathan                       | SIL OFL 1.1                             | [Google Fonts](https://fonts.google.com/specimen/Assistant) · Fontsource                                                       |
 | Noto Sans KR 글꼴 (어드민 한글)                              | Google                           | SIL OFL 1.1                             | [Google Fonts](https://fonts.google.com/noto/specimen/Noto+Sans+KR) · Fontsource                                               |
 | Jost 글꼴 (어드민 로고·큰 영문)                              | Owen Earl (indestructible type*) | SIL OFL 1.1                             | [Google Fonts](https://fonts.google.com/specimen/Jost) · Fontsource                                                            |
-| 어드민 디자인 레퍼런스                                       | 株式会社リップス (LIPPS)         | 레이아웃·모션 참고 허락(자료 복사 없음) | [lipps.co.jp](https://lipps.co.jp/)                                                                                            |
+| 어드민 디자인 레퍼런스                                       | LIPPS Inc. (립스 주식회사)       | 레이아웃·모션 참고 허락(자료 복사 없음) | [lipps.co.jp](https://lipps.co.jp/)                                                                                            |
 | 어드민 로고·타일·프로필 그림                                 | 이 저장소에서 직접 그림          | 저장소와 같음                           | `apps/admin/src`                                                                                                               |
 | ryushin0(마스터) 데모 계정 프로필 사진                       | 저장소 소유자 본인               | 이 저장소의 데모에만 사용               | `assets/demo/ryushin0.webp`                                                                                                    |
 

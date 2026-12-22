@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.23.1 - 2026-12-22
+
+- 보안: 웹 데모와 운영 어드민 데모에 `Content-Security-Policy`·`Referrer-Policy`(`strict-origin-when-cross-origin`)를 HTML meta로 넣음. GitHub Pages는 응답 헤더를 정할 수 없어 `X-Content-Type-Options`·`X-Frame-Options`·`Permissions-Policy`는 넣지 못하는 한계로 `SECURITY.md`에 적음. 웹 데모·어드민 E2E가 meta 유무와 CSP 위반을 검사함
+- 변경: 어드민 개발 서버는 React Refresh의 인라인 스크립트 때문에 CSP를 빼고 띄움(빌드 결과물에는 그대로)
+- 문서: README 크레딧의 회사명(`LIPPS Inc. (립스 주식회사)`)과 출처 문서의 작가명(`Utagawa Kunisada (우타가와 구니사다)`)을 한국어·영어 표기로 바꿈
+- 테스트: 시각 회귀 두 파일(웹 데모·어드민)의 Linux 전용 건너뜀 위에 사유 주석을 담
+
 ## 2.23.0 - 2026-12-22
 
 - 추가: 데이터를 보여 주는 스크롤 화면 전부에 당겨서 새로 고침. 이미 있던 여행 기록·내 여행지에 더해 실존·환상 탭, 여행지 상세, 장소 상세, 기록 상세, 내 여정, 여정 상세, 여행 여권, 통계, 체크리스트, MY, 장소 검색에 넣음. 맨 위에서 아래로 당기면 그 화면의 조회(TanStack Query `refetch`)를 다시 부르고, 시스템 기본 돌림표(`RefreshControl`)가 불러오는 동안만 보임. 저장 뒤의 자동 재조회에는 돌림표가 내려오지 않음
