@@ -56,5 +56,8 @@ it('가고 싶어요 상태를 스크린리더에 알립니다', async () => {
 it('분류를 위치·시기와 함께 보여 주고 읽어 줍니다', async () => {
   await setup();
   expect(screen.getByText('전설 · 서쪽 바다 너머 · 12세기')).toBeTruthy();
-  expect(screen.getByLabelText(/^아발론, 전설, /)).toBeTruthy();
+  // 접근 이름은 보이는 글자(이름, 분류·지역·시대, 소개)로 만들어집니다(WCAG 2.5.3).
+  expect(
+    screen.getByRole('button', { name: /^아발론 전설 · 서쪽 바다 너머 · 12세기/ }),
+  ).toBeTruthy();
 });

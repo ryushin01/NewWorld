@@ -23,7 +23,7 @@ export const RecordRow = ({ record, onPress }: { record: TripRecord; onPress: ()
     <Touchable
       testID={`record-row-${record.id}`}
       onPress={onPress}
-      accessibilityLabel={`${title}, ${record.placeName}, ${formatDate(record.visitedAt)}${summary ? `, ${summary}` : ''}`}
+      // 접근 이름은 보이는 글자에서 바로 만듭니다(WCAG 2.5.3, 이름에 보이는 글자 포함). 정보가 모두 화면에 보이므로 따로 라벨을 붙이지 않습니다.
       paddingHorizontal={20}
       paddingVertical={14}
       // 누르는 동안 배경이 옅은 회색으로 바뀝니다(Tamagui의 press 상태 문법).

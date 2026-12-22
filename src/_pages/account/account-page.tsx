@@ -64,9 +64,8 @@ const LinkRow = ({
     onPress={onPress}
     // 브라우저로 나가는 줄은 link, 앱 안으로 이동하는 줄은 button으로 읽힙니다.
     accessibilityRole={external ? 'link' : 'button'}
-    accessibilityLabel={
-      external ? `${label}, 브라우저에서 열기` : value ? `${label}, ${value}` : label
-    }
+    // 앱 안 줄은 보이는 글자(이름·값)가 곧 접근 이름입니다(WCAG 2.5.3). 브라우저로 나가는 줄만 보이는 글자 뒤에 안내를 붙입니다.
+    accessibilityLabel={external ? `${label}, 브라우저에서 열기` : undefined}
     paddingVertical={14}
   >
     <XStack alignItems="center" gap={8}>

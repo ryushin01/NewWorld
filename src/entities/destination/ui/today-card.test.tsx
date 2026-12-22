@@ -16,6 +16,7 @@ it('오늘의 여행지를 한 번에 읽어 주고 누를 수 있습니다', as
       />
     </TamaguiProvider>,
   );
-  await fireEvent.press(screen.getByLabelText('오늘의 여행지, 페트라, 장미의 도시'));
+  // 접근 이름은 보이는 글자 그대로입니다(WCAG 2.5.3).
+  await fireEvent.press(screen.getByRole('button', { name: '오늘의 여행지 페트라 장미의 도시' }));
   expect(onPress).toHaveBeenCalledTimes(1);
 });

@@ -72,7 +72,7 @@ pnpm run size:web              # 웹 데모 번들 예산(scripts/size-limit-web
 pnpm run build:storybook && pnpm run test:storybook   # 웹 Storybook 스토리 axe(위반이면 실패)·시각 회귀
 ```
 
-- `test:web`은 웹 데모를 `/` 경로로 빌드해 `scripts/serve-web.mjs`(Pages처럼 404.html로 대체, `pnpm run serve:web`)로 띄우고 localhost 밖 요청을 모두 막은 채 둘러보기 → 모든 탭과 모든 경로가 데모 데이터와 함께 뜨는지, axe(WCAG 2.2 AA) 위반·외부 요청이 없는지 봅니다(`e2e/web/offline.spec.ts`). 처음 한 번은 `pnpm exec playwright install chromium`. 아직 못 고친 접근성 문제는 테스트 파일의 알려진 목록에 있습니다. 데모 모드는 서버·CDN 없이 돌아야 합니다(자세히: `docs/DEVELOPMENT.md`의 오프라인 동작).
+- `test:web`은 웹 데모를 `/` 경로로 빌드해 `scripts/serve-web.mjs`(Pages처럼 404.html로 대체, `pnpm run serve:web`)로 띄우고 localhost 밖 요청을 모두 막은 채 둘러보기 → 모든 탭과 모든 경로가 데모 데이터와 함께 뜨는지, axe(WCAG 2.2 AA) 위반·외부 요청이 없는지 봅니다(`e2e/web/offline.spec.ts`). 처음 한 번은 `pnpm exec playwright install chromium`. 라이브러리가 만든 요소의 예외만 테스트 파일의 `LIBRARY_A11Y_EXCLUDE`에 둡니다(5절). 데모 모드는 서버·CDN 없이 돌아야 합니다(자세히: `docs/DEVELOPMENT.md`의 오프라인 동작).
 
 - 서식: `pnpm run format`(Prettier, 커밋 때 lint-staged가 `*.{ts,tsx,js,mjs}`에 Prettier, `*.css`에 Stylelint(--fix)와 Prettier를 돌림). `pnpm exec prettier --check .`는 `check verify`에 들어 있습니다.
 - 시각 회귀(`toHaveScreenshot`, 웹 데모·어드민·Storybook)는 Linux에서만 비교합니다. 기준 이미지(`**/__screenshots__/`)는 CI 실패 기록의 이미지나 Playwright Docker(`docs/DEVELOPMENT.md`의 시각 회귀)로 다시 만듭니다. 번들 예산 숫자와 Lighthouse 기준은 바꾸지 않습니다.
@@ -90,7 +90,8 @@ pnpm run build:storybook && pnpm run test:storybook   # 웹 Storybook 스토리 
 - 입력 길이 상한은 앱(`src/shared/config`의 `LIMITS`)과 DB 제약(`20261116000000_input_limits.sql`)을 함께 고칩니다.
 - 기기 저장값은 `src/shared/lib/stored-json.ts`의 `parseStoredJson`·`isRecord`로 읽습니다.
 - 목데이터는 한 원천에서 나옵니다: 카탈로그·뱃지(`src/entities/destination/model`), ryushin0 마스터(`src/shared/api/demo-master.ts`, `pnpm run demo:master`), 어드민 목데이터(`apps/admin/src/shared/api/demo/seed.ts`, DB 표와 같은 모양). 바꾸면 `pnpm run db:seed:export`로 `supabase/seed/admin-demo.sql`을 다시 만듭니다(`test:db`가 어긋나면 실패). 켜는 순서는 `docs/supabase-restore.md`.
-- 접근성(WCAG 2.2·KWCAG 2.2, 세부는 공통 규칙): `accessibilityRole`·레이블을 먼저 씁니다(웹에서는 `src/shared/ui/web-a11y.ts`가 `role`·`aria-*`로 바꿈). 앱에는 eslint-plugin-jsx-a11y가 없고(`eslint-config-expo`만 씀) 웹 데모의 axe(`pnpm run test:web`)와 단위 테스트로 검사합니다. 어드민(`apps/admin`)은 jsx-a11y 권장 규칙과 axe(Vitest·Playwright)로 검사합니다.
+- 접근성(WCAG 2.2·KWCAG 2.2, 세부는 공통 규칙): `accessibilityRole`·레이블을 먼저 씁니다(웹에서는 `src/shared/ui/web-a11y.ts`가 `role`·`aria-*`로 바꿈). 앱에는 eslint-plugin-jsx-a11y가 없고(`eslint-config-expo`만 씀) 웹 데모의 axe(`pnpm run test:web`)와 단위 테스트로 검사합니다. 어드민(`apps/admin`)은 jsx-a11y 권장 규칙과 axe(Vitest·Playwright)로 검사합니다. 카드·목록 줄처럼 정보가 모두 화면에 보이는 누름 요소는 레이블을 따로 붙이지 않고 보이는 글자가 접근 이름이 되게 합니다(WCAG 2.5.3, 2.24.3). 레이블을 붙일 때는 보이는 글자로 시작합니다.
+- 정해 둔 예외(점검 시 고치지도 묻지도 않음): `@gorhom/bottom-sheet`가 지도 화면의 시트·손잡이(`[aria-label="Bottom Sheet"]`·`[aria-label="Bottom sheet handle"]`)에 `role="slider"`를 `aria-valuenow` 없이 붙이는 것은 라이브러리 생성물이라 웹 E2E axe에서 그 두 선택자만 뺍니다(2026-12-23).
 
 ## 6. Git·PR
 
