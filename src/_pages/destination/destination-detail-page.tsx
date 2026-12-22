@@ -48,6 +48,9 @@ import {
   Mail,
   MapPin,
   Share2,
+  pullToRefresh,
+  RefreshButton,
+  useRefresh,
 } from '@/shared/ui';
 import { CheckInPanel } from '@/widgets/check-in-panel';
 import { MiniMap } from '@/widgets/place-map';
@@ -110,6 +113,8 @@ export const DestinationDetailPage = () => {
   const records = useRecords(saved?.id);
   // 아직 저장하지 않은 여행지면 기록도 없습니다(전체 목록을 장소 없이 거르지 않게).
   const myRecords = saved ? (records.data ?? []) : [];
+  // 가고 싶어요·다녀옴(장소)과 내 기록을 다시 불러옵니다. 저장하지 않은 여행지는 기록 조회를 뺍니다.
+  const refresh = useRefresh(places, saved && records);
   // 사진을 지나 스크롤했는지 여부입니다. 위에 제목 줄을 띄우는 데 씁니다.
   const [solid, setSolid] = useState(false);
   // 엽서 뷰를 이미지로 찍을 때 가리킬 ref입니다.
@@ -157,6 +162,8 @@ export const DestinationDetailPage = () => {
         // 상태 표시줄 높이(top)만큼 내려, 위에 얹는 제목 줄·버튼과 같은 기준으로 맞춥니다.
         style={{ marginTop: top }}
         contentContainerStyle={{ paddingBottom: 32 }}
+        // 아래로 당기면 새로 받습니다.
+        refreshControl={pullToRefresh(refresh)}
         // 스크롤 이벤트를 64ms마다 한 번만 받아 상태를 덜 바꿉니다.
         scrollEventThrottle={64}
         onScroll={(event) => {
@@ -380,6 +387,10 @@ export const DestinationDetailPage = () => {
         >
           <AppIcon icon={ArrowLeft} size={24} color="ink" strokeWidth={1.75} />
         </Touchable>
+      </View>
+      {/* 당길 수 없는 환경을 위한 새로 고침 버튼입니다. 가고 싶어요 버튼 왼쪽에 같은 모양으로 둡니다. */}
+      <View position="absolute" top={top + 8} right={68}>
+        <RefreshButton {...refresh} floating />
       </View>
       <View position="absolute" top={top + 8} right={16}>
         <Touchable
