@@ -3,6 +3,7 @@
 import * as Location from 'expo-location';
 import * as Notifications from 'expo-notifications';
 import * as TaskManager from 'expo-task-manager';
+import { Platform } from 'react-native';
 import { notifyArrival } from './arrival';
 import { ARRIVAL_TASK, REFRESH_REGION_ID } from './regions';
 import { isArrivalAlertEnabled, stopRegions, syncArrivalRegions } from './settings';
@@ -43,13 +44,15 @@ if (!TaskManager.isTaskDefined(ARRIVAL_TASK)) {
 }
 
 // 앱을 쓰는 중에 알림이 와도 배너로 보여 줍니다(기본값은 앱이 앞에 있으면 보여 주지 않음).
-Notifications.setNotificationHandler({
-  // 알림이 도착할 때마다 불려, 어떻게 보여 줄지 돌려줍니다.
-  handleNotification: async () => ({
-    shouldShowBanner: true,
-    shouldShowList: true,
-    // 소리와 앱 아이콘 배지 숫자는 쓰지 않습니다.
-    shouldPlaySound: false,
-    shouldSetBadge: false,
-  }),
-});
+// 웹(데모)에는 도착 알림이 없고, 정해도 expo-notifications가 "지원하지 않음" 경고만 내므로 건너뜁니다.
+if (Platform.OS !== 'web')
+  Notifications.setNotificationHandler({
+    // 알림이 도착할 때마다 불려, 어떻게 보여 줄지 돌려줍니다.
+    handleNotification: async () => ({
+      shouldShowBanner: true,
+      shouldShowList: true,
+      // 소리와 앱 아이콘 배지 숫자는 쓰지 않습니다.
+      shouldPlaySound: false,
+      shouldSetBadge: false,
+    }),
+  });

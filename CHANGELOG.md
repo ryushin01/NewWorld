@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.24.2 - 2026-12-23
+
+- 수정: 웹 데모 콘솔에 `[expo-notifications] … not yet fully supported on web` 경고가 3건 남던 것을 1건으로 줄임. 도착 알림은 지오펜싱을 쓰는 앱 전용이라 웹에서는 알림 표시 방식(`setNotificationHandler`)과 알림 응답 구독(`useNotificationLink`)을 건너뜀. 남은 푸시 토큰 경고는 라이브러리가 불러오는 순간 스스로 등록하는 모듈(`DevicePushTokenAutoRegistration.fx.js`)이 내어 앱 코드로 막을 수 없음
+- 테스트: 웹에서 알림 응답을 구독하지 않는지 보는 단위 테스트, 웹 오프라인 E2E에 expo-notifications 경고가 없는지(푸시 토큰 경고만 예외) 검사를 더함(둘 다 고치기 전에 실패 확인)
+
 ## 2.24.1 - 2026-12-23
 
 - 의존성: Dependabot #84의 부·수 버전 묶음 26개 중 25개를 ryushin01 커밋으로 다시 만듦 — `@hookform/resolvers` 7.0.22, `@react-navigation/native` 7.5.4, `@supabase/supabase-js` 2.120.1, `@tanstack/react-query`·`query-async-storage-persister`·`react-query-persist-client` 5.108.8, `html2canvas-pro` 2.6.7, `lucide-react-native` 1.94.0, `react-hook-form` 7.93.0, `@axe-core/playwright` 4.14.1, `@electric-sql/pglite` 0.6.3, `@fontsource/assistant`·`jost` 5.3.1, `@fontsource/noto-sans-kr` 5.3.2, `@lhci/cli` 0.18.0, `@playwright/test` 1.66.1, `@testing-library/react-native` 14.1.1, `@testing-library/user-event` 14.6.15, `@vitejs/plugin-react` 6.3.1, `eslint-config-prettier` 10.2.0, `jsdom` 31.3.0, `lint-staged` 17.7.0, `prettier` 3.10.3, `sharp` 0.35.6, `vite` 8.4.4

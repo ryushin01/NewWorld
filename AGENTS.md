@@ -101,7 +101,7 @@ pnpm run build:storybook && pnpm run test:storybook   # 웹 Storybook 스토리 
 - **작성자:** 커밋 작성자는 항상 ryushin01(`ryushin0 <141554987+ryushin01@users.noreply.github.com>`)입니다(기여자는 ryushin01만 남김). 백엔드 코드가 있는 저장소라 공동 작성자 줄은 `Co-Authored-By: <실제로 작업한 모델> <noreply@anthropic.com>`(모델 이름은 고정하지 않고 그 커밋을 만든 모델로 적음, 예: `Claude Fable 5.2`) 하나만 넣습니다.
 - GitHub Actions가 커밋하는 워크플로는 작성자를 ryushin01로 설정합니다(`github-actions[bot]` 금지). Dependabot PR은 그대로 병합하지 말고 같은 변경을 ryushin01 커밋으로 다시 만들어 병합합니다.
 - **버전: Semantic Versioning.** `package.json`의 `version`과 README 버전 배지를 함께 맞춥니다. 스토어 빌드 버전은 `app.config.ts`의 `version`입니다.
-- **변경 기록: Keep a Changelog 기반.** `CHANGELOG.md`에 최신 버전을 위에 둡니다. 이 저장소는 스토어 출시 전이라 날짜 대신 `## x.y.z - 미출시`로 적고, `[Unreleased]` 절과 추가·변경·수정·제거 소제목은 쓰지 않고 `- 분류: 내용` 목록으로 적습니다(표준과 다른 점).
+- **변경 기록: Keep a Changelog 기반.** `CHANGELOG.md`에 최신 버전을 위에 둡니다. `## x.y.z - YYYY-MM-DD`로 적고(2.21.3부터. 그 전 기록은 스토어 출시 전이라 날짜 대신 `- 미출시`), `[Unreleased]` 절과 추가·변경·수정·제거 소제목은 쓰지 않고 `- 분류: 내용` 목록으로 적습니다(표준과 다른 점).
 - **병합:** squash(제목 끝에 `(#번호)`). CI가 통과하면 바로 병합하고 CodeRabbit 리뷰는 기다리지 않습니다.
 - Expo SDK가 정하는 패키지(`expo*`, `react`, `react-native*`, `@react-native-*`, `@shopify/flash-list`, `@sentry/react-native`, `jest-expo`, `eslint-config-expo`)는 Dependabot에서 뺐습니다. `npx expo install --fix`로만 올립니다.
 
