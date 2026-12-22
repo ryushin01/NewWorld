@@ -15,6 +15,10 @@ overrides:
   'glob@>=9 <14.0.6': ^14.0.6
   'minimatch@>=7 <11.0.10': ^11.0.10
   'node-forge@<1.4.4': ^1.4.4
+  # parse5 7.x에는 패치판이 없습니다(jest-environment-jsdom → jsdom 26, 테스트 전용). 8.x는 ESM 전용이라 Node의 require(esm)로 읽습니다.
+  'parse5@>=7 <8.1.1': ^8.1.1
+  # plist 3.x에는 패치판이 없습니다(@expo/config-plugins → xcode → simple-plist, prebuild 전용). 5.x는 ESM 전용입니다.
+  'plist@<5.0.1': ^5.0.1
   'terser@>=5 <5.51.3': ^5.51.3
   'ws@>=7 <7.5.14': ^7.5.14
   'ws@>=8 <8.23.0': ^8.23.0

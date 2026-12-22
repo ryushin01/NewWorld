@@ -126,7 +126,7 @@ npx supabase functions deploy recover-account
 ```bash
 # Playwright 공식 이미지에서 기준 이미지 다시 만들기(예: 어드민)
 docker run --rm -v "$PWD":/work -w /work --tmpfs /work/node_modules:exec,size=4g \
-  mcr.microsoft.com/playwright:v1.65.1-noble \
+  mcr.microsoft.com/playwright:v1.66.1-noble \
   bash -lc 'npm i -g pnpm@12.16.1 && pnpm install --frozen-lockfile && pnpm run build:admin && \
     pnpm exec playwright test -c apps/admin/e2e/playwright.config.ts visual --update-snapshots'
 ```
