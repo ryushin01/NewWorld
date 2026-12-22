@@ -25,7 +25,7 @@ export const Stamp = ({ destination, year, verifiedAt = null, size, onPress }: S
   const stamped = verified || year !== null;
   // 실존은 갈색, 환상은 보라색 글자 토큰을 씁니다.
   const accent = destination.realm === 'real' ? 'brandText' : 'fantasyText';
-  // 화면 낭독기가 읽을 상태 문장입니다.
+  // 화면 낭독기 힌트로 읽을 상태 문장입니다.
   const state = verified
     ? `현장 인증 ${formatDay(verifiedAt)}`
     : year !== null
@@ -35,7 +35,9 @@ export const Stamp = ({ destination, year, verifiedAt = null, size, onPress }: S
     <Touchable
       testID={`stamp-${destination.id}`}
       onPress={onPress}
-      accessibilityLabel={`${destination.name}, ${state}`}
+      // 접근 이름은 보이는 글자(미방문·이름·인증 날짜·연도)에서 바로 만듭니다(WCAG 2.5.3, 이름에 보이는 글자 포함).
+      // 연도만 보이는 칸의 뜻("2026년 방문")은 앱의 화면 낭독기가 힌트로 이어 읽습니다.
+      accessibilityHint={state}
       alignItems="center"
     >
       <YStack width={size} alignItems="center" gap={6}>

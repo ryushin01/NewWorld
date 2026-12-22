@@ -20,8 +20,7 @@ export const ListRow = ({ title, subtitle, icon, chevron, onPress, testID }: Lis
   <Touchable
     testID={testID}
     onPress={onPress}
-    // 화면 낭독기가 제목과 부제목을 한 번에 읽게 합니다.
-    accessibilityLabel={subtitle ? `${title}, ${subtitle}` : title}
+    // 화면 낭독기는 제목과 부제목을 한 번에 읽습니다. 접근 이름은 보이는 글자에서 바로 만듭니다(WCAG 2.5.3, 이름에 보이는 글자 포함). 정보가 모두 화면에 보이므로 따로 라벨을 붙이지 않습니다.
     paddingHorizontal={20}
     paddingVertical={14}
     // 누르는 동안 바탕이 살짝 어두워집니다.

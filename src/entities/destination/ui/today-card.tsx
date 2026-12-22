@@ -14,7 +14,7 @@ export const TodayCard = ({
   <Touchable
     testID="today-destination"
     onPress={onPress}
-    accessibilityLabel={`오늘의 여행지, ${destination.name}, ${destination.tagline}`}
+    // 접근 이름은 보이는 글자에서 바로 만듭니다(WCAG 2.5.3, 이름에 보이는 글자 포함). 정보가 모두 화면에 보이므로 따로 라벨을 붙이지 않습니다.
     borderRadius={12}
     borderWidth={1}
     borderColor="line"

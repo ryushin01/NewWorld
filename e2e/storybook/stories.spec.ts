@@ -53,7 +53,6 @@ for (const story of stories) {
     const { violations } = await new AxeBuilder({ page })
       .exclude('#storybook-docs')
       .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
-      .disableRules(['label-content-name-mismatch'])
       .analyze();
     expect(
       violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`),

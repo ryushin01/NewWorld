@@ -30,8 +30,8 @@ export const DestinationCard = ({
     <Touchable
       testID={`destination-${destination.id}`}
       onPress={onPress}
-      // 화면 낭독기가 카드의 정보를 한 문장으로 읽게 이어 붙입니다.
-      accessibilityLabel={`${destination.name}, ${LORE_LABELS[destination.lore]}, ${distance ? `${distance}, ` : ''}${destination.location}, ${destination.tagline}${visited ? ', 다녀옴' : ''}`}
+      // 화면 낭독기는 카드의 글자(이름, 다녀옴, 분류·지역·시대, 소개)를 차례로 읽습니다.
+      // 접근 이름은 보이는 글자에서 바로 만듭니다(WCAG 2.5.3, 이름에 보이는 글자 포함). 정보가 모두 화면에 보이므로 따로 라벨을 붙이지 않습니다.
     >
       <YStack gap={10}>
         {/* 사진 칸. 둥근 모서리 밖으로 사진이 넘치지 않게 overflow를 숨기고, 사진이 뜨기 전에는 옅은 바탕이 보입니다. */}

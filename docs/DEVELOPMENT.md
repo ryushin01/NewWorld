@@ -131,7 +131,7 @@ docker run --rm -v "$PWD":/work -w /work --tmpfs /work/node_modules:exec,size=4g
     pnpm exec playwright test -c apps/admin/e2e/playwright.config.ts visual --update-snapshots'
 ```
 
-- **Storybook 접근성:** `.storybook/preview.tsx`의 `a11y.test`가 `error`라 addon-a11y 패널에서 위반이 오류로 보이고, `e2e/storybook`이 모든 스토리를 axe로 검사해 위반이면 실패합니다. 알려진 `label-content-name-mismatch`만 웹 데모 E2E와 같이 끕니다.
+- **Storybook 접근성:** `.storybook/preview.tsx`의 `a11y.test`가 `error`라 addon-a11y 패널에서 위반이 오류로 보이고, `e2e/storybook`이 모든 스토리를 axe로 검사해 위반이면 실패합니다. 2.24.3부터 끄는 규칙은 없습니다(`label-content-name-mismatch`도 검사).
 - **CI 시간 줄이기:** pnpm 저장소(setup-node), Playwright 브라우저(`~/.cache/ms-playwright`), Expo·Metro(`EXPO_METRO_CACHE_OUTPUT_DIR`, 이때 `build-web.mjs`는 캐시를 비우지 않음), Vite·Storybook, Jest 변환 캐시를 씁니다. 같은 PR의 이전 실행은 취소하고(`concurrency`), 문서만 바뀐 커밋은 서식 검사만 합니다. 토큰이 필요한 원격 캐시(EAS 등)는 쓰지 않습니다.
 
 ### E2E 전용 시뮬레이터

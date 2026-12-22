@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.24.3 - 2026-12-23
+
+- 수정(접근성): 카드·목록 줄의 접근 이름이 보이는 글자와 어긋나던 것(WCAG 2.5.3 Label in Name, axe `label-content-name-mismatch`)을 고침. 정보가 모두 화면에 보이는 누름 요소(공용 `ListRow` — 장소·여정·코스·연대표 줄, MY 화면 이동 줄, 오늘의 여행지, 여행지 카드, 기록 줄, 여권 도장)는 쉼표로 이어 붙인 레이블을 빼고 보이는 글자가 그대로 접근 이름이 되게 함. 브라우저로 나가는 줄은 보이는 글자 뒤에 "브라우저에서 열기"를 붙이는 레이블을 그대로 둠. 여권 도장의 "○○년 방문" 뜻은 앱 화면 낭독기 힌트로 옮김. 화면 디자인은 그대로
+- 테스트: 웹 데모 E2E와 Storybook 스토리 axe에서 `label-content-name-mismatch` 예외를 지워 실제로 검사함(지우자 웹 E2E 6건 실패 → 고친 뒤 통과). 지도 화면 하단 시트의 slider 위반은 `@gorhom/bottom-sheet`가 만든 요소라 그 두 선택자만 이유·날짜와 함께 예외로 두고 AGENTS.md에 "점검 시 고치지도 묻지도 않음"으로 적음. 단위 테스트는 레이블 문자열 대신 보이는 글자로 된 접근 이름을 확인
+
 ## 2.24.2 - 2026-12-23
 
 - 수정: 웹 데모 콘솔에 `[expo-notifications] … not yet fully supported on web` 경고가 3건 남던 것을 1건으로 줄임. 도착 알림은 지오펜싱을 쓰는 앱 전용이라 웹에서는 알림 표시 방식(`setNotificationHandler`)과 알림 응답 구독(`useNotificationLink`)을 건너뜀. 남은 푸시 토큰 경고는 라이브러리가 불러오는 순간 스스로 등록하는 모듈(`DevicePushTokenAutoRegistration.fx.js`)이 내어 앱 코드로 막을 수 없음

@@ -44,20 +44,22 @@ async function expectSecurityMeta(page: Page) {
 }
 
 /**
- * 알고 있지만 이 테스트에서 고치지 않은 접근성 문제입니다. 고치면 여기서 지웁니다.
+ * 정해 둔 예외(점검 시 고치지도 묻지도 않음, 2026-12-23): @gorhom/bottom-sheet 라이브러리가 지도 화면의
+ * 시트·손잡이에 role="slider"를 aria-valuenow 없이 붙입니다. 앱 코드가 만드는 요소가 아니라 그 두 선택자만 뺍니다.
  * 새로 생긴 위반은 이 목록에 넣어 넘기지 말고 먼저 고칩니다.
- * - @gorhom/bottom-sheet가 지도 화면의 시트·손잡이에 role="slider"를 aria-valuenow 없이 붙임
- * - 카드·행 버튼의 accessibilityLabel이 보이는 글자를 그대로 담지 않음(label-content-name-mismatch)
  */
-const KNOWN_A11Y_EXCLUDE = ['[aria-label="Bottom Sheet"]', '[aria-label="Bottom sheet handle"]'];
-const KNOWN_A11Y_RULES = ['label-content-name-mismatch'];
+const LIBRARY_A11Y_EXCLUDE = ['[aria-label="Bottom Sheet"]', '[aria-label="Bottom sheet handle"]'];
 
 async function expectNoA11yViolations(page: Page) {
-  const axe = new AxeBuilder({ page })
-    .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
-    .disableRules(KNOWN_A11Y_RULES);
+  const axe = new AxeBuilder({ page }).withTags([
+    'wcag2a',
+    'wcag2aa',
+    'wcag21a',
+    'wcag21aa',
+    'wcag22aa',
+  ]);
   // 배열을 한 번에 넘기면 iframe·shadow DOM 경로로 읽으므로 선택자마다 따로 뺍니다.
-  for (const selector of KNOWN_A11Y_EXCLUDE) axe.exclude(selector);
+  for (const selector of LIBRARY_A11Y_EXCLUDE) axe.exclude(selector);
   const { violations } = await axe.analyze();
   expect(
     violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`),
