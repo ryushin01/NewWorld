@@ -16,6 +16,27 @@
 
 FSD(`src/_app → src/_pages → widgets → features → entities → shared`). `src/app/`은 Expo Router 경로이고 `src/_pages`를 다시 내보내기만 합니다. 서버 상태는 TanStack Query(저장소에 보관해 오프라인에서도 보임), 클라이언트 상태는 Zustand, 폼은 React Hook Form + Zod입니다.
 
+### 화면 경로
+
+`src/_app/root-layout.tsx`의 `Stack.Protected`가 로그인하지 않으면 `/sign-in`으로, 로그인했으면 로그인·가입·복구 화면 대신 `/`로 보냅니다. 화면 제목은 각 페이지의 `Header`입니다.
+
+| 경로                                                    | 페이지 슬라이스                                  | 화면                                                                        |
+| ------------------------------------------------------- | ------------------------------------------------ | --------------------------------------------------------------------------- |
+| `/`(탭 실존)·`/fantasy`(탭 환상)                        | `world`                                          | 실존·환상 여행지 목록                                                       |
+| `/map`(탭 지도)                                         | `map`                                            | 지도                                                                        |
+| `/records`(탭 기록)                                     | `records`                                        | 여행 기록                                                                   |
+| `/my`(탭 MY)                                            | `account`                                        | MY                                                                          |
+| `/destination/[id]`                                     | `destination`                                    | 여행지 상세                                                                 |
+| `/courses`·`/timeline`·`/passport`                      | `courses`·`timeline`·`passport`                  | 전설의 현장 코스·시대순 연대표·여행 여권                                    |
+| `/trips`·`/trip/new`·`/trip/[id]`·`/trip/[id]/edit`     | `trips`·`trip-editor`·`trip-detail`              | 내 여정·새 여정·여정·여정 수정                                              |
+| `/places`·`/place/new`·`/place/[id]`·`/place/[id]/edit` | `places`·`place-new`·`place-detail`·`place-edit` | 내 여행지·새 장소·장소·장소 수정                                            |
+| `/record/new`·`/record/[id]`·`/record/[id]/edit`        | `record-editor`·`record-detail`                  | 새 기록·기록·기록 수정                                                      |
+| `/search`·`/map-pick`                                   | `search`·`map-pick`                              | 검색·지도에서 설정                                                          |
+| `/checklist`·`/stats`·`/sync`                           | `checklist`·`stats`·`sync`                       | 여행 체크리스트·통계·동기화                                                 |
+| `/profile-edit`·`/password`·`/recovery-code`            | `profile-edit`·`auth`                            | 프로필 편집·비밀번호 변경·복구 코드 다시 발급                               |
+| `/sign-in`·`/sign-up`·`/recover`                        | `auth`                                           | 로그인·회원가입·복구 코드로 재설정(로그인 전만)                             |
+| `/storybook`                                            | —                                                | `EXPO_PUBLIC_STORYBOOK_ENABLED=true`일 때만 컴포넌트 카탈로그, 아니면 `/`로 |
+
 ## 데이터 흐름
 
 ```
