@@ -1,18 +1,19 @@
-// 당겨서 새로 고침(RefreshControl)과, 당길 수 없는 키보드·화면 낭독기·웹을 위한 '새로 고침' 버튼입니다.
-// 둘 다 useRefresh(use-refresh.ts)가 돌려준 값을 그대로 받습니다.
+// 당겨서 새로 고침(RefreshControl)과, 당길 수 없는 키보드·화면 낭독기·마우스를 위한 '새로 고침' 버튼입니다.
+// 둘 다 useRefresh(use-refresh.ts)가 돌려준 값을 그대로 받습니다. 웹의 터치 당김은 버튼이 함께 그리는 WebPull이 맡습니다.
 
 import { ActivityIndicator, Platform, RefreshControl } from 'react-native';
 import { useColors } from './colors';
 import { AppIcon } from './icon';
 import { RefreshCw } from './icons';
 import { Touchable } from './pressable';
+import { WebPull } from './web-pull';
 import { AppText } from './typography';
 
 type RefreshProps = { refreshing: boolean; refresh: () => Promise<void>; status: string };
 
 /**
  * ScrollView의 refreshControl에 넣을 요소를 만듭니다. 색은 목록 화면(FlashList)과 같게 시스템 기본을 씁니다.
- * 웹(react-native-web)의 RefreshControl은 당김을 처리하지 않고 감싸는 View만 더하므로 넣지 않습니다(버튼이 대신함).
+ * 웹(react-native-web)의 RefreshControl은 당김을 처리하지 않고 감싸는 View만 더하므로 넣지 않습니다(버튼과 WebPull이 대신함).
  */
 export const pullToRefresh = ({
   refreshing,
@@ -51,6 +52,8 @@ export const RefreshButton = ({
           <AppIcon icon={RefreshCw} color="ink" size={22} strokeWidth={1.75} />
         )}
       </Touchable>
+      {/* 웹에서만 터치 당김을 듣고 진행 표시를 그립니다(iOS·Android에서는 null). 버튼 바로 뒤에 둬야 합니다. */}
+      <WebPull refreshing={refreshing} refresh={refresh} />
       {/* 웹에는 announceForAccessibility가 없어, 눈에는 보이지 않는 status 영역으로 진행·결과를 읽어 줍니다. */}
       {Platform.OS === 'web' ? (
         <AppText
