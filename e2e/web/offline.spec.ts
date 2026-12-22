@@ -265,7 +265,7 @@ test('현장 인증(데모) 직후 여권을 열면, 기기에 남은 조회 캐
 });
 
 /**
- * 웹에서는 당기는 제스처 대신 '새로 고침' 버튼이 같은 일을 합니다(키보드로도 누를 수 있어야 함).
+ * 웹에서 당길 수 없는 키보드·마우스는 '새로 고침' 버튼이 같은 일을 합니다(키보드로도 누를 수 있어야 함).
  * 데모 데이터는 브라우저 안에 있어 외부 연결 없이도 다시 불러와집니다.
  */
 test('외부 요청을 모두 막아도 새로 고침 버튼이 데이터를 다시 불러오고 결과를 status로 알린다', async ({
@@ -294,4 +294,93 @@ test('외부 요청을 모두 막아도 새로 고침 버튼이 데이터를 다
     });
   }
   expect(external).toEqual([]);
+});
+
+/** 손가락 하나로 화면 가운데를 아래(또는 위)로 끕니다. 손을 떼기 전에 `whileDown`을 부릅니다. */
+async function drag(page: Page, dy: number, whileDown?: () => Promise<void>) {
+  const cdp = await page.context().newCDPSession(page);
+  const size = page.viewportSize();
+  const x = (size?.width ?? 400) / 2;
+  const from = dy > 0 ? 320 : 620;
+  const point = (y: number) => [{ x, y, id: 1 }];
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: point(from) });
+  for (let step = 1; step <= 10; step += 1) {
+    await cdp.send('Input.dispatchTouchEvent', {
+      type: 'touchMove',
+      touchPoints: point(from + (dy * step) / 10),
+    });
+  }
+  await whileDown?.();
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  await cdp.detach();
+}
+
+/**
+ * 휴대폰 브라우저에서는 화면을 아래로 당겨도 새로 고쳐집니다(react-native-web의 RefreshControl은 당김을 처리하지 않아 직접 만듦).
+ * 목록(FlashList)·스크롤 화면(ScrollView)·사진 위에 뜬 버튼 화면에서 당김이 버튼과 같은 일을 하는지 봅니다.
+ */
+test('외부 요청을 모두 막아도 터치로 당기면 새로 고치고 결과를 status로 알린다', async ({
+  page,
+}) => {
+  const external = await blockExternal(page);
+  await enterDemo(page);
+
+  await test.step('탭을 옮긴 뒤(앞 탭 화면이 남아 있음)에는 보이는 탭만 당겨진다', async () => {
+    await page.getByRole('tab', { name: '기록' }).click();
+    await expect(page.getByText('구름이 걷히던 아침').first()).toBeVisible();
+    await drag(page, 240, async () =>
+      expect(page.locator('[data-pull-indicator="pulling"]')).toHaveCount(1),
+    );
+    await expect(page.getByRole('status').filter({ hasText: '새로 고쳤습니다.' })).toHaveCount(1);
+  });
+
+  for (const [path, content] of [
+    ['/records', '구름이 걷히던 아침'],
+    ['/passport', '기념 뱃지'],
+    ['/destination/giza', '고대 7대 불가사의 중 유일하게 남은 곳'],
+  ] as const) {
+    await test.step(path, async () => {
+      await page.goto(path);
+      await expect(page.getByText(content).first()).toBeVisible({ timeout: 20_000 });
+      const done = page.getByRole('status').filter({ hasText: '새로 고쳤습니다.' });
+      // 지금 보이는 화면의 진행 표시만 움직입니다(탭에 남은 다른 화면은 그대로).
+      const pulling = page.locator('[data-pull-indicator="pulling"]');
+
+      // 임계 거리에 못 미치게 당겼다 놓으면 새로 고치지 않습니다.
+      await drag(page, 60, async () => expect(pulling).toHaveCount(1));
+      await expect(pulling).toHaveCount(0);
+      await expect(done).toHaveCount(0);
+
+      await drag(page, 240, async () => expect(pulling).toHaveCount(1));
+      await expect(done).toBeAttached();
+      await expect(page.locator('[data-pull-indicator="refreshing"]')).toHaveCount(0);
+      await expect(page.getByText(content).first()).toBeVisible();
+      await expectNoA11yViolations(page);
+    });
+  }
+  expect(external).toEqual([]);
+});
+
+test('스크롤이 맨 위가 아니거나 마우스 휠로 넘겨 올리면 새로 고치지 않는다', async ({ page }) => {
+  await enterDemo(page);
+  await page.goto('/passport');
+  await expect(page.getByText('기념 뱃지').first()).toBeVisible({ timeout: 20_000 });
+  const status = page.getByRole('status').filter({ hasText: /새로 고/ });
+
+  // 마우스 휠·트랙패드로 맨 위에서 더 올려도 당김이 아닙니다.
+  await page.mouse.move(200, 400);
+  await page.mouse.wheel(0, -600);
+  await expect(page.locator('[data-pull-indicator="pulling"]')).toHaveCount(0);
+
+  // 화면을 내린 뒤에는 아래로 끌어도 스크롤만 올라갑니다.
+  await drag(page, -300);
+  await expect
+    .poll(() =>
+      page.evaluate(() => [...document.querySelectorAll('*')].some((el) => el.scrollTop > 0)),
+    )
+    .toBe(true);
+  await drag(page, 120, async () =>
+    expect(page.locator('[data-pull-indicator="pulling"]')).toHaveCount(0),
+  );
+  await expect(status).toHaveCount(0);
 });
