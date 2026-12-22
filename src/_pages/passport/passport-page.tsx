@@ -14,7 +14,7 @@ import { usePlaces } from '@/entities/place';
 import { BadgeMedal, BadgeShare, evaluateBadges } from '@/features/badges';
 import { savedByCatalogId } from '@/features/destination-save';
 import { useCaptureShare } from '@/shared/lib';
-import { AppText, Button, Header } from '@/shared/ui';
+import { AppText, Button, Header, pullToRefresh, RefreshButton, useRefresh } from '@/shared/ui';
 
 /** 도장·뱃지 그리드의 열 수입니다. */
 const COLUMNS = 3;
@@ -31,6 +31,8 @@ export const PassportPage = () => {
   const checkins = useCheckins();
   const profileQuery = useProfile();
   const profile = profileQuery.data;
+  // 도장(장소·현장 인증)과 여권 카드(프로필)를 함께 다시 불러옵니다.
+  const refresh = useRefresh(places, checkins, profileQuery);
   // 처음 불러오는 중에는 카드가 아직 완성되지 않았습니다. 로그인 전처럼 조회하지 않는 상태는 기다리지 않습니다.
   const profileLoading = profileQuery.isPending && profileQuery.fetchStatus !== 'idle';
   const nickname = profile?.nickname;
@@ -103,8 +105,12 @@ export const PassportPage = () => {
 
   return (
     <View flex={1} backgroundColor="surface">
-      <Header title="여행 여권" />
-      <ScrollView contentContainerStyle={{ padding: GUTTER, gap: 28, paddingBottom: 40 }}>
+      <Header title="여행 여권" right={<RefreshButton {...refresh} />} />
+      <ScrollView
+        contentContainerStyle={{ padding: GUTTER, gap: 28, paddingBottom: 40 }}
+        // 아래로 당기면 새로 받습니다.
+        refreshControl={pullToRefresh(refresh)}
+      >
         <YStack gap={12}>
           {/* 이 카드를 PNG로 찍어 공유합니다. collapsable={false}는 안드로이드가 최적화로 이 뷰를 없애면 이미지로 찍을 수 없어 막는 설정입니다. */}
           <View ref={card} collapsable={false} backgroundColor="ink" borderRadius={16} padding={20}>

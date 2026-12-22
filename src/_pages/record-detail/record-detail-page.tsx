@@ -15,6 +15,9 @@ import {
   LoadingView,
   Touchable,
   QueryErrorView,
+  pullToRefresh,
+  RefreshButton,
+  useRefresh,
 } from '@/shared/ui';
 import { PhotoGallery } from '@/widgets/photo-gallery';
 
@@ -96,6 +99,8 @@ export const RecordDetailPage = () => {
   const router = useRouter();
   const { id } = useLocalSearchParams<{ id: string }>();
   const record = useRecord(id);
+  // 당김과 제목 줄의 새로 고침 버튼이 같은 동작을 씁니다.
+  const refresh = useRefresh(record);
   const remove = useDeleteRecord();
 
   // 기록을 아직 못 불러왔으면 오류나 로딩 화면을 먼저 보여 줍니다.
@@ -137,9 +142,18 @@ export const RecordDetailPage = () => {
     <View flex={1} backgroundColor="surface">
       <Header
         title="기록"
-        right={<HeaderTextButton label="편집" onPress={() => router.push(`/record/${id}/edit`)} />}
+        right={
+          <XStack alignItems="center">
+            <HeaderTextButton label="편집" onPress={() => router.push(`/record/${id}/edit`)} />
+            <RefreshButton {...refresh} />
+          </XStack>
+        }
       />
-      <ScrollView contentContainerStyle={{ paddingBottom: 40 }}>
+      <ScrollView
+        contentContainerStyle={{ paddingBottom: 40 }}
+        // 아래로 당기면 새로 받습니다.
+        refreshControl={pullToRefresh(refresh)}
+      >
         {/* 사진이 있을 때만 갤러리를 맨 위에 보여 줍니다. */}
         {data.photos.length > 0 ? (
           <PhotoGallery photos={data.photos} label={data.title || data.placeName} />

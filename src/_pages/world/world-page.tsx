@@ -24,7 +24,7 @@ import { savedByCatalogId, useToggleWish } from '@/features/destination-save';
 import { usePosition } from '@/features/nearby';
 import type { PlaceKind } from '@/shared/api';
 import { distanceKm, formatDistance, toErrorMessage, useToday } from '@/shared/lib';
-import { AppText, Button, Chip, Field, MessageView } from '@/shared/ui';
+import { AppText, Button, Chip, Field, MessageView, RefreshButton, useRefresh } from '@/shared/ui';
 import { SyncBanner } from '@/widgets/sync-banner';
 
 /** 탭(세계)마다 다른 제목·부제·검색 입력 예시입니다. */
@@ -46,6 +46,8 @@ const WorldPage = ({ realm }: { realm: PlaceKind }) => {
   // 상태 표시줄 높이만큼 목록 머리 위쪽을 띄웁니다.
   const { top } = useSafeAreaInsets();
   const places = usePlaces();
+  // 하트·다녀옴 표시의 바탕인 내 장소를 다시 불러옵니다(여행지 목록 자체는 앱에 든 카탈로그).
+  const refresh = useRefresh(places);
   const toggleWish = useToggleWish();
   const [keyword, setKeyword] = useState('');
   const [group, setGroup] = useState<string | null>(null);
@@ -94,6 +96,9 @@ const WorldPage = ({ realm }: { realm: PlaceKind }) => {
       <FlashList
         data={data}
         keyExtractor={(item) => item.id}
+        // 목록을 아래로 당기면 새로 받습니다.
+        onRefresh={refresh.refresh}
+        refreshing={refresh.refreshing}
         // 키보드가 열린 채로 칩을 눌러도 키보드만 닫히지 않고 누름이 먹힙니다.
         keyboardShouldPersistTaps="handled"
         // 목록을 끌면 키보드가 내려갑니다.
@@ -113,6 +118,8 @@ const WorldPage = ({ realm }: { realm: PlaceKind }) => {
               </YStack>
               {/* 동기화 대기·실패가 있을 때 알리는 띠입니다. */}
               <SyncBanner />
+              {/* 당길 수 없는 환경을 위한 새로 고침 버튼입니다. */}
+              <RefreshButton {...refresh} />
             </XStack>
             {/* 오늘의 여행지가 있을 때만 카드를 보여 줍니다. */}
             {today ? (

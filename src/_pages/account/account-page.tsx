@@ -25,6 +25,9 @@ import {
   Touchable,
   ChevronRight,
   webHidden,
+  pullToRefresh,
+  RefreshButton,
+  useRefresh,
 } from '@/shared/ui';
 
 /** 브라우저로 열지 못하면(열 수 있는 앱이 없는 경우 등) 토스트로 알립니다. */
@@ -101,6 +104,8 @@ export const AccountPage = () => {
     [checkins.data],
   );
   const exportData = useExportData();
+  // 프로필·체크리스트 요약·현장 인증을 함께 다시 불러옵니다.
+  const refresh = useRefresh(profile, checklist, checkins);
   // 데모 모드의 가짜 오프라인 상태를 화면의 스위치와 맞춰 둡니다.
   const [demoOffline, setDemoOfflineState] = useState(isDemoOffline);
   // 로그아웃하면 세션이 비어, 루트 레이아웃이 로그인 화면으로 보냅니다.
@@ -164,9 +169,13 @@ export const AccountPage = () => {
 
   return (
     <View flex={1} backgroundColor="surface">
-      <Header title="MY" hideBack />
+      <Header title="MY" hideBack right={<RefreshButton {...refresh} />} />
       {/* 내용이 길어 스크롤합니다. gap은 구역 사이 간격, paddingBottom은 마지막 버튼이 가려지지 않게 하는 여백입니다. */}
-      <ScrollView contentContainerStyle={{ padding: 20, gap: 24, paddingBottom: 40 }}>
+      <ScrollView
+        contentContainerStyle={{ padding: 20, gap: 24, paddingBottom: 40 }}
+        // 아래로 당기면 새로 받습니다.
+        refreshControl={pullToRefresh(refresh)}
+      >
         <XStack
           testID="my-profile"
           alignItems="center"

@@ -12,7 +12,10 @@ import {
   Header,
   LoadingView,
   MessageView,
+  pullToRefresh,
   QueryErrorView,
+  RefreshButton,
+  useRefresh,
 } from '@/shared/ui';
 import { MonthlyChart } from './monthly-chart';
 
@@ -65,6 +68,8 @@ export const StatsPage = () => {
   // 고른 연도의 기록으로 횟수·월별·순위·평균을 계산합니다.
   const stats = useMemo(() => computeStats(records.data ?? [], year), [records.data, year]);
   const places = usePlaces();
+  // 기록과 도감 수집률(장소)을 함께 다시 불러옵니다.
+  const refresh = useRefresh(records, places);
   // 도감 수집률. 기록이 있는 카탈로그 여행지를 셉니다.
   const collection = useMemo(() => {
     const visited = new Set(
@@ -80,14 +85,18 @@ export const StatsPage = () => {
 
   return (
     <View flex={1} backgroundColor="surface">
-      <Header title="통계" />
+      <Header title="통계" right={<RefreshButton {...refresh} />} />
       {/* 불러오는 중, 처음부터 실패, 정상 세 경우로 나눕니다. */}
       {records.isPending ? (
         <LoadingView />
       ) : records.isError && !records.data ? (
         <QueryErrorView error={records.error} onRetry={() => records.refetch()} />
       ) : (
-        <ScrollView contentContainerStyle={{ padding: 20, gap: 28, paddingBottom: 40 }}>
+        <ScrollView
+          contentContainerStyle={{ padding: 20, gap: 28, paddingBottom: 40 }}
+          // 아래로 당기면 새로 받습니다.
+          refreshControl={pullToRefresh(refresh)}
+        >
           {/* 도감 수집률 두 칸입니다. */}
           <XStack gap={12}>
             <Stat testID="stats-collection-real" label="실존 유적 도감" value={collection.real} />

@@ -24,6 +24,9 @@ import {
   MapPin,
   Share2,
   QueryErrorView,
+  pullToRefresh,
+  RefreshButton,
+  useRefresh,
 } from '@/shared/ui';
 import { MiniMap } from '@/widgets/place-map';
 
@@ -33,6 +36,8 @@ export const PlaceDetailPage = () => {
   const place = usePlace(id);
   // 이 장소에 남긴 기록 목록입니다.
   const records = useRecords(id);
+  // 장소 정보와 이 장소의 기록을 함께 다시 불러옵니다.
+  const refresh = useRefresh(place, records);
   const remove = useDeletePlace();
 
   // 장소를 아직 못 불러왔으면 오류나 로딩 화면을 먼저 보여 줍니다.
@@ -83,9 +88,18 @@ export const PlaceDetailPage = () => {
       <Header
         // 헤더 제목은 장소 종류(실존·환상)의 이름입니다.
         title={KIND_META[data.kind].label}
-        right={<HeaderTextButton label="편집" onPress={() => router.push(`/place/${id}/edit`)} />}
+        right={
+          <XStack alignItems="center">
+            <HeaderTextButton label="편집" onPress={() => router.push(`/place/${id}/edit`)} />
+            <RefreshButton {...refresh} />
+          </XStack>
+        }
       />
-      <ScrollView contentContainerStyle={{ paddingBottom: 32 }}>
+      <ScrollView
+        contentContainerStyle={{ paddingBottom: 32 }}
+        // 아래로 당기면 새로 받습니다.
+        refreshControl={pullToRefresh(refresh)}
+      >
         {/* 지도를 하나의 요소로 묶고, 스크린리더에는 레이블로 위치를 알려 줍니다. */}
         <View height={180} accessible accessibilityLabel={`${data.name} 위치 지도`}>
           <MiniMap coordinate={coordinate} kind={data.kind} delta={0.03} />
