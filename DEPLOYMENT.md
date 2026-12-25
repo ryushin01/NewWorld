@@ -1,6 +1,6 @@
 # 배포
 
-세부 절차와 웹 데모 빌드 설명은 `docs/DEVELOPMENT.md`의 '배포'와 '웹 데모', 스토어 출시 항목은 `docs/release-checklist.md`에 있습니다.
+세부 절차와 웹 데모 빌드 설명은 [개발 가이드](docs/DEVELOPMENT.md#배포)의 '배포'와 '웹 데모', 스토어 출시 항목은 [출시 체크리스트](docs/release-checklist.md), 장애 대응은 [운영 런북](docs/RUNBOOK.md)에 있습니다.
 
 ## 환경
 
@@ -23,7 +23,7 @@
 ## 배포 전 체크리스트
 
 - [ ] `pnpm run check`(verify·web·admin·storybook)를 통과했습니다. CI(`ci.yml`)가 같은 묶음을 돌립니다
-- [ ] `package.json`의 `version`, README 버전 배지, `CHANGELOG.md`(스토어 출시 전이라 `미출시`)를 맞췄습니다. 스토어 빌드 버전은 `app.config.ts`의 `version`
+- [ ] `package.json`의 `version`, README 버전 배지, `CHANGELOG.md`(`## x.y.z - YYYY-MM-DD`), `ROADMAP.md`의 현재 버전을 맞췄습니다. 스토어 빌드 버전은 `app.config.ts`의 `version`
 - [ ] 번들 예산(웹 데모 `scripts/size-limit-web/.size-limit.json`, 어드민 JS 175·CSS 70 kB)과 Lighthouse 기준을 낮추지 않았습니다
 - [ ] 새 마이그레이션이 있으면 데이터가 있는 서버는 백업한 뒤 올립니다(`docs/DEVELOPMENT.md`의 백업과 복원)
 

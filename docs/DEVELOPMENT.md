@@ -52,12 +52,12 @@ npx supabase functions deploy delete-account
 npx supabase functions deploy recover-account
 ```
 
-| 구성   | 내용                                                                                                                                           |
-| ------ | ---------------------------------------------------------------------------------------------------------------------------------------------- |
-| 테이블 | `places`, `records`, `record_photos`, `checklist_items`, `trips`, `checkins`, `profiles`, 요약 뷰 `place_summaries`                            |
-| 저장소 | 비공개 버킷 `record-photos`, 경로 `{user_id}/{record_id}/{파일}`                                                                               |
-| 권한   | 모든 테이블과 저장소에 RLS를 적용해 본인 데이터만 접근합니다.                                                                                  |
-| 함수   | `place-search`(주소·장소 검색, 좌표→주소), `delete-account`(계정, 기록 사진, 프로필 사진 삭제), `recover-account`(복구 코드로 비밀번호 재설정) |
+| 구성   | 내용                                                                                                                                                                                |
+| ------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 테이블 | `places`, `records`, `record_photos`, `checklist_items`, `trips`, `checkins`, `profiles`, 요약 뷰 `place_summaries`. 어드민 표와 DB 함수까지 전체 목록은 [API](API.md#테이블저장소) |
+| 저장소 | 비공개 버킷 `record-photos`(경로 `{user_id}/{record_id}/{파일}`), `avatars`(프로필 사진)                                                                                            |
+| 권한   | 모든 테이블과 저장소에 RLS를 적용해 본인 데이터만 접근합니다.                                                                                                                       |
+| 함수   | `place-search`(주소·장소 검색, 좌표→주소), `delete-account`(계정, 기록 사진, 프로필 사진 삭제), `recover-account`(복구 코드로 비밀번호 재설정)                                      |
 
 - Supabase API는 한 번에 1,000행까지만 돌려주므로 목록 조회와 계정 삭제의 사진 조회는 1,000행씩 끝까지 읽습니다(`src/shared/api/pages.ts`, Edge Function은 `delete-account/pages.ts`).
 - 입력 길이 상한은 앱 검증(`src/shared/config`의 `LIMITS`)과 DB 제약(`20261116000000_input_limits.sql`)이 같은 값입니다. 바꿀 때는 둘을 함께 고칩니다.
@@ -304,7 +304,26 @@ Expo SDK 58은 iOS에서 Expo 모듈을 미리 컴파일한 XCFramework로 링�
 
 ## 서버 적용 현황
 
-Supabase 프로젝트 `newworld`에는 `20261108000000`까지 적용되어 있습니다. 무료 플랜의 활성 프로젝트 한도 때문에 일시 중지한 상태이며, 앱은 `.env` 없이 데모 모드로 동작합니다. 다시 켜면 `npx supabase db push --remote`로 `20261109000000_trips_currency.sql`(통화, 여정)·`20261110000000_checkins.sql`(현장 인증)·`20261111000000_profiles.sql`(프로필)·`20261112000000_recovery_codes.sql`(복구 코드)·`20261116000000_input_limits.sql`(입력 길이 상한)·`20261127000000_admin.sql`(운영 어드민: 관리자·수록 표·신고)·`20261225000000_recovery_code_claim.sql`(복구 코드 확인과 교체를 한 번에. `recover-account` 함수보다 먼저 올림)을 적용하고 `npx supabase config push`(메일 인증 끄기, 비밀번호 8자 이상), `npx supabase functions deploy delete-account recover-account`를 실행합니다. 이미 이메일로 가입한 계정은 이메일 앞부분이 아이디가 됩니다. 어드민 관리자는 SQL 편집기에서 `insert into private.admins (user_id) values ('<auth.users의 id>');`로 넣습니다. 목데이터와 같은 시드(`supabase/seed/admin-demo.sql`, `pnpm run db:seed:export`)를 넣는 것까지 포함한 전체 순서와 요금 조건은 [Supabase를 다시 켤 때](supabase-restore.md)에 있습니다.
+Supabase 프로젝트 `newworld`에는 `20261108000000`까지 적용되어 있습니다. 무료 플랜의 활성 프로젝트 한도 때문에 일시 중지한 상태이며, 앱은 `.env` 없이 데모 모드로 동작합니다.
+
+다시 켜면 `npx supabase db push --remote`로 아래 마이그레이션을 적용합니다.
+
+| 파일                                     | 내용                                                                  |
+| ---------------------------------------- | --------------------------------------------------------------------- |
+| `20261109000000_trips_currency.sql`      | 통화, 여정                                                            |
+| `20261110000000_checkins.sql`            | 현장 인증                                                             |
+| `20261111000000_profiles.sql`            | 프로필                                                                |
+| `20261112000000_recovery_codes.sql`      | 복구 코드                                                             |
+| `20261116000000_input_limits.sql`        | 입력 길이 상한                                                        |
+| `20261127000000_admin.sql`               | 운영 어드민: 관리자·수록 표·신고                                      |
+| `20261225000000_recovery_code_claim.sql` | 복구 코드 확인과 교체를 한 번에(`recover-account` 함수보다 먼저 올림) |
+
+그 뒤에 할 일:
+
+- `npx supabase config push`(메일 인증 끄기, 비밀번호 8자 이상), `npx supabase functions deploy delete-account recover-account`를 실행합니다.
+- 이미 이메일로 가입한 계정은 이메일 앞부분이 아이디가 됩니다.
+- 어드민 관리자는 SQL 편집기에서 `insert into private.admins (user_id) values ('<auth.users의 id>');`로 넣습니다.
+- 목데이터와 같은 시드(`supabase/seed/admin-demo.sql`, `pnpm run db:seed:export`)를 넣는 것과 켠 뒤의 확인까지 포함한 전체 순서, 요금 조건은 [Supabase를 다시 켤 때](supabase-restore.md)에 있습니다. 적용을 마치면 이 절의 첫 줄(어디까지 적용했는지)을 고칩니다.
 
 ## 백업과 복원
 

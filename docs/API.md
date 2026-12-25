@@ -18,7 +18,24 @@
 
 ## 테이블·저장소
 
-`places`, `records`, `record_photos`, `checklist_items`, `trips`, `checkins`, `profiles`, 요약 뷰 `place_summaries`. 비공개 버킷 `record-photos`(경로 `{user_id}/{record_id}/{파일}`). 모든 테이블과 저장소에 RLS가 있어 본인 데이터만 접근합니다. 스키마의 원본은 `supabase/migrations`이며 마이그레이션·시드·RLS는 `pnpm run test:db`가 검사합니다.
+스키마의 원본은 `supabase/migrations`이며 마이그레이션·시드·RLS는 `pnpm run test:db`가 검사합니다. 모든 테이블과 저장소에 RLS가 있어 본인 데이터만 접근하고, 어드민 표는 `private.admins`에 든 관리자만 씁니다.
+
+| 구분        | 이름                                                                                                                                   |
+| ----------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| 회원 데이터 | `places`, `records`, `record_photos`, `checklist_items`, `trips`, `checkins`, `profiles`, 요약 뷰 `place_summaries`                    |
+| 어드민      | 수록 표 `catalog_destinations`·`catalog_courses`·`catalog_badges`, 신고 `profile_reports`, 관리자 보기 `admin_users`, `private.admins` |
+| 비공개 표   | `private.recovery_codes`(복구 코드 해시, API에 노출되지 않음)                                                                          |
+| 저장소      | 비공개 버킷 `record-photos`(경로 `{user_id}/{record_id}/{파일}`, JPEG 10MB), `avatars`(프로필 사진, JPEG 2MB)                          |
+
+## DB 함수(RPC)
+
+| 함수                                                      | 부르는 쪽                         | 하는 일                                                                      |
+| --------------------------------------------------------- | --------------------------------- | ---------------------------------------------------------------------------- |
+| `set_recovery_code(해시)`                                 | 로그인한 본인(앱)                 | 새 복구 코드의 해시 저장(가입 직후, 다시 발급)                               |
+| `claim_recovery_code(아이디, 해시, 새 해시)`              | 서비스 키(`recover-account`)      | 코드를 확인하는 그 트랜잭션에서 새 코드로 교체. 5번 틀리면 15분 잠금(2.24.4) |
+| `replace_recovery_code(회원 id, 해시)`                    | 서비스 키(`recover-account`)      | 비밀번호 저장이 실패했을 때 쓴 코드 되돌리기                                 |
+| `verify_recovery_code(아이디, 해시)`                      | 서비스 키(2.24.4부터 부르지 않음) | 확인만 하고 소비하지 않는 이전 함수                                          |
+| `is_admin()` · `admin_handle_report(신고 id, 처리, 메모)` | 로그인한 사용자(어드민)           | 관리자 여부 확인, 신고 처리(관리자가 아니면 거부)                            |
 
 ## 클라이언트 접근
 

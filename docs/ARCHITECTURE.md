@@ -1,6 +1,6 @@
 # 아키텍처
 
-결정 배경은 `docs/adr/001-expo-fsd-supabase-demo-mode.md`, 개발 절차는 `docs/DEVELOPMENT.md`, 시퀀스는 `docs/sequence-diagrams.md`에 있습니다.
+결정 배경은 [ADR 001](adr/001-expo-fsd-supabase-demo-mode.md), 개발 절차는 [개발 가이드](DEVELOPMENT.md), 시퀀스는 [시퀀스 다이어그램](sequence-diagrams.md), 서버 함수는 [API](API.md)에 있습니다.
 
 ## 구성
 
