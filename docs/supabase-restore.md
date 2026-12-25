@@ -30,6 +30,13 @@ pnpm run test:db                                 # PGlite에 마이그레이션 
 4. **장소 검색 함수 배포:** `npx supabase functions deploy place-search`(계정 삭제·복구까지 한 번에 올리려면 이름 없이 `npx supabase functions deploy`). 따로 넣을 비밀 값은 없습니다.
 5. **관리자 계정 등록:** 시드의 데모 관리자(`demo-admin`)와 회원들은 비밀번호가 없어 로그인할 수 없습니다. 앱에서 본인 아이디로 가입한 뒤 SQL 편집기에서 `insert into private.admins (user_id) select id from auth.users where email = '<아이디>@users.newworld.app';`를 실행합니다. 데모 관리자를 빼려면 `delete from private.admins where user_id = '5eed0001-0000-4000-8000-0000000000ad';`
 6. **데모 모드 끄기:** 앱은 `.env`(빌드는 EAS 환경 변수)에 `EXPO_PUBLIC_SUPABASE_URL`·`EXPO_PUBLIC_SUPABASE_ANON_KEY`를, 어드민은 `apps/admin/.env`에 `VITE_SUPABASE_URL`·`VITE_SUPABASE_ANON_KEY`를 넣고 `VITE_DEMO`는 뺍니다. GitHub Pages의 웹 데모·어드민 데모는 늘 데모 모드로 빌드되므로(`scripts/build-web.mjs`, `build:admin`) 그대로 둡니다.
+7. **확인:** 켠 뒤에는 환경 변수가 들어 있다는 것만으로 끝났다고 보지 않고 아래를 차례로 확인해 결과를 PR이나 보관함 계획 문서에 적습니다. 하나라도 실패하면 앱·어드민을 데모 모드로 되돌려 둡니다(6번의 값을 뺌).
+   - `npx supabase migration list --remote`에서 모든 줄의 REMOTE 열이 채워졌는지(마지막 줄 `20261225000000`)
+   - `npx supabase functions list`에 `place-search`·`delete-account`·`recover-account`가 최신 배포로 있는지
+   - 앱에서 새 아이디로 가입 → 로그아웃 → 복구 코드로 비밀번호 재설정(같은 코드를 다시 쓰면 거절되는지) → 로그인
+   - 기록 하나를 사진과 함께 저장하고 다른 기기나 다시 설치한 앱에서 보이는지(서버 동기화), 다른 계정으로 로그인하면 보이지 않는지(RLS)
+   - 어드민에 관리자 계정으로 로그인해 회원·스탬프·신고 목록이 뜨는지, 관리자가 아닌 계정은 막히는지
+   - 확인을 마치면 [서버 적용 현황](DEVELOPMENT.md#서버-적용-현황)의 "어디까지 적용했는지"를 고칩니다
 
 시드 회원을 나중에 지우려면 `delete from auth.users where id::text like '5eed%';`(프로필·스탬프·신고가 함께 지워짐)를 실행합니다. 수록 표(`catalog_*`)는 앱 카탈로그와 같으므로 그대로 둡니다.
 

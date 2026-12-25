@@ -74,7 +74,7 @@
 
 | 첫 화면                                                                                                                                                                                                   | 초성 검색                                                                                                                                                                                      |
 | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| <img src="docs/images/web-sign-in.jpg" alt="아이디·비밀번호 입력란과 로그인 버튼 아래에 포트폴리오용 데모라는 안내, 둘러보기 버튼과 ryushin0(마스터)로 둘러보기 버튼이 있는 웹 데모 첫 화면" width="280"> | <img src="docs/images/web-search.jpg" alt="여행지 검색에 초성 ㅅㅈ을 입력하자 카르나크 신전이 맨 위에 걸러진 실존 유적 탭, 위쪽에 오늘의 여행지 스톤헨지과 코스·연대표·여권 버튼" width="280"> |
+| <img src="docs/images/web-sign-in.jpg" alt="아이디·비밀번호 입력란과 로그인 버튼 아래에 포트폴리오용 데모라는 안내, 둘러보기 버튼과 ryushin0(마스터)로 둘러보기 버튼이 있는 웹 데모 첫 화면" width="280"> | <img src="docs/images/web-search.jpg" alt="여행지 검색에 초성 ㅅㅈ을 입력하자 카르나크 신전이 맨 위에 걸러진 실존 유적 탭, 위쪽에 오늘의 여행지 스톤헨지와 코스·연대표·여권 버튼" width="280"> |
 
 | 전설의 현장 코스                                                                                                                                                                              | 연대표                                                                                                                                                                        |
 | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -177,11 +177,13 @@ pnpm run ios       # 또는 pnpm run android
 | 명령                          | 설명                                                              |
 | ----------------------------- | ----------------------------------------------------------------- |
 | `pnpm start`                  | 개발 서버                                                         |
+| `pnpm run check`              | CI와 같은 검사 전부(`pnpm run check verify`처럼 묶음만도 됨)      |
 | `pnpm run lint` / `typecheck` | ESLint / 타입 검사                                                |
 | `pnpm test`                   | 단위·컴포넌트 테스트                                              |
 | `pnpm run test:db`            | DB 권한(RLS)·제약 조건과 시드 적용 테스트                         |
 | `pnpm run db:seed:export`     | 목데이터로 Supabase 시드(`supabase/seed/`) 만들기                 |
-| `pnpm run test:e2e`           | Release 빌드의 E2E 테스트                                         |
+| `pnpm run test:web`           | 웹 데모 오프라인 E2E(Playwright, axe)                             |
+| `pnpm run test:e2e`           | Release 빌드의 E2E 테스트(iOS 시뮬레이터, Maestro)                |
 | `pnpm run test:e2e:server`    | 로컬 Supabase에 연결한 E2E 테스트                                 |
 | `pnpm run assets`             | 앱 아이콘과 지도 핀 생성                                          |
 | `pnpm run screenshots`        | README 화면 다시 찍기(iOS 시뮬레이터, 데모 모드)                  |
@@ -192,7 +194,7 @@ pnpm run ios       # 또는 pnpm run android
 | `pnpm run test:admin`         | 운영 어드민 단위·컴포넌트 테스트(Vitest)                          |
 | `pnpm run test:admin:e2e`     | 운영 어드민 E2E(Playwright, 오프라인·axe)                         |
 
-서버 연결과 배포 방법은 [개발 가이드](docs/DEVELOPMENT.md)를 참고하세요.
+서버 연결과 검사 방법은 [개발 가이드](docs/DEVELOPMENT.md), 배포·릴리스 절차는 [배포](DEPLOYMENT.md)에 있습니다.
 
 ## 프로젝트 구조
 
@@ -200,9 +202,9 @@ pnpm run ios       # 또는 pnpm run android
 apps/admin/    운영 어드민(Vite + React, FSD: app·pages·widgets·features·entities·shared)
 assets/        앱 아이콘, 지도 핀, 여행지 사진
 docs/          문서, 스크린샷
-e2e/           Maestro E2E 시나리오
-scripts/       에셋 생성
-supabase/      마이그레이션, Edge Functions, RLS 테스트
+e2e/           E2E: 웹 데모(Playwright + axe), Storybook, iOS(Maestro), 로컬 서버
+scripts/       검사(check.mjs), 웹 빌드·서빙, 화면 촬영, 에셋·시드 생성
+supabase/      마이그레이션, Edge Functions, 시드, RLS 테스트
 src/
 ├─ app/        Expo Router 경로 (_pages 재수출)
 ├─ _app/       Provider, 루트·탭 레이아웃
@@ -215,13 +217,19 @@ src/
 
 ## 문서
 
-| 문서                                              | 내용                                                                                  |
-| ------------------------------------------------- | ------------------------------------------------------------------------------------- |
-| [개발 가이드](docs/DEVELOPMENT.md)                | 환경 변수, 서버 준비, 테스트, 배포(웹 데모 포함), 백업과 복원, 디자인 토큰, 도감 자료 |
-| [시퀀스 다이어그램](docs/sequence-diagrams.md)    | 현장 인증 스탬프, 근처 여행지 도착 알림                                               |
-| [Supabase를 다시 켤 때](docs/supabase-restore.md) | 목데이터와 같은 시드 넣기, 복원·배포·관리자 등록 순서, 무료·Pro 요금 조건             |
-| [출시 체크리스트](docs/release-checklist.md)      | 서버·EAS·App Store·Google Play 제출 전에 할 일, 출시 뒤 백업                          |
-| [CHANGELOG](CHANGELOG.md)                         | 버전 기록                                                                             |
+| 문서                                                                   | 내용                                                                                                     |
+| ---------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| [개발 가이드](docs/DEVELOPMENT.md)                                     | 환경 변수, 서버 준비, 테스트, 배포(웹 데모 포함), 백업과 복원, 디자인 토큰, 도감 자료                    |
+| [시퀀스 다이어그램](docs/sequence-diagrams.md)                         | 현장 인증 스탬프, 근처 여행지 도착 알림                                                                  |
+| [Supabase를 다시 켤 때](docs/supabase-restore.md)                      | 목데이터와 같은 시드 넣기, 복원·배포·관리자 등록 순서, 무료·Pro 요금 조건                                |
+| [출시 체크리스트](docs/release-checklist.md)                           | 서버·EAS·App Store·Google Play 제출 전에 할 일, 출시 뒤 백업                                             |
+| [아키텍처](docs/ARCHITECTURE.md)                                       | 폴더 구성, 화면 경로 표, 데이터 흐름, 빌드·배포 구성([ADR](docs/adr/001-expo-fsd-supabase-demo-mode.md)) |
+| [API](docs/API.md) · [외부 연동](docs/INTEGRATION.md)                  | Edge Function과 DB 함수, Supabase·Photon·Open-Meteo·Sentry 연동                                          |
+| [디자인 시스템](docs/DESIGN_SYSTEM.md)                                 | 색 토큰, 공용 컴포넌트, 접근성 규칙                                                                      |
+| [배포](DEPLOYMENT.md) · [운영 런북](docs/RUNBOOK.md)                   | 배포 환경·릴리스·롤백, 장애 대응                                                                         |
+| [보안 정책](SECURITY.md) · [개인정보 처리방침](docs/privacy-policy.md) | 취약점 제보, 비밀값, 보안 헤더, 앱이 다루는 개인정보                                                     |
+| [로드맵](ROADMAP.md) · [CHANGELOG](CHANGELOG.md)                       | 마일스톤과 다음 후보, 버전 기록                                                                          |
+| [에이전트 안내](AGENTS.md)                                             | 명령·코드 규칙·Git 흐름([결정 기록](docs/DECISIONS.md), [WBS](docs/wbs/README.md))                       |
 
 ## 웹 폰트
 
