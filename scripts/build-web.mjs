@@ -74,13 +74,15 @@ const noscript =
 // GitHub Pages는 응답 헤더를 정할 수 없어 CSP·Referrer-Policy만 meta로 넣습니다(나머지 헤더는 SECURITY.md의 한계).
 // 스크립트는 번들 파일만 허용합니다. React Native Web·Expo가 <style>을 만들어 넣으므로 스타일만 인라인을 허용하고,
 // 데모에서 밖으로 나가는 요청은 사용자가 누른 날씨(Open-Meteo)뿐입니다.
+// connect-src의 blob:·data:는 기록에 붙이려고 고른 사진(blob:)과 공유하려고 찍은 엽서·뱃지·여권 이미지(data:)를 읽는 데 씁니다.
+// 없으면 사진을 붙인 기록이 저장되지 않고 이미지 공유가 멈춥니다. 둘 다 페이지 안의 주소라 밖으로 나가는 요청이 아닙니다.
 const csp = [
   "default-src 'self'",
   "script-src 'self'",
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: blob:",
   "font-src 'self' data:",
-  "connect-src 'self' https://api.open-meteo.com https://archive-api.open-meteo.com",
+  "connect-src 'self' data: blob: https://api.open-meteo.com https://archive-api.open-meteo.com",
   "object-src 'none'",
   "base-uri 'self'",
   "form-action 'self'",

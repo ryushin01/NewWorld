@@ -33,7 +33,7 @@ Sentry(`EXPO_PUBLIC_SENTRY_DSN`이 있을 때만)에는 아이디·IP(`sendDefau
 
 웹 데모(`/NewWorld/`)와 운영 어드민 데모(`/NewWorld/admin/`)는 GitHub Pages에 있어 응답 헤더를 정할 수 없습니다. 그래서 HTML `<meta>`로 넣을 수 있는 두 가지만 넣습니다(2026-12-19 대표 결정, 호스팅은 옮기지 않음).
 
-- `Content-Security-Policy`: 웹 데모는 `scripts/build-web.mjs`, 어드민은 `apps/admin/index.html`. 스크립트는 같은 출처 번들만 허용하고, 요청은 같은 출처와 웹 데모의 날씨(Open-Meteo), 어드민 운영 모드의 Supabase만 허용합니다. 웹 데모는 React Native Web이 `<style>`을 만들어 넣어 스타일만 인라인을 허용합니다. 어드민 개발 서버는 React Refresh의 인라인 스크립트 때문에 CSP를 빼고 띄웁니다(`apps/admin/vite.config.mts`). E2E(`e2e/web/offline.spec.ts`, `apps/admin/e2e/admin.spec.ts`)가 meta가 있는지와 CSP 위반이 없는지 봅니다.
+- `Content-Security-Policy`: 웹 데모는 `scripts/build-web.mjs`, 어드민은 `apps/admin/index.html`. 스크립트는 같은 출처 번들만 허용하고, 요청은 같은 출처와 웹 데모의 날씨(Open-Meteo), 어드민 운영 모드의 Supabase만 허용합니다. 웹 데모는 고른 사진과 찍은 공유 이미지를 읽으려고 페이지 안의 `blob:`·`data:` 주소도 허용합니다(2.24.5). 웹 데모는 React Native Web이 `<style>`을 만들어 넣어 스타일만 인라인을 허용합니다. 어드민 개발 서버는 React Refresh의 인라인 스크립트 때문에 CSP를 빼고 띄웁니다(`apps/admin/vite.config.mts`). E2E(`e2e/web/offline.spec.ts`, `apps/admin/e2e/admin.spec.ts`)가 meta가 있는지와 CSP 위반이 없는지 봅니다.
 - `Referrer-Policy`: `<meta name="referrer" content="strict-origin-when-cross-origin">`
 
 한계(응답 헤더로만 되어 Pages에서는 넣지 못함):
