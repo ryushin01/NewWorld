@@ -383,9 +383,9 @@ export const createOfflineBackend = (base: Backend, deps: Deps) => {
   };
 
   // 다른 작업이 아직 쓰는 사진은 남기고 나머지 파일만 지웁니다.
-  const removeUnusedPhotos = (names: string[]) => {
+  const removeUnusedPhotos = (names: string[], rest: OutboxOp[] = ops) => {
     // 아직 대기 중인 작업이 쓰는 사진 파일 이름을 모읍니다.
-    const used = new Set(ops.flatMap(opPhotos));
+    const used = new Set(rest.flatMap(opPhotos));
     for (const name of names) {
       // 다른 작업이 아직 쓰는 사진은 지우지 않습니다.
       if (used.has(name)) continue;
@@ -469,6 +469,17 @@ export const createOfflineBackend = (base: Backend, deps: Deps) => {
     saveSnapshot();
   };
 
+  // 응답을 기다리는 사이 계정이 바뀌었으면, 서버에 올라간 작업을 떠난 계정의 저장된 보낼함에서만 뺍니다.
+  // 지금 계정의 보낼함·사본에는 손대지 않아 다른 사람의 데이터가 섞이지 않습니다.
+  const dropSentFromStored = (owner: string, sent: OutboxOp) => {
+    const stored = deps.storage.getItem(outboxKeyOf(owner));
+    // 그 사이 계정이 지워져 보낼함이 없으면 다시 만들지 않습니다.
+    if (stored === null) return;
+    const rest = readOutbox(stored).filter((op) => op.id !== sent.id);
+    deps.storage.setItem(outboxKeyOf(owner), JSON.stringify(rest));
+    removeUnusedPhotos(opPhotos(sent), rest);
+  };
+
   const canReachServer = async (force = false) => {
     // 오프라인으로 알려져 있으면 force가 아닌 한 서버에 묻지 않습니다.
     if (!online && !force) return false;
@@ -490,11 +501,20 @@ export const createOfflineBackend = (base: Backend, deps: Deps) => {
       const next = ops.find((op) => op.status === 'pending');
       // 보낼 작업이 없으면 끝냅니다.
       if (!next) break;
+      // 이 작업을 만든 계정입니다. 아래 await 사이에 계정이 바뀌면 결과를 지금 계정에 반영하지 않습니다.
+      const owner = userId;
       // 서버에 닿지 않으면 남은 작업은 연결이 돌아온 뒤에 보냅니다.
       if (!(await canReachServer(force))) break;
+      // 연결을 확인하는 사이 계정이 바뀌었으면 떠난 계정의 작업을 새 계정의 세션으로 보내지 않습니다.
+      if (userId !== owner) break;
       try {
         // 진짜 백엔드에 작업 하나를 보냅니다. 오류는 아래 catch로 갑니다.
         const value = await execute(next);
+        // 응답이 계정이 바뀐 뒤에 왔으면 새 계정의 사본에 합치지 않고 멈춥니다.
+        if (userId !== owner) {
+          dropSentFromStored(owner, next);
+          break;
+        }
         // 서버에 닿았으므로 연결 상태 보고가 틀렸던 것입니다. 다음 이벤트를 기다리지 않고 바로잡습니다.
         online = true;
         // 보낸 작업은 보낼함에서 뺍니다.
@@ -508,6 +528,8 @@ export const createOfflineBackend = (base: Backend, deps: Deps) => {
         sent += 1;
         saveOps();
       } catch (error) {
+        // 계정이 바뀐 뒤의 오류는 지금 계정의 보낼함에 적지 않습니다(그 작업은 떠난 계정에 대기로 남음).
+        if (userId !== owner) break;
         // 일시적인 연결 오류는 실패로 표시하지 않고 대기 상태로 둔 채 멈춥니다.
         if (isTransientError(error)) break;
         // 서버가 거절한 오류는 메시지를 남겨 '실패' 작업으로 표시합니다.
@@ -572,10 +594,13 @@ export const createOfflineBackend = (base: Backend, deps: Deps) => {
   // 서버에서 새 값을 받되, 끊겨 있으면 마지막 값을 그대로 씁니다.
   // 받은 적도 없고 보낼 변경도 없으면 보여 줄 것이 없으므로 연결 오류를 던져 화면이 다시 시도를 보여 줍니다.
   const refresh = async (key: keyof Snapshot, fetcher: () => Promise<unknown>) => {
+    // 요청을 시작한 계정입니다. 응답이 계정이 바뀐 뒤에 오면 새 계정의 사본에 넣지 않습니다.
+    const owner = userId;
     // 연결되어 있으면 서버 값을 받아 사본에 덮어씁니다.
     if (await canReachServer()) {
       try {
         const fresh = await fetcher();
+        if (userId !== owner) return;
         // [key]는 계산된 속성 이름이라 해당 칸(places, records 등)만 새 값으로 바꿉니다.
         snapshot = { ...snapshot, [key]: fresh };
         saveSnapshot();
@@ -672,10 +697,13 @@ export const createOfflineBackend = (base: Backend, deps: Deps) => {
         // 사본과 보낼 변경을 합친 화면용 값에서 찾습니다.
         const local = () => view().places.find((place) => place.id === id);
         if (ops.length > 0 && local()) return local() as Place;
+        const owner = userId;
         if (await canReachServer()) {
           try {
             // 서버 최신 값을 받습니다. 연결 오류면 아래에서 기기 값으로 이어집니다.
             const fresh = await base.places.get(id);
+            // 응답을 기다리는 사이 계정이 바뀌었으면 새 계정의 사본에 넣지 않습니다.
+            if (userId !== owner) return fresh;
             // 목록을 받은 적이 없으면 한 건만 든 목록을 만들지 않습니다(전체 목록으로 오인).
             if (snapshot.places) snapshot.places = upsertById(snapshot.places, fresh);
             saveSnapshot();
@@ -722,10 +750,13 @@ export const createOfflineBackend = (base: Backend, deps: Deps) => {
         const local = () => view().records.find((record) => record.id === id);
         // 보낼 변경이 있으면 기기 값이 더 새것이라 서버에 묻지 않고 씁니다.
         if (ops.length > 0 && local()) return local() as TripRecord;
+        const owner = userId;
         if (await canReachServer()) {
           try {
             // 서버 최신 값을 받습니다. 연결 오류면 아래에서 기기 값으로 이어집니다.
             const fresh = await base.records.get(id);
+            // 응답을 기다리는 사이 계정이 바뀌었으면 새 계정의 사본에 넣지 않습니다.
+            if (userId !== owner) return fresh;
             if (snapshot.records) snapshot.records = upsertById(snapshot.records, fresh);
             saveSnapshot();
             return fresh;
