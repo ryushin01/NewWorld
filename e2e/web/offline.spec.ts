@@ -174,10 +174,24 @@ test('오프라인에서 날씨는 불러올 수 없다고 알리고, 장소 검
   await expect(page.getByText('스톤헨지').filter({ visible: true }).first()).toBeVisible();
   await expectNoA11yViolations(page);
 
-  // 엽서 미리보기(사진·글꼴 모두 번들 안)
+  // 사진을 붙인 기록 저장: 고른 사진(blob: 주소)을 읽는 요청이 CSP에 막히지 않아야 저장됩니다.
+  await page.goto('/destination/stonehenge');
+  await page.getByRole('button', { name: '여행 기록 쓰기' }).click();
+  await page.getByRole('textbox', { name: '제목' }).fill('바람 부는 평원의 거석');
+  const chooser = page.waitForEvent('filechooser');
+  await page.getByRole('button', { name: '보관함에서 추가' }).click();
+  await (await chooser).setFiles('assets/destinations/stonehenge.webp');
+  await expect(page.getByText('사진 (1/10)')).toBeVisible();
+  await page.getByRole('button', { name: '저장하기' }).click();
+  await expect(page.getByText('기록을 저장했습니다.').first()).toBeVisible();
+
+  // 엽서 미리보기(사진·글꼴 모두 번들 안)와 공유: 찍은 이미지(data: 주소)를 읽어 내려받습니다.
   await page.goto('/destination/avalon');
   await page.getByRole('button', { name: '엽서' }).click();
   await expect(page.getByRole('button', { name: '엽서 공유' })).toBeVisible();
+  const download = page.waitForEvent('download');
+  await page.getByRole('button', { name: '엽서 공유' }).click();
+  expect((await download).suggestedFilename()).toBe('newworld.jpg');
   await page.getByRole('button', { name: '닫기' }).click();
 
   // 사용자가 누른 날씨 요청만 나가려다 막혔고, 그 밖의 외부 요청은 없습니다.
