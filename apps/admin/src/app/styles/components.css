@@ -634,7 +634,9 @@
 .input:focus-visible {
   outline: 2px solid var(--ink);
   outline-offset: 2px;
-  background: var(--white);
+
+  /* 줄임 속성 background를 쓰면 select.input의 배경 화살표까지 지워지므로 색만 바꿉니다. */
+  background-color: var(--white);
 }
 
 .input[aria-invalid='true'] {

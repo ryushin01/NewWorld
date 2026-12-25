@@ -279,3 +279,13 @@ test('좁은 휴대폰(390px·320px)에서도 화면이 가로로 넘치지 않�
     }
   }
 });
+
+test('고르는 칸에 초점이 가도 화살표가 남습니다', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: '관리자로 둘러보기' }).click();
+  await page.goto('/#/destinations/new');
+  const realm = page.getByRole('combobox', { name: '세계' });
+  await realm.focus();
+  // 화살표는 배경 그림이라, 초점 스타일이 background를 덮어쓰면 none이 됩니다.
+  await expect(realm).toHaveCSS('background-image', /linear-gradient/);
+});
