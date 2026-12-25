@@ -275,7 +275,7 @@ Expo SDK 58은 iOS에서 Expo 모듈을 미리 컴파일한 XCFramework로 링�
 - 가입과 로그인은 이메일 없이 아이디(영문 소문자·숫자·밑줄 4~20자)와 비밀번호로 합니다. 대문자로 입력해도 소문자로 맞춥니다.
 - Supabase Auth는 이메일이 필요하므로 앱이 아이디를 `{아이디}@users.newworld.app`로 바꿔 넘깁니다. 이 주소로는 메일을 보내지 않으므로 `supabase/config.toml`에서 메일 인증을 끕니다. 화면에는 보이지 않습니다.
 - 메일이 없으므로 비밀번호를 잊었을 때는 **복구 코드**로 재설정합니다. 가입할 때 12자 코드(헷갈리는 0/O, 1/I/L 제외, `XXXX-XXXX-XXXX`)를 한 번만 보여 주고, 서버와 기기에는 SHA-256 해시만 저장합니다. 재설정에 쓴 코드는 버리고 새 코드를 보여 주며, MY의 `복구 코드 다시 발급`으로 지금 비밀번호를 확인한 뒤 바꿀 수 있습니다. 5번 틀리면 15분 동안 잠급니다.
-- 서버에서는 코드 해시를 API에 노출되지 않는 `private.recovery_codes`에 둡니다. 앱은 `set_recovery_code`(본인 것만 저장)만 부를 수 있고, 확인과 교체(`verify_recovery_code`, `replace_recovery_code`)는 서비스 키로만 실행되며 Edge Function `recover-account`가 부릅니다.
+- 서버에서는 코드 해시를 API에 노출되지 않는 `private.recovery_codes`에 둡니다. 앱은 `set_recovery_code`(본인 것만 저장)만 부를 수 있고, 확인과 교체는 서비스 키로만 실행되며 Edge Function `recover-account`가 부릅니다. 2.24.4부터 `claim_recovery_code`가 코드를 확인하는 그 트랜잭션에서 새 코드로 바꿔, 같은 코드로 동시에 온 요청은 하나만 통과합니다(비밀번호 저장이 실패하면 `replace_recovery_code`로 쓴 코드를 되돌림). `verify_recovery_code`는 남아 있지만 함수가 더는 부르지 않습니다.
 - 로그인한 상태에서는 MY의 `비밀번호 변경`으로 지금 비밀번호를 확인한 뒤 바꿉니다.
 - 비밀번호를 바꾸면 다른 기기의 로그인을 끊고(`signOut({ scope: 'others' })`), 복구 코드로 재설정하면 Edge Function이 그 계정의 모든 로그인을 끊은 뒤 앱이 새 비밀번호로 다시 로그인합니다. 서버의 최소 비밀번호 길이도 앱과 같은 8자입니다(`config.toml`).
 - 프로필(`profiles`)은 닉네임(2~20자, 여권과 공유 이미지에 표시), 본명(선택, 본인만 봄), 프로필 사진(비공개 버킷 `avatars`, `{user_id}/{파일}`, 512px JPEG)입니다. 가입 메타데이터로 받은 닉네임과 본명으로 DB 트리거가 만듭니다.
@@ -304,7 +304,7 @@ Expo SDK 58은 iOS에서 Expo 모듈을 미리 컴파일한 XCFramework로 링�
 
 ## 서버 적용 현황
 
-Supabase 프로젝트 `newworld`에는 `20261108000000`까지 적용되어 있습니다. 무료 플랜의 활성 프로젝트 한도 때문에 일시 중지한 상태이며, 앱은 `.env` 없이 데모 모드로 동작합니다. 다시 켜면 `npx supabase db push --remote`로 `20261109000000_trips_currency.sql`(통화, 여정)·`20261110000000_checkins.sql`(현장 인증)·`20261111000000_profiles.sql`(프로필)·`20261112000000_recovery_codes.sql`(복구 코드)·`20261116000000_input_limits.sql`(입력 길이 상한)·`20261127000000_admin.sql`(운영 어드민: 관리자·수록 표·신고)을 적용하고 `npx supabase config push`(메일 인증 끄기, 비밀번호 8자 이상), `npx supabase functions deploy delete-account recover-account`를 실행합니다. 이미 이메일로 가입한 계정은 이메일 앞부분이 아이디가 됩니다. 어드민 관리자는 SQL 편집기에서 `insert into private.admins (user_id) values ('<auth.users의 id>');`로 넣습니다. 목데이터와 같은 시드(`supabase/seed/admin-demo.sql`, `pnpm run db:seed:export`)를 넣는 것까지 포함한 전체 순서와 요금 조건은 [Supabase를 다시 켤 때](supabase-restore.md)에 있습니다.
+Supabase 프로젝트 `newworld`에는 `20261108000000`까지 적용되어 있습니다. 무료 플랜의 활성 프로젝트 한도 때문에 일시 중지한 상태이며, 앱은 `.env` 없이 데모 모드로 동작합니다. 다시 켜면 `npx supabase db push --remote`로 `20261109000000_trips_currency.sql`(통화, 여정)·`20261110000000_checkins.sql`(현장 인증)·`20261111000000_profiles.sql`(프로필)·`20261112000000_recovery_codes.sql`(복구 코드)·`20261116000000_input_limits.sql`(입력 길이 상한)·`20261127000000_admin.sql`(운영 어드민: 관리자·수록 표·신고)·`20261225000000_recovery_code_claim.sql`(복구 코드 확인과 교체를 한 번에. `recover-account` 함수보다 먼저 올림)을 적용하고 `npx supabase config push`(메일 인증 끄기, 비밀번호 8자 이상), `npx supabase functions deploy delete-account recover-account`를 실행합니다. 이미 이메일로 가입한 계정은 이메일 앞부분이 아이디가 됩니다. 어드민 관리자는 SQL 편집기에서 `insert into private.admins (user_id) values ('<auth.users의 id>');`로 넣습니다. 목데이터와 같은 시드(`supabase/seed/admin-demo.sql`, `pnpm run db:seed:export`)를 넣는 것까지 포함한 전체 순서와 요금 조건은 [Supabase를 다시 켤 때](supabase-restore.md)에 있습니다.
 
 ## 백업과 복원
 

@@ -280,6 +280,38 @@ test('복구 코드는 본인만 저장하고, 확인은 서비스 키로만 하
   );
 });
 
+test('복구 코드는 확인하는 순간 새 코드로 바뀌어 같은 코드로 두 번 통과하지 못합니다', async () => {
+  const G = '00000000-0000-0000-0000-000000000010';
+  const hash = (c) => c.repeat(64);
+  await db.exec(`insert into auth.users values ('${G}', 'grace@users.newworld.app', null)`);
+  await as(G, `select public.set_recovery_code('${hash('a')}')`);
+  await assert.rejects(
+    as(G, `select public.claim_recovery_code('grace', '${hash('a')}', '${hash('b')}')`),
+  );
+
+  const claim = async (code, next) =>
+    (
+      await asService(
+        `select public.claim_recovery_code('grace', '${hash(code)}', '${hash(next)}') as id`,
+      )
+    ).rows[0].id;
+  // 같은 코드로 온 두 요청: 앞 요청만 통과하고, 뒤 요청은 이미 바뀐 코드와 맞지 않습니다.
+  assert.equal(await claim('a', 'b'), G);
+  assert.equal(await claim('a', 'c'), null, '쓴 코드는 다시 통하지 않습니다');
+  assert.equal(await claim('b', 'd'), G, '새 코드는 뒤 요청이 덮어쓰지 못합니다');
+  assert.equal(
+    (
+      await asService(
+        `select public.claim_recovery_code('nobody', '${hash('d')}', '${hash('e')}') as id`,
+      )
+    ).rows[0].id,
+    null,
+  );
+
+  for (let i = 0; i < 5; i += 1) assert.equal(await claim('b', 'e'), null);
+  await assert.rejects(claim('d', 'e'), /Recovery locked/);
+});
+
 test('입력 길이 상한(앱 검증과 같은 값)을 넘는 값은 거부하고, 상한까지는 받습니다', async () => {
   const long = (length) => 'ㄱ'.repeat(length);
   const place = (await insertPlace(A, '길이 검사')).rows[0].id;

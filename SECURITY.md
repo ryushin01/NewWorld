@@ -18,7 +18,7 @@
 
 - 모든 테이블과 저장소에 RLS를 적용해 본인 데이터만 접근합니다. 마이그레이션과 시드는 `supabase/tests`(`pnpm run test:db`, PGlite)가 RLS·제약을 검사합니다
 - 사진은 비공개 버킷 `record-photos`에 `{user_id}/{record_id}/{파일}` 경로로 둡니다
-- Edge Function: `place-search`는 로그인한 사용자만(`Authorization` 토큰 확인), `delete-account`는 로그인한 본인의 계정과 사진만 지우며, `recover-account`는 로그인 전에 부르므로 아이디·복구 코드를 확인하고 서비스 키로만 변경합니다
+- Edge Function: `place-search`는 로그인한 사용자만(`Authorization` 토큰 확인), `delete-account`는 로그인한 본인의 계정과 사진만 지우며, `recover-account`는 로그인 전에 부르므로 아이디·복구 코드를 확인하고 서비스 키로만 변경합니다(코드는 확인하는 순간 새 코드로 바뀌어 한 번만 쓰임)
 - 입력 길이 상한은 앱(`LIMITS`)과 DB 제약(`20261116000000_input_limits.sql`)이 같은 값이고, 외부 입력은 Zod로 검증합니다
 
 ## 기기 저장값

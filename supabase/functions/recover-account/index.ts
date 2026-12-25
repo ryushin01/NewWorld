@@ -1,4 +1,4 @@
-// 복구 코드로 비밀번호 재설정: 아이디와 코드를 확인하고 새 비밀번호를 저장한 뒤, 쓴 코드를 새 코드로 바꿉니다.
+// 복구 코드로 비밀번호 재설정: 아이디와 코드를 확인하면서 쓴 코드를 새 코드로 바꾸고, 새 비밀번호를 저장합니다.
 // 로그인 전에 부르므로 anon 키로 호출되며, 확인과 변경은 서비스 키로만 합니다.
 
 import { createClient, type SupabaseClient } from 'npm:@supabase/supabase-js@2';
@@ -69,29 +69,34 @@ Deno.serve(async (request) => {
     Deno.env.get('SUPABASE_URL')!,
     Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!,
   );
-  // DB 함수가 코드 확인, 실패 횟수 세기, 잠금을 한 번에 합니다. 맞으면 회원 id, 틀리면 null을 돌려줍니다.
-  const { data: userId, error: verifyError } = await admin.rpc('verify_recovery_code', {
+  // DB 함수가 코드 확인, 실패 횟수 세기, 잠금, 새 코드로 교체를 한 번에 합니다. 맞으면 회원 id, 틀리면 null을 돌려줍니다.
+  // 확인과 교체가 한 트랜잭션이라 같은 코드로 동시에 온 요청은 하나만 통과합니다.
+  const codeHash = await sha256(code);
+  const recoveryCode = createCode();
+  const { data: userId, error: claimError } = await admin.rpc('claim_recovery_code', {
     p_username: username,
-    p_code_hash: await sha256(code),
+    p_code_hash: codeHash,
+    p_new_code_hash: await sha256(recoveryCode),
   });
-  if (verifyError) {
-    return /recovery locked/i.test(verifyError.message)
+  if (claimError) {
+    return /recovery locked/i.test(claimError.message)
       ? fail('Recovery locked', 429)
-      : fail(verifyError.message, 500);
+      : fail(claimError.message, 500);
   }
   if (!userId) return fail('Invalid recovery code');
 
   const { error: updateError } = await admin.auth.admin.updateUserById(userId, { password });
-  if (updateError) return fail(updateError.message, 400);
+  if (updateError) {
+    // 비밀번호를 저장하지 못했으면 쓴 코드를 되돌려, 같은 코드로 다시 시도할 수 있게 합니다.
+    const { error: restoreError } = await admin.rpc('replace_recovery_code', {
+      p_user_id: userId,
+      p_code_hash: codeHash,
+    });
+    if (restoreError) console.error(restoreError);
+    return fail(updateError.message, 400);
+  }
   // 끊지 못해도 비밀번호는 이미 바뀌었으므로 재설정은 성공으로 둡니다(남은 세션은 토큰 만료로 끝남).
   await revokeSessions(admin, userId, password).catch((error) => console.error(error));
 
-  // 비밀번호를 바꾼 뒤에 코드를 교체해, 비밀번호 저장이 실패하면 기존 코드를 그대로 쓸 수 있게 합니다.
-  const recoveryCode = createCode();
-  const { error: replaceError } = await admin.rpc('replace_recovery_code', {
-    p_user_id: userId,
-    p_code_hash: await sha256(recoveryCode),
-  });
-  // 새 코드를 저장하지 못해도 비밀번호는 이미 바뀌었으므로 성공으로 보고 MY에서 다시 발급하게 합니다.
-  return Response.json({ recoveryCode: replaceError ? null : recoveryCode });
+  return Response.json({ recoveryCode });
 });

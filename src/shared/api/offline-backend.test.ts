@@ -445,6 +445,95 @@ describe('계정 분리', () => {
     expect(removedPhotos).toEqual(['saved-tmp/b.jpg']);
   });
 
+  it('보내는 중에 계정이 바뀌면 늦게 온 응답을 새 계정의 사본에 넣지 않고, 보낸 작업은 떠난 계정의 보낼함에서만 뺍니다', async () => {
+    const { backend, sync, store, server, signInAs, authOut, base } = setup();
+    signInAs('a');
+    await backend.places.list();
+    // A의 저장 요청이 서버 응답을 기다리는 동안 멈춰 둡니다.
+    const create = base.places.create;
+    let release: () => void = () => undefined;
+    const held = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    base.places.create = async (input, id) => {
+      await held;
+      return create(input, id);
+    };
+    const saving = backend.places.create(placeInput);
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(JSON.parse(store.get('newworld.outbox.a') as string)).toHaveLength(1);
+
+    authOut();
+    signInAs('b');
+    server.places = [];
+    await backend.places.list();
+    release();
+    await saving;
+    await sync.flush();
+
+    // B의 화면과 기기 사본에는 A의 장소가 없어야 합니다.
+    server.down = true;
+    expect(await backend.places.list()).toEqual([]);
+    expect(JSON.parse(store.get('newworld.snapshot.b') as string).places).toEqual([]);
+    // 서버에 올라간 작업은 A의 보낼함에 남지 않아 다시 로그인해도 두 번 보내지 않습니다.
+    expect(JSON.parse(store.get('newworld.outbox.a') as string)).toEqual([]);
+  });
+
+  it('조회 중에 계정이 바뀌면 늦게 온 목록을 새 계정의 사본에 저장하지 않습니다', async () => {
+    const { backend, store, server, signInAs, authOut, base } = setup();
+    signInAs('a');
+    const mine = await backend.places.create(placeInput);
+    const list = base.places.list;
+    let release: () => void = () => undefined;
+    const held = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    // A의 목록 응답을 미리 잡아 두고 늦게 돌려줍니다.
+    base.places.list = async () => {
+      const rows = await list();
+      await held;
+      return rows;
+    };
+    const listing = backend.places.list();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+
+    authOut();
+    signInAs('b');
+    release();
+    await listing;
+
+    expect(store.has('newworld.snapshot.b')).toBe(false);
+    base.places.list = list;
+    server.places = [];
+    expect(await backend.places.list()).toEqual([]);
+    expect(mine.name).toBe('마추픽추');
+  });
+
+  it('연결 확인 중에 계정이 바뀌면 떠난 계정의 대기 변경을 새 계정으로 보내지 않습니다', async () => {
+    const { backend, sync, store, server, signInAs, authOut, base } = setup();
+    signInAs('a');
+    server.down = true;
+    await backend.places.create(placeInput);
+    server.down = false;
+    // 토큰 확인이 끝나기 전에 계정이 바뀌는 상황을 만듭니다.
+    let release: (ready: boolean) => void = () => undefined;
+    base.auth.isReady = () =>
+      new Promise<boolean>((resolve) => {
+        release = resolve;
+      });
+    const flushing = sync.flush();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    authOut();
+    signInAs('b');
+    base.auth.isReady = async () => true;
+    release(true);
+    await flushing;
+    await sync.flush();
+
+    expect(server.calls).not.toContain('places.create');
+    expect(JSON.parse(store.get('newworld.outbox.a') as string)).toHaveLength(1);
+  });
+
   it('저장된 보낼함·스냅숏이 깨졌어도 로그인이 막히지 않고, 읽을 수 있는 작업만 남깁니다', () => {
     const { store, sync, signInAs, server } = setup();
     server.down = true;
