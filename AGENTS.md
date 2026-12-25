@@ -111,7 +111,7 @@ pnpm run build:storybook && pnpm run test:storybook   # 웹 Storybook 스토리 
 - 웹 데모: `main`에 앱 코드·에셋·설정이 바뀌면 `.github/workflows/deploy-web.yml`이 GitHub Pages에 배포합니다. `.env`를 읽지 않아 늘 데모 모드이고 비밀값이 필요 없습니다. 같은 작업이 어드민 데모(`build:admin`)를 `dist/admin/`에 넣어 `/NewWorld/admin/`으로 올립니다.
 - 앱: EAS(`eas.json`의 `development`·`preview`·`production`). `npx eas-cli@latest build --profile production --platform all`, `npx eas-cli@latest submit --platform all`. 비밀값은 EAS 환경 변수에 둡니다.
 - 릴리스: 병합 뒤 `v2.17.2` 형식 태그로 GitHub 릴리스(대상은 병합 커밋 전체 SHA, 본문은 CHANGELOG 해당 절)를 만들고 `bash ~/Documents/Archive/Backup/backup.sh`로 백업합니다.
-- 진행 기록: Obsidian 보관함 `NewWorld v1.0.0 고도화 계획.md`. 소개가 크게 바뀌면 프로필 저장소 `ryushin01/ryushin01` README 표를 고칩니다.
+- 진행 기록: Obsidian 보관함 `01_Projects/NewWorld/NewWorld v1.0.0 고도화 계획.md`. 소개가 크게 바뀌면 프로필 저장소 `ryushin01/ryushin01` README 표를 고칩니다.
 
 ## 8. 보안·주의사항
 
