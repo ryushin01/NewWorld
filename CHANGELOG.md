@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.24.8 - 2027-01-01
+
+- 의존성 묶음 갱신(Dependabot #102~#106을 ryushin01 커밋으로 다시 만듦): `@hookform/resolvers` 7.0.29, `@react-navigation/native` 7.5.5, lucide-react-native 1.96.0, sonner-native 0.28.1, Zustand 5.1.1, PGlite 0.6.4, `@vitejs/plugin-react` 6.4.0, Stylelint 18.3.0, Vite 8.4.6
+- 보안: `minimatch` 11.0.31, `glob` 14.0.9, `node-forge` 1.5.0으로 덮어쓰기 하한을 올리고 `ua-parser-js`를 1.0.42로 올림
+- 보안: 새로 알려진 경고에 맞춰 `glob` 15.0.14 이상, `ws` 8.23.4 이상으로 덮어씀
+
 ## 2.24.7 - 2026-12-25
 
 - 수정: 운영 어드민의 고르는 칸(셀렉트)에 키보드·마우스 초점이 가면 화살표가 사라지던 것. 초점 표시가 배경 그림까지 덮어써서, 바탕색만 바꾸게 함
