@@ -16,7 +16,7 @@ overrides:
   # css-select 5는 domutils 4에서 빠진 함수(isTag)를 써서 domutils 4용인 7로 함께 올립니다.
   'css-select@<7': ^7.0.0
   'domutils@<4.1.0': ^4.1.0
-  "glob@>=9 <15.0.14": ^15.0.14
+  'glob@>=9 <15.0.14': ^15.0.14
   'minimatch@>=7 <11.0.31': ^11.0.31
   'node-forge@<1.5.0': ~1.5.0
   # parse5 7.x에는 패치판이 없습니다(jest-environment-jsdom → jsdom 26, 테스트 전용). 8.x는 ESM 전용이라 Node의 require(esm)로 읽습니다.
@@ -24,5 +24,5 @@ overrides:
   # plist 3.x에는 패치판이 없습니다(@expo/config-plugins → xcode → simple-plist, prebuild 전용). 5.x는 ESM 전용입니다.
   'plist@<5.0.1': ^5.0.1
   'terser@>=5 <5.51.3': ^5.51.3
-  "ws@>=8 <8.23.4": ^8.23.4
+  'ws@>=8 <8.23.4': ^8.23.4
   'ws@>=8 <8.23.0': ^8.23.0
