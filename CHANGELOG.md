@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.24.9 - 2027-01-01
+
+- CI: 비밀값 검사(gitleaks 8.30.1, 체크섬 고정)를 CI와 커밋 훅에 넣음. CI는 커밋 기록 전체를, 훅은 커밋할 변경만 봄
+- 의존성 묶음 갱신(Dependabot #108·#109를 ryushin01 커밋으로 다시 만듦): TanStack Query 5.109.0, `@testing-library/react-native` 14.2.0, html2canvas-pro 2.7.0, `ws` 7.5.16. 같은 묶음의 lucide-react-native 1.97.0 → 1.96.0은 내림이라 따르지 않음
+- 보안: 하위 의존성 `js-yaml`을 고친 판으로 덮어씀(3.15.3, 4.3.3). 개발 도구에서만 씀
+
 ## 2.24.8 - 2027-01-01
 
 - 의존성 묶음 갱신(Dependabot #102~#106을 ryushin01 커밋으로 다시 만듦): `@hookform/resolvers` 7.0.29, `@react-navigation/native` 7.5.5, lucide-react-native 1.96.0, sonner-native 0.28.1, Zustand 5.1.1, PGlite 0.6.4, `@vitejs/plugin-react` 6.4.0, Stylelint 18.3.0, Vite 8.4.6
