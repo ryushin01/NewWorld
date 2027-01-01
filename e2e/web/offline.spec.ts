@@ -116,6 +116,8 @@ test('외부 요청을 모두 막아도 모든 경로를 바로 열면 데모 �
   const cspViolations = await watchCsp(page);
   const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(`${page.url()}: ${error.message}`));
+  // 통계 화면은 올해 기록만 보여 주므로, 해가 바뀌어도 데모 기록이 남도록 시계를 고정한다
+  await page.clock.setFixedTime(new Date('2026-12-25T12:00:00+09:00'));
   await enterDemo(page);
   await expectSecurityMeta(page);
 
